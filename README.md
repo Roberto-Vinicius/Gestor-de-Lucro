@@ -5,7 +5,7 @@ App Expo / React Native para controlar estoque, compras, vendas e margem de lucr
 ## Setup
 
 1. Crie um projeto em https://supabase.com.
-2. No **SQL Editor**, execute `supabase/migrations/0001_init.sql` e depois `supabase/migrations/0002_offline.sql` (para suporte completo a IDs idempotentes no modo offline).
+2. No **SQL Editor**, execute as migrações em ordem: `0001_init.sql`, `0002_offline.sql`, `0003_grants.sql` e `0004_lotes_e_combos.sql` (para lotes desmembrados e vendas em combo).
 3. Em **Authentication → Providers**, mantenha Email habilitado (opcional: desative "Confirm email" em desenvolvimento).
 4. Copie `.env.example` para `.env` e preencha URL e anon key (Project Settings → API).
 5. `npm install --legacy-peer-deps && npx expo start`

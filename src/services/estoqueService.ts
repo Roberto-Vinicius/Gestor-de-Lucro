@@ -1,18 +1,20 @@
 /**
  * @file estoqueService.ts
- * @description Camada de serviço (Supabase). A store só chama estas funções.
+ * @description Camada de serviço (Supabase) com suporte a lotes desmembrados e vendas em combo.
  *
  * Operações críticas (registrar/estornar/editar venda) são RPCs Postgres,
  * executadas em transação no servidor, com lock contra venda dupla.
  */
 
 import { supabase } from '../config/supabase';
-import type { Compra, NovaCompra, NovaVenda, Venda } from '../types';
+import type { Compra, NovaCompra, NovaVenda, TipoItemEstoque, Venda } from '../types';
+import { obterCompraIdsDaVenda } from '../utils/lote';
 
 // ─── Mapeadores (linha do banco ⇄ domínio) ───────────────────────────────────
 
 // Linhas do banco chegam sem tipo gerado (any).
 export function mapCompra(r: any): Compra {
+  const tipo: TipoItemEstoque = r.tipo === 'acessorio' ? 'acessorio' : 'produto';
   return {
     id: r.id,
     nomeProduto: r.nome_produto,
@@ -21,13 +23,21 @@ export function mapCompra(r: any): Compra {
     observacao: r.observacao ?? '',
     dataCompra: new Date(r.data_compra),
     status: r.status === 'vendido' ? 'vendido' : 'disponível',
+    tipo,
+    loteId: r.lote_id ?? null,
+    loteNome: r.lote_nome ?? '',
   };
 }
 
-export function mapVenda(r: any): Venda {
+export function mapVenda(r: any, compraIdsExtras?: string[]): Venda {
+  const ids =
+    compraIdsExtras && compraIdsExtras.length > 0
+      ? Array.from(new Set(compraIdsExtras))
+      : [r.compra_id];
   return {
     id: r.id,
     compraId: r.compra_id,
+    compraIds: ids,
     valorVenda: Number(r.valor_venda),
     compradorNome: r.comprador_nome ?? '',
     compradorTelefone: r.comprador_telefone ?? '',
@@ -46,6 +56,9 @@ function compraParaLinha(d: Partial<NovaCompra>) {
   if (d.detalhes !== undefined) l.detalhes = d.detalhes;
   if (d.observacao !== undefined) l.observacao = d.observacao;
   if (d.dataCompra !== undefined) l.data_compra = d.dataCompra.toISOString();
+  if (d.tipo !== undefined) l.tipo = d.tipo;
+  if (d.loteId !== undefined) l.lote_id = d.loteId;
+  if (d.loteNome !== undefined) l.lote_nome = d.loteNome;
   return l;
 }
 
@@ -53,7 +66,16 @@ function lancar(error: { message: string; code?: string } | null): void {
   if (!error) return;
   if (error.code === '42501' || /permission denied/i.test(error.message)) {
     throw new Error(
-      'Permissão negada no Supabase (403). Execute supabase/migrations/0003_grants.sql no SQL Editor do Supabase.'
+      'Permissão negada no Supabase (403). Execute supabase/migrations/0003_grants.sql e 0004_lotes_e_combos.sql no SQL Editor.'
+    );
+  }
+  if (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    /registrar_venda_combo|venda_itens|lote_id|lote_nome|column .*tipo/i.test(error.message)
+  ) {
+    throw new Error(
+      'Banco ainda sem suporte a lotes/combos. Execute supabase/migrations/0004_lotes_e_combos.sql no SQL Editor do Supabase.'
     );
   }
   throw new Error(error.message);
@@ -104,21 +126,57 @@ export async function excluirCompra(id: string): Promise<void> {
   lancar(error);
 }
 
-// ─── Vendas ──────────────────────────────────────────────────────────────────
+// ─── Vendas (simples e combos) ───────────────────────────────────────────────
 
 export async function buscarVendas(): Promise<Venda[]> {
-  const { data, error } = await supabase
-    .from('vendas')
-    .select('*')
-    .order('data_venda', { ascending: false });
+  const [{ data, error }, itensRes] = await Promise.all([
+    supabase.from('vendas').select('*').order('data_venda', { ascending: false }),
+    supabase.from('venda_itens').select('venda_id, compra_id'),
+  ]);
   lancar(error);
-  return (data ?? []).map(mapVenda);
+
+  // Agrupa itens por venda_id (se venda_itens ainda não existir no banco, faz fallback suave)
+  const itensPorVenda = new Map<string, string[]>();
+  if (!itensRes.error && Array.isArray(itensRes.data)) {
+    for (const row of itensRes.data as { venda_id: string; compra_id: string }[]) {
+      const atual = itensPorVenda.get(row.venda_id) ?? [];
+      atual.push(row.compra_id);
+      itensPorVenda.set(row.venda_id, atual);
+    }
+  }
+
+  return (data ?? []).map((r: any) => {
+    const ids = itensPorVenda.get(r.id);
+    if (ids && ids.length > 0) {
+      // Garante que o compra_id principal fique em primeiro lugar
+      const ordenados = [r.compra_id, ...ids.filter((x) => x !== r.compra_id)];
+      return mapVenda(r, ordenados);
+    }
+    return mapVenda(r);
+  });
 }
 
 export async function registrarVenda(dados: NovaVenda, id?: string): Promise<Venda> {
+  const compraIds = obterCompraIdsDaVenda(dados);
+
+  if (compraIds.length > 1) {
+    const { data, error } = await supabase.rpc('registrar_venda_combo', {
+      ...(id ? { p_id: id } : {}),
+      p_compra_ids: compraIds,
+      p_valor_venda: dados.valorVenda,
+      p_comprador_nome: dados.compradorNome,
+      p_comprador_telefone: dados.compradorTelefone,
+      p_observacao_venda: dados.observacaoVenda,
+      p_detalhes_finais: dados.detalhesFinaisProduto,
+      p_data_venda: dados.dataVenda.toISOString(),
+    });
+    lancar(error);
+    return mapVenda(data, compraIds);
+  }
+
   const { data, error } = await supabase.rpc('registrar_venda', {
     ...(id ? { p_id: id } : {}),
-    p_compra_id: dados.compraId,
+    p_compra_id: compraIds[0],
     p_valor_venda: dados.valorVenda,
     p_comprador_nome: dados.compradorNome,
     p_comprador_telefone: dados.compradorTelefone,
@@ -127,7 +185,7 @@ export async function registrarVenda(dados: NovaVenda, id?: string): Promise<Ven
     p_data_venda: dados.dataVenda.toISOString(),
   });
   lancar(error);
-  return mapVenda(data);
+  return mapVenda(data, compraIds);
 }
 
 export async function estornarVenda(vendaId: string): Promise<void> {

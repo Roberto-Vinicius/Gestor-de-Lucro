@@ -29,6 +29,11 @@ import {
   formatarMoeda,
   telefoneParaWhatsApp,
 } from '../../../src/utils/format';
+import {
+  formatarTituloVenda,
+  obterComprasDaVenda,
+  tipoDoItem,
+} from '../../../src/utils/lote';
 import { maskData, parseDataBr } from '../../../src/utils/masks';
 
 type FiltroPeriodo = 'tudo' | '7d' | '30d' | 'mes' | 'personalizado';
@@ -121,7 +126,8 @@ export default function HistoricoScreen() {
         if (
           termo &&
           !c.nomeProduto.toLowerCase().includes(termo) &&
-          !c.detalhes.toLowerCase().includes(termo)
+          !c.detalhes.toLowerCase().includes(termo) &&
+          !(c.loteNome ?? '').toLowerCase().includes(termo)
         ) {
           return false;
         }
@@ -137,9 +143,11 @@ export default function HistoricoScreen() {
     return vendas
       .filter((v) => {
         if (termo) {
-          const nome = compras.find((c) => c.id === v.compraId)?.nomeProduto ?? '';
+          const nomes = obterComprasDaVenda(v, compras)
+            .map((c) => c.nomeProduto.toLowerCase())
+            .join(' ');
           const achou =
-            nome.toLowerCase().includes(termo) ||
+            nomes.includes(termo) ||
             v.compradorNome.toLowerCase().includes(termo) ||
             v.compradorTelefone.toLowerCase().includes(termo);
           if (!achou) return false;
@@ -457,6 +465,8 @@ export default function HistoricoScreen() {
                       </Text>
                       <Text style={[styles.cardDate, { color: cores.textoTerciario }]}>
                         {formatarDataBr(item.dataCompra)}
+                        {tipoDoItem(item) === 'acessorio' ? ' · Acessório' : ''}
+                        {item.loteNome ? ` · ${item.loteNome}` : ''}
                       </Text>
                     </View>
                     <Text style={[styles.cardValor, { color: cores.texto }]}>
@@ -583,8 +593,9 @@ export default function HistoricoScreen() {
               </View>
             }
             renderItem={({ item }) => {
-              const produtoOriginal = compras.find((c) => c.id === item.compraId);
-              const nomeProduto = produtoOriginal?.nomeProduto ?? 'Produto removido';
+              const itensDaVenda = obterComprasDaVenda(item, compras);
+              const ehCombo = itensDaVenda.length > 1;
+              const nomeProduto = formatarTituloVenda(item, compras);
               const temLucro = item.lucroReais >= 0;
               const temWhats = Boolean(telefoneParaWhatsApp(item.compradorTelefone));
 
@@ -609,6 +620,28 @@ export default function HistoricoScreen() {
                       {formatarMoeda(item.valorVenda)}
                     </Text>
                   </View>
+
+                  {ehCombo && (
+                    <View
+                      style={[
+                        styles.comboLista,
+                        { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                      ]}
+                    >
+                      <Text style={[styles.comboTitulo, { color: cores.primariaTexto }]}>
+                        Combo · {itensDaVenda.length} itens
+                      </Text>
+                      {itensDaVenda.map((c) => (
+                        <Text
+                          key={c.id}
+                          style={[styles.comboItemTexto, { color: cores.textoSecundario }]}
+                          numberOfLines={1}
+                        >
+                          • {c.nomeProduto} ({formatarMoeda(c.valorCompra)})
+                        </Text>
+                      ))}
+                    </View>
+                  )}
 
                   {item.observacaoVenda ? (
                     <Text
@@ -679,7 +712,9 @@ export default function HistoricoScreen() {
                         onPress={() =>
                           confirmar(
                             'Estornar venda',
-                            `Desfazer a venda de "${nomeProduto}"? O item voltará ao estoque disponível.`,
+                            ehCombo
+                              ? `Desfazer esta venda combo ("${nomeProduto}")? Todos os ${itensDaVenda.length} itens voltarão ao estoque disponível.`
+                              : `Desfazer a venda de "${nomeProduto}"? O item voltará ao estoque disponível.`,
                             () =>
                               void executar(
                                 () => estornarVenda(item.id),
@@ -855,6 +890,20 @@ const styles = StyleSheet.create({
   cardInfoSecundaria: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  comboLista: {
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 3,
+  },
+  comboTitulo: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  comboItemTexto: {
+    fontSize: 12,
   },
   badgeRow: {
     flexDirection: 'row',

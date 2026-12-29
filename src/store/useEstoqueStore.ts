@@ -1,6 +1,6 @@
 /**
  * @file useEstoqueStore.ts
- * @description Store Zustand de Compras e Vendas com suporte offline-first (cache local + fila FIFO).
+ * @description Store Zustand de Compras, Lotes e Vendas (simples e combos) com suporte offline-first.
  */
 
 import NetInfo from '@react-native-community/netinfo';
@@ -16,6 +16,7 @@ import {
   modificarFila,
   novoId,
   salvarCache,
+  type CompraJson,
   type NovaOp,
   type Op,
 } from '../services/offline';
@@ -27,6 +28,11 @@ import type {
   StatusCarregamento,
   Venda,
 } from '../types';
+import {
+  obterCompraIdsDaVenda,
+  obterComprasDaVenda,
+  somarCustoCompras,
+} from '../utils/lote';
 import { calcularLucro, calcularResumo } from '../utils/resumo';
 
 interface EstoqueState {
@@ -46,6 +52,7 @@ interface EstoqueState {
   carregarDados: (opcoes?: { silencioso?: boolean }) => Promise<void>;
   sincronizar: () => Promise<boolean>;
   adicionarCompra: (dados: NovaCompra) => Promise<{ offline: boolean }>;
+  adicionarLote: (itens: NovaCompra[]) => Promise<{ offline: boolean; loteId: string }>;
   editarCompra: (
     id: string,
     dados: Partial<Omit<NovaCompra, 'status'>>
@@ -74,6 +81,19 @@ async function obterUid(): Promise<string | null> {
   return data.session?.user.id ?? null;
 }
 
+function compraParaJson(dados: NovaCompra): CompraJson {
+  return {
+    nomeProduto: dados.nomeProduto,
+    valorCompra: dados.valorCompra,
+    detalhes: dados.detalhes,
+    observacao: dados.observacao,
+    dataCompra: dados.dataCompra.toISOString(),
+    tipo: dados.tipo ?? 'produto',
+    loteId: dados.loteId ?? null,
+    loteNome: dados.loteNome ?? '',
+  };
+}
+
 export const useEstoqueStore = create<EstoqueState>((set, get) => {
   const aplicar = (
     compras: Compra[],
@@ -87,13 +107,13 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
     }
   };
 
-  /** Enfileira uma operação otimista e tenta sincronizar imediatamente. */
+  /** Enfileira uma ou mais operações otimistas e tenta sincronizar imediatamente. */
   const enfileirarESincronizar = async (
     uid: string,
-    op: NovaOp
+    novasOps: NovaOp[]
   ): Promise<{ offline: boolean }> => {
-    const completa: Op = { ...op, opId: novoId() } as Op;
-    const fila = await modificarFila(uid, (ops) => [...ops, completa]);
+    const completas: Op[] = novasOps.map((op) => ({ ...op, opId: novoId() }) as Op);
+    const fila = await modificarFila(uid, (ops) => [...ops, ...completas]);
     set({ pendentes: fila.length });
 
     if (!get().online) {
@@ -164,7 +184,6 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
               set({ online: false });
               break;
             }
-            // Erro definitivo de regra de negócio: descarta a operação inválida e recarrega o estado real
             const restante = await modificarFila(uid, (ops) =>
               ops.filter((item) => item.opId !== op.opId)
             );
@@ -203,7 +222,6 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         set({ status: 'carregando', erro: null });
       }
 
-      // 1. Hidrata imediatamente do cache local se ainda não há dados em memória
       const [cache, fila] = await Promise.all([lerCache(uid), lerFila(uid)]);
       set({ pendentes: fila.length });
 
@@ -211,13 +229,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         aplicar(cache.compras, cache.vendas, null, 'sucesso');
       }
 
-      // 2. Se há fila pendente, tenta drenar antes de buscar do servidor
       if (fila.length > 0) {
         const ok = await get().sincronizar();
         if (ok) return;
       }
 
-      // 3. Busca dados atualizados do servidor
       try {
         const [compras, vendas] = await Promise.all([svc.buscarCompras(), svc.buscarVendas()]);
         aplicar(compras, vendas, uid);
@@ -237,23 +253,56 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
     adicionarCompra: async (dados) => {
       const uid = await obterUid();
       const id = novoId();
-      const nova: Compra = { ...dados, id, status: 'disponível' };
+      const nova: Compra = {
+        ...dados,
+        id,
+        status: 'disponível',
+        tipo: dados.tipo ?? 'produto',
+        loteId: dados.loteId ?? null,
+        loteNome: dados.loteNome ?? '',
+      };
 
       aplicar([nova, ...get().compras], get().vendas, uid);
 
       if (!uid) return { offline: true };
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'addCompra',
-        id,
-        dados: {
-          nomeProduto: dados.nomeProduto,
-          valorCompra: dados.valorCompra,
-          detalhes: dados.detalhes,
-          observacao: dados.observacao,
-          dataCompra: dados.dataCompra.toISOString(),
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'addCompra',
+          id,
+          dados: compraParaJson(nova),
         },
-      });
+      ]);
+    },
+
+    adicionarLote: async (itens) => {
+      if (itens.length === 0) {
+        throw new Error('Adicione pelo menos um item ao lote.');
+      }
+
+      const uid = await obterUid();
+      const loteId = novoId();
+      const novasCompras: Compra[] = itens.map((item) => ({
+        ...item,
+        id: novoId(),
+        status: 'disponível',
+        tipo: item.tipo ?? 'produto',
+        loteId,
+        loteNome: item.loteNome ?? '',
+      }));
+
+      aplicar([...novasCompras, ...get().compras], get().vendas, uid);
+
+      if (!uid) return { offline: true, loteId };
+
+      const ops: NovaOp[] = novasCompras.map((c) => ({
+        tipo: 'addCompra',
+        id: c.id,
+        dados: compraParaJson(c),
+      }));
+
+      const { offline } = await enfileirarESincronizar(uid, ops);
+      return { offline, loteId };
     },
 
     editarCompra: async (id, dados) => {
@@ -263,24 +312,22 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true };
 
-      const dadosJson: Partial<{
-        nomeProduto: string;
-        valorCompra: number;
-        detalhes: string;
-        observacao: string;
-        dataCompra: string;
-      }> = {};
+      const dadosJson: Partial<CompraJson> = {};
       if (dados.nomeProduto !== undefined) dadosJson.nomeProduto = dados.nomeProduto;
       if (dados.valorCompra !== undefined) dadosJson.valorCompra = dados.valorCompra;
       if (dados.detalhes !== undefined) dadosJson.detalhes = dados.detalhes;
       if (dados.observacao !== undefined) dadosJson.observacao = dados.observacao;
       if (dados.dataCompra !== undefined) dadosJson.dataCompra = dados.dataCompra.toISOString();
+      if (dados.tipo !== undefined) dadosJson.tipo = dados.tipo;
+      if (dados.loteNome !== undefined) dadosJson.loteNome = dados.loteNome;
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'editCompra',
-        id,
-        dados: dadosJson,
-      });
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'editCompra',
+          id,
+          dados: dadosJson,
+        },
+      ]);
     },
 
     excluirCompra: async (id) => {
@@ -293,31 +340,47 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true };
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'excluirCompra',
-        id,
-      });
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'excluirCompra',
+          id,
+        },
+      ]);
     },
 
     registrarVenda: async (dados) => {
       const uid = await obterUid();
-      const compra = get().compras.find((c) => c.id === dados.compraId);
-      if (!compra) throw new Error('Produto não encontrado no estoque.');
-      if (compra.status !== 'disponível') throw new Error('Este item já foi vendido.');
+      const ids = obterCompraIdsDaVenda(dados);
+      if (ids.length === 0) throw new Error('Selecione pelo menos um produto para vender.');
+
+      const mapa = new Map(get().compras.map((c) => [c.id, c]));
+      const itensSelecionados: Compra[] = [];
+      for (const cid of ids) {
+        const compra = mapa.get(cid);
+        if (!compra) throw new Error('Um dos produtos selecionados não foi encontrado.');
+        if (compra.status !== 'disponível') {
+          throw new Error(`"${compra.nomeProduto}" já foi vendido.`);
+        }
+        itensSelecionados.push(compra);
+      }
 
       const id = novoId();
-      const { lucro, margem } = calcularLucro(compra.valorCompra, dados.valorVenda);
+      const custoTotal = somarCustoCompras(itensSelecionados);
+      const { lucro, margem } = calcularLucro(custoTotal, dados.valorVenda);
 
       const novaVenda: Venda = {
         ...dados,
         id,
+        compraId: ids[0],
+        compraIds: ids,
         lucroReais: Math.round(lucro * 100) / 100,
         margemLucroPorcentagem: Math.round(margem * 100) / 100,
       };
 
+      const conjuntoIds = new Set(ids);
       aplicar(
         get().compras.map((c) =>
-          c.id === dados.compraId ? { ...c, status: 'vendido' as const } : c
+          conjuntoIds.has(c.id) ? { ...c, status: 'vendido' as const } : c
         ),
         [novaVenda, ...get().vendas],
         uid
@@ -325,28 +388,29 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true };
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'addVenda',
-        id,
-        dados: {
-          compraId: dados.compraId,
-          valorVenda: dados.valorVenda,
-          compradorNome: dados.compradorNome,
-          compradorTelefone: dados.compradorTelefone,
-          observacaoVenda: dados.observacaoVenda,
-          detalhesFinaisProduto: dados.detalhesFinaisProduto,
-          dataVenda: dados.dataVenda.toISOString(),
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'addVenda',
+          id,
+          dados: {
+            compraId: ids[0],
+            compraIds: ids,
+            valorVenda: dados.valorVenda,
+            compradorNome: dados.compradorNome,
+            compradorTelefone: dados.compradorTelefone,
+            observacaoVenda: dados.observacaoVenda,
+            detalhesFinaisProduto: dados.detalhesFinaisProduto,
+            dataVenda: dados.dataVenda.toISOString(),
+          },
         },
-      });
+      ]);
     },
 
     editarVenda: async (id, dados) => {
       const uid = await obterUid();
       const vendaAtual = get().vendas.find((v) => v.id === id);
-      const compraOrigem = vendaAtual
-        ? get().compras.find((c) => c.id === vendaAtual.compraId)
-        : undefined;
-      const custo = compraOrigem?.valorCompra ?? 0;
+      const itensOrigem = vendaAtual ? obterComprasDaVenda(vendaAtual, get().compras) : [];
+      const custo = somarCustoCompras(itensOrigem);
       const { lucro, margem } = calcularLucro(custo, dados.valorVenda);
 
       aplicar(
@@ -366,20 +430,23 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true };
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'editVenda',
-        id,
-        dados,
-      });
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'editVenda',
+          id,
+          dados,
+        },
+      ]);
     },
 
     estornarVenda: async (id) => {
       const uid = await obterUid();
       const venda = get().vendas.find((v) => v.id === id);
+      const conjuntoIds = new Set(venda ? obterCompraIdsDaVenda(venda) : []);
 
       aplicar(
         get().compras.map((c) =>
-          venda && c.id === venda.compraId ? { ...c, status: 'disponível' as const } : c
+          conjuntoIds.has(c.id) ? { ...c, status: 'disponível' as const } : c
         ),
         get().vendas.filter((v) => v.id !== id),
         uid
@@ -387,10 +454,12 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true };
 
-      return enfileirarESincronizar(uid, {
-        tipo: 'estornarVenda',
-        id,
-      });
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'estornarVenda',
+          id,
+        },
+      ]);
     },
 
     limparErro: () => set({ erro: null, status: 'idle' }),

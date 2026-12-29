@@ -1,16 +1,11 @@
 /**
  * @file offline.ts
  * @description Infra do modo offline: cache local, fila de operações pendentes
- * e execução das operações no servidor.
- *
- * Estratégia: toda alteração é aplicada localmente (otimista) e enfileirada.
- * A fila é reenviada em ordem (FIFO) quando há conexão. IDs são gerados no
- * cliente, então operações encadeadas (criar compra → vender → estornar)
- * funcionam mesmo antes de sincronizar. As operações são idempotentes.
+ * e execução das operações no servidor (compatível com lotes e vendas em combo).
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Compra, Venda } from '../types';
+import type { Compra, TipoItemEstoque, Venda } from '../types';
 import * as svc from './estoqueService';
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
@@ -38,10 +33,14 @@ export interface CompraJson {
   detalhes: string;
   observacao: string;
   dataCompra: string; // ISO
+  tipo?: TipoItemEstoque;
+  loteId?: string | null;
+  loteNome?: string;
 }
 
 export interface VendaJson {
   compraId: string;
+  compraIds?: string[];
   valorVenda: number;
   compradorNome: string;
   compradorTelefone: string;
@@ -146,8 +145,16 @@ export async function lerCache(uid: string): Promise<{ compras: Compra[]; vendas
     if (!raw) return null;
     const p = JSON.parse(raw);
     return {
-      compras: p.compras.map((c: Compra) => ({ ...c, dataCompra: new Date(c.dataCompra) })),
-      vendas: p.vendas.map((v: Venda) => ({ ...v, dataVenda: new Date(v.dataVenda) })),
+      compras: p.compras.map((c: Compra) => ({
+        ...c,
+        tipo: c.tipo === 'acessorio' ? 'acessorio' : 'produto',
+        dataCompra: new Date(c.dataCompra),
+      })),
+      vendas: p.vendas.map((v: Venda) => ({
+        ...v,
+        compraIds: v.compraIds && v.compraIds.length > 0 ? v.compraIds : [v.compraId],
+        dataVenda: new Date(v.dataVenda),
+      })),
     };
   } catch {
     return null;

@@ -1,11 +1,11 @@
 /**
  * @file app/(drawer)/compra/novo.tsx
- * @description Formulário de compra estilo suíço sólido (Pressable, superfícies foscas, sem efeitos de vidro/neon).
+ * @description Formulário de compra: suporta Item Único (Produto/Acessório) e Desmembramento de Lote com rateio de custo.
  */
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -27,10 +27,50 @@ import {
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
-import type { Compra } from '../../../src/types';
-import { formatarDataBr } from '../../../src/utils/format';
+import type { Compra, NovaCompra, TipoItemEstoque } from '../../../src/types';
+import { formatarDataBr, formatarMoeda } from '../../../src/utils/format';
 import { escolherImagemParaMuse } from '../../../src/utils/imagem';
+import {
+  calcularRestanteParaPrincipal,
+  conferirSomaLote,
+  dividirValorIgualmente,
+  tipoDoItem,
+} from '../../../src/utils/lote';
 import { desmaskMoeda, maskData, maskMoeda, parseDataBr } from '../../../src/utils/masks';
+
+type ModoCadastro = 'unico' | 'lote';
+
+interface ItemLoteForm {
+  chave: string;
+  nomeProduto: string;
+  tipo: TipoItemEstoque;
+  valorStr: string;
+  detalhes: string;
+}
+
+const ATALHOS_ACESSORIOS = [
+  { label: 'Controle', nome: 'Controle' },
+  { label: 'Base', nome: 'Base de resfriamento' },
+  { label: 'Caixa', nome: 'Caixa original' },
+  { label: 'Jogo', nome: 'Jogo físico' },
+  { label: 'Cabo/Fonte', nome: 'Cabo / Fonte' },
+];
+
+let seqItemLote = 0;
+function criarItemLote(
+  tipo: TipoItemEstoque,
+  nomeProduto = '',
+  valorStr = ''
+): ItemLoteForm {
+  seqItemLote += 1;
+  return {
+    chave: `il-${seqItemLote}`,
+    nomeProduto,
+    tipo,
+    valorStr,
+    detalhes: '',
+  };
+}
 
 function dataComOffset(diasAtras: number): string {
   const d = new Date();
@@ -44,12 +84,18 @@ interface FormProps {
 }
 
 function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
-  const { adicionarCompra, editarCompra, online } = useEstoqueStore();
+  const { adicionarCompra, adicionarLote, editarCompra, online } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
 
+  const [modo, setModo] = useState<ModoCadastro>('unico');
+
+  // Campos comuns / item único
   const [dataStr, setDataStr] = useState(() =>
     emEdicao ? formatarDataBr(emEdicao.dataCompra) : dataComOffset(0)
+  );
+  const [tipoUnico, setTipoUnico] = useState<TipoItemEstoque>(() =>
+    emEdicao ? tipoDoItem(emEdicao) : 'produto'
   );
   const [nomeProduto, setNomeProduto] = useState(() => emEdicao?.nomeProduto ?? '');
   const [valorCompraStr, setValorCompraStr] = useState(() =>
@@ -59,9 +105,74 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   const [observacao, setObservacao] = useState(() => emEdicao?.observacao ?? '');
   const [salvando, setSalvando] = useState(false);
 
+  // Campos do modo Desmembrar Lote
+  const [loteNome, setLoteNome] = useState('');
+  const [valorTotalLoteStr, setValorTotalLoteStr] = useState('');
+  const [itensLote, setItensLote] = useState<ItemLoteForm[]>(() => [
+    criarItemLote('produto'),
+    criarItemLote('acessorio'),
+  ]);
+
+  // Painel opcional de IA (controlado por feature flag)
   const [museAberto, setMuseAberto] = useState(false);
   const [textoMuse, setTextoMuse] = useState('');
   const [extraindoMuse, setExtraindoMuse] = useState(false);
+
+  const valorTotalLoteNum = desmaskMoeda(valorTotalLoteStr);
+  const conferenciaLote = useMemo(
+    () =>
+      conferirSomaLote(
+        valorTotalLoteNum,
+        itensLote.map((it) => ({ valorCompra: desmaskMoeda(it.valorStr) }))
+      ),
+    [valorTotalLoteNum, itensLote]
+  );
+
+  const atualizarItemLote = (chave: string, patch: Partial<ItemLoteForm>) => {
+    setItensLote((prev) => prev.map((it) => (it.chave === chave ? { ...it, ...patch } : it)));
+  };
+
+  const removerItemLote = (chave: string) => {
+    setItensLote((prev) => (prev.length <= 1 ? prev : prev.filter((it) => it.chave !== chave)));
+  };
+
+  const adicionarItemNoLote = (tipo: TipoItemEstoque, nome = '') => {
+    setItensLote((prev) => [...prev, criarItemLote(tipo, nome)]);
+  };
+
+  const aplicarDivisaoIgual = () => {
+    if (valorTotalLoteNum <= 0) {
+      mostrarSnackbar('Informe o valor total pago no lote primeiro.', 'aviso');
+      return;
+    }
+    const valores = dividirValorIgualmente(valorTotalLoteNum, itensLote.length);
+    setItensLote((prev) =>
+      prev.map((it, idx) => ({
+        ...it,
+        valorStr: maskMoeda(String(Math.round(valores[idx] * 100))),
+      }))
+    );
+  };
+
+  const jogarRestanteNoPrincipal = () => {
+    if (valorTotalLoteNum <= 0) {
+      mostrarSnackbar('Informe o valor total pago no lote primeiro.', 'aviso');
+      return;
+    }
+    const restante = calcularRestanteParaPrincipal(
+      valorTotalLoteNum,
+      itensLote.map((it) => desmaskMoeda(it.valorStr))
+    );
+    if (restante === null) {
+      mostrarSnackbar('A soma dos outros itens já ultrapassa o valor total do lote.', 'aviso');
+      return;
+    }
+    setItensLote((prev) =>
+      prev.map((it, idx) =>
+        idx === 0 ? { ...it, valorStr: maskMoeda(String(Math.round(restante * 100))) } : it
+      )
+    );
+  };
 
   const handleExtrairMuse = async () => {
     if (!textoMuse.trim()) {
@@ -120,12 +231,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
       if (primeiro.observacao) setObservacao(primeiro.observacao);
       setMuseAberto(false);
       setTextoMuse('');
-      mostrarSnackbar(
-        itens.length > 1
-          ? `1º item preenchido (para cadastrar ${itens.length} itens de uma vez, use o Assistente Muse).`
-          : 'Campos preenchidos pela foto. Revise e confirme.',
-        'sucesso'
-      );
+      mostrarSnackbar('Campos preenchidos pela foto. Revise e confirme.', 'sucesso');
     } catch (e) {
       mostrarSnackbar(
         e instanceof Error ? e.message : 'Não foi possível ler a foto.',
@@ -138,34 +244,103 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
 
   const limparFormulario = () => {
     setDataStr(dataComOffset(0));
+    setTipoUnico('produto');
     setNomeProduto('');
     setValorCompraStr('');
     setDetalhes('');
     setObservacao('');
+    setLoteNome('');
+    setValorTotalLoteStr('');
+    setItensLote([criarItemLote('produto'), criarItemLote('acessorio')]);
+  };
+
+  const validarData = (): Date | null => {
+    const dataObj = parseDataBr(dataStr);
+    if (!dataObj) {
+      mostrarSnackbar('Data inválida. Use o formato DD/MM/AAAA.', 'erro');
+      return null;
+    }
+    const hoje = new Date();
+    hoje.setHours(23, 59, 59, 999);
+    if (dataObj > hoje) {
+      mostrarSnackbar('A data da compra não pode estar no futuro.', 'erro');
+      return null;
+    }
+    return dataObj;
   };
 
   const handleSalvar = async () => {
+    const dataObj = validarData();
+    if (!dataObj) return;
+
+    // ─── Modo Lote Desmembrado ─────────────────────────────────────────────
+    if (!emEdicao && modo === 'lote') {
+      if (itensLote.length === 0) {
+        mostrarSnackbar('Adicione pelo menos 1 item ao lote.', 'aviso');
+        return;
+      }
+      for (let i = 0; i < itensLote.length; i++) {
+        if (!itensLote[i].nomeProduto.trim()) {
+          mostrarSnackbar(`Informe o nome do item #${i + 1} do lote.`, 'aviso');
+          return;
+        }
+      }
+      if (valorTotalLoteNum > 0 && !conferenciaLote.fechado) {
+        mostrarSnackbar(
+          `A soma dos itens (${formatarMoeda(conferenciaLote.somaItens)}) precisa bater com o total pago (${formatarMoeda(valorTotalLoteNum)}). Use "Jogar restante no 1º item".`,
+          'aviso'
+        );
+        return;
+      }
+      if (valorTotalLoteNum <= 0 && conferenciaLote.somaItens <= 0) {
+        mostrarSnackbar('Informe o valor total pago ou o custo dos itens.', 'aviso');
+        return;
+      }
+
+      const nomeLoteFinal =
+        loteNome.trim() || `Lote ${itensLote[0].nomeProduto.trim()}`;
+
+      const payloadItens: NovaCompra[] = itensLote.map((it) => ({
+        nomeProduto: it.nomeProduto.trim(),
+        valorCompra: desmaskMoeda(it.valorStr),
+        detalhes: it.detalhes.trim(),
+        observacao: observacao.trim(),
+        dataCompra: dataObj,
+        status: 'disponível',
+        tipo: it.tipo,
+        loteNome: nomeLoteFinal,
+      }));
+
+      setSalvando(true);
+      try {
+        const { offline } = await adicionarLote(payloadItens);
+        mostrarSnackbar(
+          offline
+            ? `Lote com ${payloadItens.length} itens salvo offline.`
+            : `Lote desmembrado: ${payloadItens.length} itens adicionados ao estoque.`,
+          'sucesso'
+        );
+        limparFormulario();
+      } catch (e) {
+        mostrarSnackbar(
+          e instanceof Error ? e.message : 'Não foi possível salvar o lote.',
+          'erro'
+        );
+      } finally {
+        setSalvando(false);
+      }
+      return;
+    }
+
+    // ─── Modo Item Único / Edição ──────────────────────────────────────────
     if (!nomeProduto.trim()) {
       mostrarSnackbar('Informe o nome do produto.', 'aviso');
       return;
     }
 
     const valor = desmaskMoeda(valorCompraStr);
-    if (valor <= 0) {
+    if (valor < 0 || (tipoUnico === 'produto' && valor <= 0)) {
       mostrarSnackbar('Informe um valor de compra válido.', 'aviso');
-      return;
-    }
-
-    const dataObj = parseDataBr(dataStr);
-    if (!dataObj) {
-      mostrarSnackbar('Data inválida. Use o formato DD/MM/AAAA.', 'erro');
-      return;
-    }
-
-    const hoje = new Date();
-    hoje.setHours(23, 59, 59, 999);
-    if (dataObj > hoje) {
-      mostrarSnackbar('A data da compra não pode estar no futuro.', 'erro');
       return;
     }
 
@@ -177,6 +352,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
         detalhes: detalhes.trim(),
         observacao: observacao.trim(),
         dataCompra: dataObj,
+        tipo: tipoUnico,
       };
 
       if (emEdicao) {
@@ -193,12 +369,15 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
       mostrarSnackbar(
         offline
           ? 'Compra salva offline. Será sincronizada ao reconectar.'
-          : 'Produto adicionado ao estoque.',
+          : 'Item adicionado ao estoque.',
         'sucesso'
       );
       limparFormulario();
-    } catch {
-      mostrarSnackbar('Não foi possível salvar a compra.', 'erro');
+    } catch (e) {
+      mostrarSnackbar(
+        e instanceof Error ? e.message : 'Não foi possível salvar a compra.',
+        'erro'
+      );
     } finally {
       setSalvando(false);
     }
@@ -212,16 +391,78 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
       <View style={styles.formWrapper}>
         <View style={styles.cabecalho}>
           <Text style={[styles.titulo, { color: cores.texto }]}>
-            {emEdicao ? 'Editar compra' : 'Registrar compra'}
+            {emEdicao ? 'Editar item' : 'Registrar compra'}
           </Text>
           <Text style={[styles.subtitulo, { color: cores.textoSecundario }]}>
             {emEdicao
-              ? 'Atualize os dados do item selecionado.'
-              : 'Adicione um item ao estoque para acompanhar custo e margem.'}
+              ? emEdicao.loteNome
+                ? `Origem: ${emEdicao.loteNome}`
+                : 'Atualize os dados do item selecionado.'
+              : modo === 'lote'
+                ? 'Divida um pacote (ex.: console + controles + base) em itens separados com rateio de custo.'
+                : 'Cadastre um produto ou acessório avulso no estoque.'}
           </Text>
         </View>
 
-        {!emEdicao && RECURSOS.assistenteIA && (
+        {/* Alternador Item Único / Desmembrar Lote */}
+        {!emEdicao && (
+          <View
+            style={[
+              styles.modoSwitch,
+              { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+            ]}
+          >
+            <Pressable
+              style={[
+                styles.modoBtn,
+                modo === 'unico' && { backgroundColor: cores.primaria },
+              ]}
+              onPress={() => setModo('unico')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: modo === 'unico' }}
+            >
+              <Ionicons
+                name="cube-outline"
+                size={16}
+                color={modo === 'unico' ? cores.textoSobrePrimaria : cores.textoSecundario}
+              />
+              <Text
+                style={[
+                  styles.modoTexto,
+                  { color: modo === 'unico' ? cores.textoSobrePrimaria : cores.textoSecundario },
+                ]}
+              >
+                Item único
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={[
+                styles.modoBtn,
+                modo === 'lote' && { backgroundColor: cores.primaria },
+              ]}
+              onPress={() => setModo('lote')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: modo === 'lote' }}
+            >
+              <Ionicons
+                name="git-branch-outline"
+                size={16}
+                color={modo === 'lote' ? cores.textoSobrePrimaria : cores.textoSecundario}
+              />
+              <Text
+                style={[
+                  styles.modoTexto,
+                  { color: modo === 'lote' ? cores.textoSobrePrimaria : cores.textoSecundario },
+                ]}
+              >
+                Desmembrar lote
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+        {!emEdicao && modo === 'unico' && RECURSOS.assistenteIA && (
           <View
             style={[
               styles.museCard,
@@ -289,11 +530,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       <ActivityIndicator size="small" color={cores.primaria} />
                     ) : (
                       <>
-                        <Ionicons
-                          name="flash-outline"
-                          size={16}
-                          color={cores.primariaTexto}
-                        />
+                        <Ionicons name="flash-outline" size={16} color={cores.primariaTexto} />
                         <Text style={[styles.btnMuseTexto, { color: cores.primariaTexto }]}>
                           Extrair texto
                         </Text>
@@ -316,9 +553,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     accessibilityRole="button"
                   >
                     <Ionicons name="image-outline" size={16} color={cores.primaria} />
-                    <Text style={[styles.btnMuseTexto, { color: cores.texto }]}>
-                      Usar foto
-                    </Text>
+                    <Text style={[styles.btnMuseTexto, { color: cores.texto }]}>Usar foto</Text>
                   </Pressable>
                 </View>
               </View>
@@ -326,154 +561,614 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
           </View>
         )}
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-          ]}
-        >
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: cores.texto }]}>Nome do produto</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  backgroundColor: cores.fundoInput,
-                  borderColor: cores.bordaForte,
-                  color: cores.texto,
-                },
-              ]}
-              placeholder="Ex: iPhone 13 128GB"
-              placeholderTextColor={cores.textoTerciario}
-              value={nomeProduto}
-              onChangeText={setNomeProduto}
-            />
-          </View>
+        {/* ─── FORMULÁRIO: ITEM ÚNICO / EDIÇÃO ─────────────────────────── */}
+        {(emEdicao || modo === 'unico') && (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            {/* Tipo do item */}
+            <View style={styles.formGroup}>
+              <Text style={[styles.label, { color: cores.texto }]}>Tipo no estoque</Text>
+              <View style={styles.tipoRow}>
+                {(
+                  [
+                    { id: 'produto', label: 'Produto principal' },
+                    { id: 'acessorio', label: 'Acessório / peça' },
+                  ] as const
+                ).map((op) => {
+                  const ativo = tipoUnico === op.id;
+                  return (
+                    <Pressable
+                      key={op.id}
+                      style={[
+                        styles.tipoChip,
+                        {
+                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        },
+                      ]}
+                      onPress={() => setTipoUnico(op.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: ativo }}
+                    >
+                      <Text
+                        style={[
+                          styles.tipoChipTexto,
+                          { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                        ]}
+                      >
+                        {op.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
 
-          <View style={styles.rowDupla}>
-            <View style={[styles.formGroup, { flex: 1 }]}>
-              <Text style={[styles.label, { color: cores.texto }]}>Custo (R$)</Text>
+            <View style={styles.formGroup}>
+              <Text style={[styles.label, { color: cores.texto }]}>
+                {tipoUnico === 'acessorio' ? 'Nome do acessório' : 'Nome do produto'}
+              </Text>
               <TextInput
                 style={[
                   styles.input,
-                  styles.inputNumero,
                   {
                     backgroundColor: cores.fundoInput,
                     borderColor: cores.bordaForte,
                     color: cores.texto,
                   },
                 ]}
-                placeholder="0,00"
+                placeholder={
+                  tipoUnico === 'acessorio'
+                    ? 'Ex: Controle DualShock 4 Preto'
+                    : 'Ex: PS4 Pro 1TB'
+                }
                 placeholderTextColor={cores.textoTerciario}
-                keyboardType="number-pad"
-                value={valorCompraStr}
-                onChangeText={(txt) => setValorCompraStr(maskMoeda(txt))}
+                value={nomeProduto}
+                onChangeText={setNomeProduto}
               />
             </View>
 
-            <View style={[styles.formGroup, { flex: 1 }]}>
-              <Text style={[styles.label, { color: cores.texto }]}>Data da compra</Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.inputNumero,
-                  {
-                    backgroundColor: cores.fundoInput,
-                    borderColor: cores.bordaForte,
-                    color: cores.texto,
-                  },
-                ]}
-                placeholder="DD/MM/AAAA"
-                placeholderTextColor={cores.textoTerciario}
-                keyboardType="number-pad"
-                value={dataStr}
-                onChangeText={(txt) => setDataStr(maskData(txt))}
-              />
-            </View>
-          </View>
-
-          <View style={styles.atalhosRow}>
-            {[
-              { label: 'Hoje', dias: 0 },
-              { label: 'Ontem', dias: 1 },
-            ].map((at) => {
-              const valorAlvo = dataComOffset(at.dias);
-              const ativo = dataStr === valorAlvo;
-              return (
-                <Pressable
-                  key={at.label}
+            <View style={styles.rowDupla}>
+              <View style={[styles.formGroup, { flex: 1 }]}>
+                <Text style={[styles.label, { color: cores.texto }]}>Custo (R$)</Text>
+                <TextInput
                   style={[
-                    styles.atalhoChip,
+                    styles.input,
+                    styles.inputNumero,
                     {
-                      backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
-                      borderColor: ativo ? cores.primariaBorda : cores.borda,
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
                     },
                   ]}
-                  onPress={() => setDataStr(valorAlvo)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: ativo }}
+                  placeholder="0,00"
+                  placeholderTextColor={cores.textoTerciario}
+                  keyboardType="number-pad"
+                  value={valorCompraStr}
+                  onChangeText={(txt) => setValorCompraStr(maskMoeda(txt))}
+                />
+              </View>
+
+              <View style={[styles.formGroup, { flex: 1 }]}>
+                <Text style={[styles.label, { color: cores.texto }]}>Data da compra</Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.inputNumero,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="DD/MM/AAAA"
+                  placeholderTextColor={cores.textoTerciario}
+                  keyboardType="number-pad"
+                  value={dataStr}
+                  onChangeText={(txt) => setDataStr(maskData(txt))}
+                />
+              </View>
+            </View>
+
+            <View style={styles.atalhosRow}>
+              {[
+                { label: 'Hoje', dias: 0 },
+                { label: 'Ontem', dias: 1 },
+              ].map((at) => {
+                const valorAlvo = dataComOffset(at.dias);
+                const ativo = dataStr === valorAlvo;
+                return (
+                  <Pressable
+                    key={at.label}
+                    style={[
+                      styles.atalhoChip,
+                      {
+                        backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
+                        borderColor: ativo ? cores.primariaBorda : cores.borda,
+                      },
+                    ]}
+                    onPress={() => setDataStr(valorAlvo)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: ativo }}
+                  >
+                    <Text
+                      style={[
+                        styles.atalhoTexto,
+                        { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                      ]}
+                    >
+                      {at.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={[styles.label, { color: cores.texto }]}>
+                Detalhes do item (opcional)
+              </Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  styles.textArea,
+                  {
+                    backgroundColor: cores.fundoInput,
+                    borderColor: cores.bordaForte,
+                    color: cores.texto,
+                  },
+                ]}
+                placeholder="Ex: Com caixa original, sem arranhões, cabos originais"
+                placeholderTextColor={cores.textoTerciario}
+                multiline
+                numberOfLines={3}
+                textAlignVertical="top"
+                value={detalhes}
+                onChangeText={setDetalhes}
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={[styles.label, { color: cores.texto }]}>
+                Observação interna (opcional)
+              </Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  styles.textArea,
+                  {
+                    backgroundColor: cores.fundoInput,
+                    borderColor: cores.bordaForte,
+                    color: cores.texto,
+                  },
+                ]}
+                placeholder="Ex: Fornecedor, forma de pagamento, garantia"
+                placeholderTextColor={cores.textoTerciario}
+                multiline
+                numberOfLines={2}
+                textAlignVertical="top"
+                value={observacao}
+                onChangeText={setObservacao}
+              />
+            </View>
+          </View>
+        )}
+
+        {/* ─── FORMULÁRIO: DESMEMBRAR LOTE ─────────────────────────────── */}
+        {!emEdicao && modo === 'lote' && (
+          <>
+            {/* Bloco 1: Cabeçalho do lote */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                1. Dados da compra do lote
+              </Text>
+
+              <View style={styles.formGroup}>
+                <Text style={[styles.label, { color: cores.texto }]}>
+                  Nome do lote (opcional)
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="Ex: Lote PS4 Pro Completo"
+                  placeholderTextColor={cores.textoTerciario}
+                  value={loteNome}
+                  onChangeText={setLoteNome}
+                />
+              </View>
+
+              <View style={styles.rowDupla}>
+                <View style={[styles.formGroup, { flex: 1 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>
+                    Total pago no lote (R$)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      styles.inputNumero,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="Ex: 1.800,00"
+                    placeholderTextColor={cores.textoTerciario}
+                    keyboardType="number-pad"
+                    value={valorTotalLoteStr}
+                    onChangeText={(txt) => setValorTotalLoteStr(maskMoeda(txt))}
+                  />
+                </View>
+
+                <View style={[styles.formGroup, { flex: 1 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>Data</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      styles.inputNumero,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor={cores.textoTerciario}
+                    keyboardType="number-pad"
+                    value={dataStr}
+                    onChangeText={(txt) => setDataStr(maskData(txt))}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.atalhosRow}>
+                {[
+                  { label: 'Hoje', dias: 0 },
+                  { label: 'Ontem', dias: 1 },
+                ].map((at) => {
+                  const valorAlvo = dataComOffset(at.dias);
+                  const ativo = dataStr === valorAlvo;
+                  return (
+                    <Pressable
+                      key={at.label}
+                      style={[
+                        styles.atalhoChip,
+                        {
+                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
+                          borderColor: ativo ? cores.primariaBorda : cores.borda,
+                        },
+                      ]}
+                      onPress={() => setDataStr(valorAlvo)}
+                    >
+                      <Text
+                        style={[
+                          styles.atalhoTexto,
+                          { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                        ]}
+                      >
+                        {at.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={[styles.label, { color: cores.texto }]}>
+                  Observação interna do lote (opcional)
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="Ex: Comprado no OLX via PIX"
+                  placeholderTextColor={cores.textoTerciario}
+                  value={observacao}
+                  onChangeText={setObservacao}
+                />
+              </View>
+            </View>
+
+            {/* Bloco 2: Itens desmembrados */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <View style={styles.loteItensHeader}>
+                <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                  2. Itens desmembrados ({itensLote.length})
+                </Text>
+                <Text style={[styles.loteItensHint, { color: cores.textoSecundario }]}>
+                  Cada item entra separado no estoque
+                </Text>
+              </View>
+
+              {itensLote.map((item, idx) => (
+                <View
+                  key={item.chave}
+                  style={[
+                    styles.itemLoteCard,
+                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                  ]}
                 >
+                  <View style={styles.itemLoteTopo}>
+                    <Text style={[styles.itemLoteIndice, { color: cores.textoSecundario }]}>
+                      Item #{idx + 1}
+                    </Text>
+
+                    <View style={styles.itemLoteTipoGroup}>
+                      <Pressable
+                        style={[
+                          styles.miniTipoBtn,
+                          {
+                            backgroundColor:
+                              item.tipo === 'produto' ? cores.primaria : cores.fundoCard,
+                            borderColor:
+                              item.tipo === 'produto' ? cores.primaria : cores.borda,
+                          },
+                        ]}
+                        onPress={() => atualizarItemLote(item.chave, { tipo: 'produto' })}
+                      >
+                        <Text
+                          style={[
+                            styles.miniTipoTexto,
+                            {
+                              color:
+                                item.tipo === 'produto'
+                                  ? cores.textoSobrePrimaria
+                                  : cores.textoSecundario,
+                            },
+                          ]}
+                        >
+                          Produto
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        style={[
+                          styles.miniTipoBtn,
+                          {
+                            backgroundColor:
+                              item.tipo === 'acessorio' ? cores.primaria : cores.fundoCard,
+                            borderColor:
+                              item.tipo === 'acessorio' ? cores.primaria : cores.borda,
+                          },
+                        ]}
+                        onPress={() => atualizarItemLote(item.chave, { tipo: 'acessorio' })}
+                      >
+                        <Text
+                          style={[
+                            styles.miniTipoTexto,
+                            {
+                              color:
+                                item.tipo === 'acessorio'
+                                  ? cores.textoSobrePrimaria
+                                  : cores.textoSecundario,
+                            },
+                          ]}
+                        >
+                          Acessório
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    {itensLote.length > 1 && (
+                      <Pressable
+                        onPress={() => removerItemLote(item.chave)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remover item ${idx + 1}`}
+                      >
+                        <Ionicons name="trash-outline" size={17} color={cores.erro} />
+                      </Pressable>
+                    )}
+                  </View>
+
+                  <View style={styles.rowDupla}>
+                    <TextInput
+                      style={[
+                        styles.inputCompacto,
+                        {
+                          flex: 1.5,
+                          backgroundColor: cores.fundoInput,
+                          borderColor: cores.bordaForte,
+                          color: cores.texto,
+                        },
+                      ]}
+                      placeholder={
+                        item.tipo === 'produto'
+                          ? 'Ex: PS4 Pro (c/ caixa)'
+                          : 'Ex: Controle DualShock 4'
+                      }
+                      placeholderTextColor={cores.textoTerciario}
+                      value={item.nomeProduto}
+                      onChangeText={(txt) =>
+                        atualizarItemLote(item.chave, { nomeProduto: txt })
+                      }
+                    />
+                    <TextInput
+                      style={[
+                        styles.inputCompacto,
+                        styles.inputNumero,
+                        {
+                          flex: 0.9,
+                          backgroundColor: cores.fundoInput,
+                          borderColor: cores.bordaForte,
+                          color: cores.texto,
+                        },
+                      ]}
+                      placeholder="R$ 0,00"
+                      placeholderTextColor={cores.textoTerciario}
+                      keyboardType="number-pad"
+                      value={item.valorStr}
+                      onChangeText={(txt) =>
+                        atualizarItemLote(item.chave, { valorStr: maskMoeda(txt) })
+                      }
+                    />
+                  </View>
+
+                  <TextInput
+                    style={[
+                      styles.inputCompacto,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.borda,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="Detalhes (opcional: cor, estado, caixa...)"
+                    placeholderTextColor={cores.textoTerciario}
+                    value={item.detalhes}
+                    onChangeText={(txt) => atualizarItemLote(item.chave, { detalhes: txt })}
+                  />
+                </View>
+              ))}
+
+              {/* Atalhos rápidos para adicionar acessórios */}
+              <View style={styles.atalhosBloco}>
+                <Text style={[styles.atalhosTitulo, { color: cores.textoSecundario }]}>
+                  Adicionar rápido ao lote:
+                </Text>
+                <View style={styles.atalhosWrap}>
+                  {ATALHOS_ACESSORIOS.map((at) => (
+                    <Pressable
+                      key={at.label}
+                      style={({ pressed }) => [
+                        styles.atalhoChip,
+                        {
+                          backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
+                          borderColor: cores.primariaBorda,
+                        },
+                      ]}
+                      onPress={() => adicionarItemNoLote('acessorio', at.nome)}
+                      accessibilityRole="button"
+                    >
+                      <Text style={[styles.atalhoTexto, { color: cores.primariaTexto }]}>
+                        + {at.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.atalhoChip,
+                      {
+                        backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+                        borderColor: cores.bordaForte,
+                      },
+                    ]}
+                    onPress={() => adicionarItemNoLote('produto')}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.atalhoTexto, { color: cores.texto }]}>
+                      + Outro produto
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Conferência de rateio */}
+              <View
+                style={[
+                  styles.rateioBox,
+                  {
+                    backgroundColor:
+                      valorTotalLoteNum > 0
+                        ? conferenciaLote.fechado
+                          ? cores.sucessoSuave
+                          : cores.avisoSuave
+                        : cores.fundoSutil,
+                    borderColor:
+                      valorTotalLoteNum > 0
+                        ? conferenciaLote.fechado
+                          ? cores.sucessoBorda
+                          : cores.avisoBorda
+                        : cores.borda,
+                  },
+                ]}
+              >
+                <View style={styles.rateioLinha}>
+                  <Text style={[styles.rateioLabel, { color: cores.textoSecundario }]}>
+                    Soma dos itens
+                  </Text>
+                  <Text style={[styles.rateioValor, { color: cores.texto }]}>
+                    {formatarMoeda(conferenciaLote.somaItens)}
+                    {valorTotalLoteNum > 0 ? ` / ${formatarMoeda(valorTotalLoteNum)}` : ''}
+                  </Text>
+                </View>
+
+                {valorTotalLoteNum > 0 && (
                   <Text
                     style={[
-                      styles.atalhoTexto,
-                      { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                      styles.rateioStatus,
+                      {
+                        color: conferenciaLote.fechado ? cores.sucesso : cores.aviso,
+                      },
                     ]}
                   >
-                    {at.label}
+                    {conferenciaLote.fechado
+                      ? 'Soma fechada corretamente com o valor pago no lote.'
+                      : conferenciaLote.diferenca > 0
+                        ? `Falta alocar ${formatarMoeda(conferenciaLote.diferenca)} entre os itens.`
+                        : `Os itens excedem o lote em ${formatarMoeda(Math.abs(conferenciaLote.diferenca))}.`}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                )}
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: cores.texto }]}>
-              Detalhes do produto (opcional)
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.textArea,
-                {
-                  backgroundColor: cores.fundoInput,
-                  borderColor: cores.bordaForte,
-                  color: cores.texto,
-                },
-              ]}
-              placeholder="Ex: Cor azul, bateria 94%, acompanha caixa"
-              placeholderTextColor={cores.textoTerciario}
-              multiline
-              numberOfLines={3}
-              textAlignVertical="top"
-              value={detalhes}
-              onChangeText={setDetalhes}
-            />
-          </View>
+                {valorTotalLoteNum > 0 && !conferenciaLote.fechado && (
+                  <View style={styles.rateioAcoes}>
+                    <Pressable
+                      style={[
+                        styles.btnRateio,
+                        { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                      ]}
+                      onPress={jogarRestanteNoPrincipal}
+                      accessibilityRole="button"
+                    >
+                      <Text style={[styles.btnRateioTexto, { color: cores.primaria }]}>
+                        Jogar restante no 1º item
+                      </Text>
+                    </Pressable>
 
-          <View style={styles.formGroup}>
-            <Text style={[styles.label, { color: cores.texto }]}>
-              Observação interna (opcional)
-            </Text>
-            <TextInput
-              style={[
-                styles.input,
-                styles.textArea,
-                {
-                  backgroundColor: cores.fundoInput,
-                  borderColor: cores.bordaForte,
-                  color: cores.texto,
-                },
-              ]}
-              placeholder="Ex: Fornecedor, forma de pagamento, garantia"
-              placeholderTextColor={cores.textoTerciario}
-              multiline
-              numberOfLines={2}
-              textAlignVertical="top"
-              value={observacao}
-              onChangeText={setObservacao}
-            />
-          </View>
-        </View>
+                    <Pressable
+                      style={[
+                        styles.btnRateio,
+                        { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                      ]}
+                      onPress={aplicarDivisaoIgual}
+                      accessibilityRole="button"
+                    >
+                      <Text style={[styles.btnRateioTexto, { color: cores.texto }]}>
+                        Dividir igual
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            </View>
+          </>
+        )}
 
         <View style={styles.botoesAcao}>
           <Pressable
@@ -484,7 +1179,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 opacity: salvando ? 0.7 : 1,
               },
             ]}
-            onPress={handleSalvar}
+            onPress={() => void handleSalvar()}
             disabled={salvando}
             accessibilityRole="button"
           >
@@ -498,7 +1193,11 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   color={cores.textoSobrePrimaria}
                 />
                 <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
-                  {emEdicao ? 'Salvar alterações' : 'Confirmar compra'}
+                  {emEdicao
+                    ? 'Salvar alterações'
+                    : modo === 'lote'
+                      ? `Confirmar lote (${itensLote.length} ${itensLote.length === 1 ? 'item' : 'itens'})`
+                      : 'Confirmar compra'}
                 </Text>
               </>
             )}
@@ -583,11 +1282,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  modoSwitch: {
+    flexDirection: 'row',
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 3,
+    gap: 3,
+  },
+  modoBtn: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: RAIO.sm,
+  },
+  modoTexto: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   card: {
     borderRadius: RAIO.lg,
     borderWidth: 1,
     padding: ESPACAMENTO.md,
     gap: ESPACAMENTO.md,
+  },
+  secaoCardTitulo: {
+    fontSize: 15,
+    fontWeight: '700',
   },
   formGroup: {
     gap: 6,
@@ -595,6 +1318,22 @@ const styles = StyleSheet.create({
   rowDupla: {
     flexDirection: 'row',
     gap: ESPACAMENTO.sm,
+  },
+  tipoRow: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.sm,
+  },
+  tipoChip: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tipoChipTexto: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   label: {
     fontSize: 13,
@@ -608,6 +1347,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     minHeight: 46,
   },
+  inputCompacto: {
+    borderWidth: 1,
+    borderRadius: RAIO.sm,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 14,
+    minHeight: 40,
+  },
   inputNumero: {
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
@@ -620,6 +1367,18 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: -6,
   },
+  atalhosBloco: {
+    gap: 8,
+  },
+  atalhosTitulo: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  atalhosWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   atalhoChip: {
     minHeight: 34,
     paddingHorizontal: 12,
@@ -630,6 +1389,91 @@ const styles = StyleSheet.create({
   atalhoTexto: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  loteItensHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  loteItensHint: {
+    fontSize: 12,
+  },
+  itemLoteCard: {
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  itemLoteTopo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  itemLoteIndice: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+  },
+  itemLoteTipoGroup: {
+    flexDirection: 'row',
+    gap: 6,
+    flex: 1,
+  },
+  miniTipoBtn: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RAIO.xs,
+    borderWidth: 1,
+  },
+  miniTipoTexto: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  rateioBox: {
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  rateioLinha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rateioLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  rateioValor: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  rateioStatus: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  rateioAcoes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  btnRateio: {
+    minHeight: 34,
+    paddingHorizontal: 11,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  btnRateioTexto: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   botoesAcao: {
     gap: ESPACAMENTO.sm,

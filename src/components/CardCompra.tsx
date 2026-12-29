@@ -15,6 +15,7 @@ import {
   formatarMoeda,
   formatarTempoEstoque,
 } from '../utils/format';
+import { tipoDoItem } from '../utils/lote';
 
 export { formatarMoeda };
 
@@ -28,6 +29,7 @@ interface Props {
 export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props) {
   const { cores } = useTheme();
   const isVendido = compra.status === 'vendido';
+  const ehAcessorio = tipoDoItem(compra) === 'acessorio';
   const dias = calcularDiasEntre(compra.dataCompra);
   const paradoMuitoTempo = !isVendido && dias >= alertaDias;
 
@@ -57,15 +59,29 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
       <View style={styles.conteudo}>
         <View style={styles.linhaTopo}>
           <View style={styles.tituloArea}>
-            <Text
-              style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
-              numberOfLines={1}
-            >
-              {compra.nomeProduto}
-            </Text>
-            {compra.detalhes ? (
+            <View style={styles.nomeRow}>
+              <Text
+                style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
+                numberOfLines={1}
+              >
+                {compra.nomeProduto}
+              </Text>
+              {ehAcessorio && (
+                <View
+                  style={[
+                    styles.tipoBadge,
+                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                  ]}
+                >
+                  <Text style={[styles.tipoBadgeTexto, { color: cores.textoSecundario }]}>
+                    Acessório
+                  </Text>
+                </View>
+              )}
+            </View>
+            {compra.loteNome || compra.detalhes ? (
               <Text style={[styles.detalhes, { color: cores.textoSecundario }]} numberOfLines={1}>
-                {compra.detalhes}
+                {[compra.loteNome, compra.detalhes].filter(Boolean).join(' · ')}
               </Text>
             ) : null}
           </View>
@@ -187,11 +203,27 @@ const styles = StyleSheet.create({
   },
   tituloArea: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+  },
+  nomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   nome: {
     fontSize: 15,
     fontWeight: '600',
+    flexShrink: 1,
+  },
+  tipoBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RAIO.xs,
+    borderWidth: 1,
+  },
+  tipoBadgeTexto: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   detalhes: {
     fontSize: 13,

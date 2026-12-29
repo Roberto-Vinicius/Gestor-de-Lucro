@@ -1,20 +1,22 @@
 /**
  * @file index.ts
- * @description Interfaces TypeScript centrais do domínio de negócio.
- * Todos os tipos do app são exportados a partir deste arquivo.
+ * @description Interfaces TypeScript centrais do domínio de negócio (compras, lotes, vendas e combos).
  */
 
 // ─── Compra (Estoque Atual) ──────────────────────────────────────────────────
 
+/** Classificação do item no estoque (principal ou acessório desmembrado) */
+export type TipoItemEstoque = 'produto' | 'acessorio';
+
 /**
- * Representa a compra de um produto para o estoque.
+ * Representa a compra de um produto ou acessório no estoque.
  */
 export interface Compra {
-  /** ID único gerado pelo Firestore */
+  /** ID único (UUID) */
   id: string;
-  /** Nome do produto comprado */
+  /** Nome do produto ou acessório comprado */
   nomeProduto: string;
-  /** Valor pago na compra (custo) */
+  /** Valor pago/alocado na compra (custo — pode ser 0 em brindes/caixas desmembradas) */
   valorCompra: number;
   /** Detalhes do produto (texto livre) */
   detalhes: string;
@@ -24,6 +26,12 @@ export interface Compra {
   dataCompra: Date;
   /** Status atual no estoque */
   status: 'disponível' | 'vendido';
+  /** Produto principal ou acessório (padrão: 'produto') */
+  tipo?: TipoItemEstoque;
+  /** UUID compartilhado entre itens desmembrados do mesmo lote */
+  loteId?: string | null;
+  /** Nome amigável do lote de origem (ex.: "Lote PS4 Pro") */
+  loteNome?: string;
 }
 
 /** Payload para criar uma compra (sem id — gerado automaticamente) */
@@ -32,14 +40,16 @@ export type NovaCompra = Omit<Compra, 'id'>;
 // ─── Venda ───────────────────────────────────────────────────────────────────
 
 /**
- * Representa a venda de um produto que estava no estoque.
+ * Representa a venda de 1 ou mais itens do estoque (venda simples ou combo).
  */
 export interface Venda {
-  /** ID único gerado pelo Firestore */
+  /** ID único (UUID) */
   id: string;
-  /** Referência ao ID da compra do produto vendido */
+  /** Referência ao ID do item principal vendido (compatibilidade) */
   compraId: string;
-  /** Valor cobrado na venda */
+  /** Todos os IDs de compras incluídos nesta venda (1 item ou combo com N itens) */
+  compraIds?: string[];
+  /** Valor total cobrado na venda */
   valorVenda: number;
   /** Nome do comprador */
   compradorNome: string;
@@ -47,17 +57,17 @@ export interface Venda {
   compradorTelefone: string;
   /** Observação da venda */
   observacaoVenda: string;
-  /** Detalhes finais do produto, editados na hora da venda */
+  /** Detalhes finais do(s) produto(s), editados na hora da venda */
   detalhesFinaisProduto: string;
   /** Data em que a venda foi realizada */
   dataVenda: Date;
-  /** Lucro absoluto da venda em Reais (calculado) */
+  /** Lucro absoluto da venda em Reais (valorVenda - soma dos custos dos itens) */
   lucroReais: number;
-  /** Margem de lucro em porcentagem (calculada) */
+  /** Margem de lucro em porcentagem (calculada sobre o custo total) */
   margemLucroPorcentagem: number;
 }
 
-/** Payload para criar uma venda (sem id — gerado automaticamente) */
+/** Payload para criar uma venda (suporta compraId único ou compraIds múltiplos) */
 export type NovaVenda = Omit<Venda, 'id' | 'lucroReais' | 'margemLucroPorcentagem'>;
 
 // ─── Estado da Store ─────────────────────────────────────────────────────────

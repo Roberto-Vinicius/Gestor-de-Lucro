@@ -29,7 +29,7 @@ import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
 import { useTheme } from '../../src/store/useThemeStore';
 import { useUIStore } from '../../src/store/useUIStore';
-import type { Compra } from '../../src/types';
+import type { Compra, TipoItemEstoque } from '../../src/types';
 import { confirmar, exibirPopup } from '../../src/utils/alert';
 import {
   calcularDiasEntre,
@@ -38,12 +38,14 @@ import {
   formatarMoeda,
   formatarTempoEstoque,
 } from '../../src/utils/format';
+import { tipoDoItem } from '../../src/utils/lote';
 import {
   montarContextoFinanceiro,
   type SugestaoPrecoMuse,
 } from '../../src/utils/museContexto';
 
 type OrdenacaoEstoque = 'recentes' | 'antigos' | 'maior_valor';
+type FiltroTipoEstoque = 'todos' | TipoItemEstoque;
 
 const MARGENS_SIMULACAO = [20, 35, 50];
 
@@ -58,6 +60,7 @@ export default function DashboardScreen() {
 
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState<FiltroTipoEstoque>('todos');
   const [ordenacao, setOrdenacao] = useState<OrdenacaoEstoque>('recentes');
   const [itemDetalhe, setItemDetalhe] = useState<Compra | null>(null);
   const [sugestaoMuse, setSugestaoMuse] = useState<SugestaoPrecoMuse | null>(null);
@@ -127,10 +130,12 @@ export default function DashboardScreen() {
     const termo = busca.trim().toLowerCase();
     const filtradas = compras.filter((c) => {
       if (c.status !== 'disponível') return false;
+      if (filtroTipo !== 'todos' && tipoDoItem(c) !== filtroTipo) return false;
       if (!termo) return true;
       return (
         c.nomeProduto.toLowerCase().includes(termo) ||
-        c.detalhes.toLowerCase().includes(termo)
+        c.detalhes.toLowerCase().includes(termo) ||
+        (c.loteNome ?? '').toLowerCase().includes(termo)
       );
     });
 
@@ -139,7 +144,22 @@ export default function DashboardScreen() {
       if (ordenacao === 'maior_valor') return b.valorCompra - a.valorCompra;
       return b.dataCompra.getTime() - a.dataCompra.getTime();
     });
-  }, [compras, busca, ordenacao]);
+  }, [compras, busca, filtroTipo, ordenacao]);
+
+  const temAcessorios = useMemo(
+    () => compras.some((c) => c.status === 'disponível' && tipoDoItem(c) === 'acessorio'),
+    [compras]
+  );
+
+  const irmaosLoteDisponiveis = useMemo(() => {
+    if (!itemDetalhe?.loteId) return 0;
+    return compras.filter(
+      (c) =>
+        c.status === 'disponível' &&
+        c.loteId === itemDetalhe.loteId &&
+        c.id !== itemDetalhe.id
+    ).length;
+  }, [compras, itemDetalhe]);
 
   const totalDisponiveis = useMemo(
     () => compras.filter((c) => c.status === 'disponível').length,
@@ -457,7 +477,7 @@ export default function DashboardScreen() {
                   <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
-                    placeholder="Buscar produto ou detalhe"
+                    placeholder="Buscar produto, acessório ou lote"
                     placeholderTextColor={cores.textoTerciario}
                     value={busca}
                     onChangeText={setBusca}
@@ -474,6 +494,44 @@ export default function DashboardScreen() {
                     </Pressable>
                   )}
                 </View>
+
+                {temAcessorios && (
+                  <View style={styles.tipoFiltroRow}>
+                    {(
+                      [
+                        { id: 'todos', label: 'Todos' },
+                        { id: 'produto', label: 'Produtos' },
+                        { id: 'acessorio', label: 'Acessórios' },
+                      ] as const
+                    ).map((op) => {
+                      const ativo = filtroTipo === op.id;
+                      return (
+                        <Pressable
+                          key={op.id}
+                          style={[
+                            styles.tipoFiltroChip,
+                            {
+                              backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
+                              borderColor: ativo ? cores.primariaBorda : cores.borda,
+                            },
+                          ]}
+                          onPress={() => setFiltroTipo(op.id)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: ativo }}
+                        >
+                          <Text
+                            style={[
+                              styles.tipoFiltroTexto,
+                              { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                            ]}
+                          >
+                            {op.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
 
                 <View
                   style={[
@@ -636,12 +694,37 @@ export default function DashboardScreen() {
                 >
                   <View style={styles.detalheLinha}>
                     <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                      Custo pago
+                      Custo alocado
                     </Text>
                     <Text style={[styles.detalheValor, { color: cores.texto }]}>
                       {formatarMoeda(itemDetalhe.valorCompra)}
                     </Text>
                   </View>
+
+                  <View style={[styles.detalheLinha, { borderTopWidth: 1, borderTopColor: cores.divisor, paddingTop: 10 }]}>
+                    <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                      Tipo
+                    </Text>
+                    <Text style={[styles.detalheTexto, { color: cores.texto, fontWeight: '600' }]}>
+                      {tipoDoItem(itemDetalhe) === 'acessorio'
+                        ? 'Acessório / peça'
+                        : 'Produto principal'}
+                    </Text>
+                  </View>
+
+                  {itemDetalhe.loteNome ? (
+                    <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
+                      <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                        Lote de origem
+                      </Text>
+                      <Text style={[styles.detalheTexto, { color: cores.texto }]}>
+                        {itemDetalhe.loteNome}
+                        {irmaosLoteDisponiveis > 0
+                          ? ` · +${irmaosLoteDisponiveis} ${irmaosLoteDisponiveis === 1 ? 'item do lote ainda em estoque' : 'itens do lote ainda em estoque'}`
+                          : ''}
+                      </Text>
+                    </View>
+                  ) : null}
 
                   {itemDetalhe.detalhes ? (
                     <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
@@ -1053,6 +1136,21 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     paddingVertical: 10,
+  },
+  tipoFiltroRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tipoFiltroChip: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  tipoFiltroTexto: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   sortBar: {
     flexDirection: 'row',

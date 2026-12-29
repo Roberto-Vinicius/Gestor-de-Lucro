@@ -1,10 +1,11 @@
 /**
  * @file relatorios.ts
- * @description Agregações puras para a tela de relatórios + geração de CSV e resumo textual.
+ * @description Agregações puras para a tela de relatórios + geração de CSV e resumo textual (compatível com combos).
  */
 
 import type { Compra, Venda } from '../types';
 import { calcularDiasEntre, formatarMoeda } from './format';
+import { formatarTituloVenda, obterCompraIdsDaVenda } from './lote';
 
 export interface LucroMensal {
   chave: string; // YYYY-MM
@@ -53,7 +54,7 @@ export function topProdutos(compras: Compra[], vendas: Venda[], n = 5): ProdutoR
   return vendas
     .map((v) => ({
       id: v.id,
-      nome: compras.find((c) => c.id === v.compraId)?.nomeProduto ?? 'Produto removido',
+      nome: formatarTituloVenda(v, compras),
       valorVenda: v.valorVenda,
       lucro: v.lucroReais,
       margem: v.margemLucroPorcentagem,
@@ -200,7 +201,7 @@ export function gerarCsv(compras: Compra[], vendas: Venda[]): string {
     ],
   ];
   for (const c of compras) {
-    const v = vendas.find((x) => x.compraId === c.id);
+    const v = vendas.find((x) => obterCompraIdsDaVenda(x).includes(c.id));
     linhas.push([
       c.nomeProduto,
       data(c.dataCompra),
