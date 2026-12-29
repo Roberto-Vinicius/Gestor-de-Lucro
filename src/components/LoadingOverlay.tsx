@@ -1,21 +1,23 @@
 /**
  * @file components/LoadingOverlay.tsx
- * @description Indicador de carregamento em overlay com animação de pulso.
+ * @description Indicador de carregamento em tela cheia adaptado ao tema atual.
  */
 
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { CORES } from '../constants';
+import { useTheme } from '../store/useThemeStore';
 
 interface Props {
   mensagem?: string;
 }
 
 export function LoadingOverlay({ mensagem = 'Carregando...' }: Props) {
+  const { cores } = useTheme();
+
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color={CORES.primaria} />
-      <Text style={styles.texto}>{mensagem}</Text>
+    <View style={[styles.container, { backgroundColor: cores.fundo }]}>
+      <ActivityIndicator size="large" color={cores.primaria} />
+      <Text style={[styles.texto, { color: cores.textoSecundario }]}>{mensagem}</Text>
     </View>
   );
 }
@@ -25,11 +27,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: CORES.fundo,
-    gap: 16,
+    gap: 14,
   },
   texto: {
-    color: CORES.textoSecundario,
     fontSize: 14,
     fontWeight: '500',
   },

@@ -1,0 +1,155 @@
+/**
+ * @file offline.ts
+ * @description Infra do modo offline: cache local, fila de operações pendentes
+ * e execução das operações no servidor.
+ *
+ * Estratégia: toda alteração é aplicada localmente (otimista) e enfileirada.
+ * A fila é reenviada em ordem (FIFO) quando há conexão. IDs são gerados no
+ * cliente, então operações encadeadas (criar compra → vender → estornar)
+ * funcionam mesmo antes de sincronizar. As operações são idempotentes.
+ */
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Compra, Venda } from '../types';
+import * as svc from './estoqueService';
+
+// ─── Utilidades ──────────────────────────────────────────────────────────────
+
+/** UUID v4 (suficiente para IDs de registros por usuário). */
+export function novoId(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+export function ehErroDeRede(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /failed to fetch|network request failed|network error|networkerror|fetch failed|load failed|timeout|timed out|offline|internet/i.test(
+    msg
+  );
+}
+
+// ─── Operações enfileiráveis (serializáveis em JSON) ─────────────────────────
+
+export interface CompraJson {
+  nomeProduto: string;
+  valorCompra: number;
+  detalhes: string;
+  observacao: string;
+  dataCompra: string; // ISO
+}
+
+export interface VendaJson {
+  compraId: string;
+  valorVenda: number;
+  compradorNome: string;
+  compradorTelefone: string;
+  observacaoVenda: string;
+  detalhesFinaisProduto: string;
+  dataVenda: string; // ISO
+}
+
+export type VendaEdicaoJson = Pick<
+  VendaJson,
+  'valorVenda' | 'compradorNome' | 'compradorTelefone' | 'observacaoVenda' | 'detalhesFinaisProduto'
+>;
+
+export type Op = { opId: string } & (
+  | { tipo: 'addCompra'; id: string; dados: CompraJson }
+  | { tipo: 'editCompra'; id: string; dados: Partial<CompraJson> }
+  | { tipo: 'excluirCompra'; id: string }
+  | { tipo: 'addVenda'; id: string; dados: VendaJson }
+  | { tipo: 'editVenda'; id: string; dados: VendaEdicaoJson }
+  | { tipo: 'estornarVenda'; id: string }
+);
+
+/** Distribui `Omit` sobre a união (Omit normal colapsaria os tipos). */
+export type NovaOp = Op extends infer O ? (O extends Op ? Omit<O, 'opId'> : never) : never;
+
+/** Executa uma operação no servidor. Lança em caso de erro. */
+export async function executarOp(op: Op): Promise<void> {
+  switch (op.tipo) {
+    case 'addCompra':
+      await svc.adicionarCompra(
+        { ...op.dados, dataCompra: new Date(op.dados.dataCompra), status: 'disponível' },
+        op.id
+      );
+      return;
+    case 'editCompra': {
+      const { dataCompra, ...resto } = op.dados;
+      await svc.editarCompra(op.id, {
+        ...resto,
+        ...(dataCompra ? { dataCompra: new Date(dataCompra) } : {}),
+      });
+      return;
+    }
+    case 'excluirCompra':
+      await svc.excluirCompra(op.id);
+      return;
+    case 'addVenda':
+      await svc.registrarVenda({ ...op.dados, dataVenda: new Date(op.dados.dataVenda) }, op.id);
+      return;
+    case 'editVenda':
+      await svc.editarVenda(op.id, op.dados);
+      return;
+    case 'estornarVenda':
+      await svc.estornarVenda(op.id);
+      return;
+  }
+}
+
+/** Reenvios de "criar" que já tinham chegado ao servidor contam como sucesso. */
+export function ehDuplicidade(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /duplicate key|already exists/i.test(msg);
+}
+
+// ─── Persistência (por usuário) ──────────────────────────────────────────────
+
+const kFila = (uid: string) => `@gestorlucro/fila/${uid}`;
+const kCache = (uid: string) => `@gestorlucro/cache/${uid}`;
+
+export async function lerFila(uid: string): Promise<Op[]> {
+  try {
+    const raw = await AsyncStorage.getItem(kFila(uid));
+    return raw ? (JSON.parse(raw) as Op[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Escritas na fila são serializadas para não perder operações em corrida.
+let trava: Promise<unknown> = Promise.resolve();
+
+export function modificarFila(uid: string, fn: (ops: Op[]) => Op[]): Promise<Op[]> {
+  const proxima = trava.then(async () => {
+    const novas = fn(await lerFila(uid));
+    await AsyncStorage.setItem(kFila(uid), JSON.stringify(novas));
+    return novas;
+  });
+  trava = proxima.catch(() => undefined);
+  return proxima;
+}
+
+export async function salvarCache(uid: string, compras: Compra[], vendas: Venda[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(kCache(uid), JSON.stringify({ compras, vendas }));
+  } catch {
+    // cache é best-effort
+  }
+}
+
+export async function lerCache(uid: string): Promise<{ compras: Compra[]; vendas: Venda[] } | null> {
+  try {
+    const raw = await AsyncStorage.getItem(kCache(uid));
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    return {
+      compras: p.compras.map((c: Compra) => ({ ...c, dataCompra: new Date(c.dataCompra) })),
+      vendas: p.vendas.map((v: Venda) => ({ ...v, dataVenda: new Date(v.dataVenda) })),
+    };
+  } catch {
+    return null;
+  }
+}

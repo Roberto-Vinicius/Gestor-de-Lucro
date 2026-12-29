@@ -1,248 +1,701 @@
 /**
  * @file app/(drawer)/historico/index.tsx
- * @description Tela para exibir o histórico completo de compras e vendas realizadas.
+ * @description Histórico estilo suíço sólido com filtros rápidos, faixa de resumo e contato WhatsApp.
  */
 
-import React, { useState, useMemo } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { CORES, ESPACAMENTO, RAIO } from '../../../src/constants';
-import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
-import { formatarMoeda } from '../../../src/components/CardCompra';
-import { maskData, parseDataBr } from '../../../src/utils/masks';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { confirmar } from '../../../src/utils/alert';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  FlatList,
+  Linking,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
+import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
+import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
+import { confirmar } from '../../../src/utils/alert';
+import {
+  formatarDataBr,
+  formatarMoeda,
+  telefoneParaWhatsApp,
+} from '../../../src/utils/format';
+import { maskData, parseDataBr } from '../../../src/utils/masks';
+
+type FiltroPeriodo = 'tudo' | '7d' | '30d' | 'mes' | 'personalizado';
 
 export default function HistoricoScreen() {
-  const { compras, vendas, excluirCompra, estornarVenda } = useEstoqueStore();
+  const { compras, vendas, carregarDados, excluirCompra, estornarVenda } = useEstoqueStore();
   const router = useRouter();
   const { mostrarSnackbar } = useUIStore();
-  const [busca, setBusca] = useState('');
+  const { cores } = useTheme();
 
-  const executar = async (fn: () => Promise<void>, ok: string) => {
+  const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
+  const [busca, setBusca] = useState('');
+  const [periodo, setPeriodo] = useState<FiltroPeriodo>('tudo');
+  const [dataInicioStr, setDataInicioStr] = useState('');
+  const [dataFimStr, setDataFimStr] = useState('');
+  const [atualizando, setAtualizando] = useState(false);
+
+  const onRefresh = useCallback(async () => {
+    setAtualizando(true);
     try {
-      await fn();
-      mostrarSnackbar(ok, 'sucesso');
+      await carregarDados({ silencioso: true });
+    } finally {
+      setAtualizando(false);
+    }
+  }, [carregarDados]);
+
+  const executar = async (fn: () => Promise<{ offline: boolean }>, ok: string) => {
+    try {
+      const { offline } = await fn();
+      mostrarSnackbar(offline ? `${ok} (salvo offline)` : ok, 'sucesso');
     } catch (e) {
       mostrarSnackbar(e instanceof Error ? e.message : 'Operação falhou.', 'erro');
     }
   };
-  const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
-  
-  // Estado dos filtros de data
-  const [dataInicioStr, setDataInicioStr] = useState('');
-  const [dataFimStr, setDataFimStr] = useState('');
 
-  // Ordenar e Filtrar por data
-  const comprasFiltradas = useMemo(() => {
-    let resultado = compras.filter((c) =>
-      c.nomeProduto.toLowerCase().includes(busca.trim().toLowerCase())
+  const intervaloDatas = useMemo(() => {
+    const agora = new Date();
+    const fimHoje = new Date(
+      agora.getFullYear(),
+      agora.getMonth(),
+      agora.getDate(),
+      23,
+      59,
+      59,
+      999
     );
 
-    const dataInicio = parseDataBr(dataInicioStr);
-    const dataFim = parseDataBr(dataFimStr);
-
-    if (dataInicio) {
-      // Começo do dia
-      dataInicio.setHours(0, 0, 0, 0);
-      resultado = resultado.filter((c) => c.dataCompra >= dataInicio);
+    if (periodo === '7d') {
+      const inicio = new Date(
+        agora.getFullYear(),
+        agora.getMonth(),
+        agora.getDate() - 6,
+        0,
+        0,
+        0,
+        0
+      );
+      return { inicio, fim: fimHoje };
     }
-    
-    if (dataFim) {
-      // Final do dia
-      dataFim.setHours(23, 59, 59, 999);
-      resultado = resultado.filter((c) => c.dataCompra <= dataFim);
+    if (periodo === '30d') {
+      const inicio = new Date(
+        agora.getFullYear(),
+        agora.getMonth(),
+        agora.getDate() - 29,
+        0,
+        0,
+        0,
+        0
+      );
+      return { inicio, fim: fimHoje };
     }
+    if (periodo === 'mes') {
+      const inicio = new Date(agora.getFullYear(), agora.getMonth(), 1, 0, 0, 0, 0);
+      return { inicio, fim: fimHoje };
+    }
+    if (periodo === 'personalizado') {
+      const di = parseDataBr(dataInicioStr);
+      const df = parseDataBr(dataFimStr);
+      if (di) di.setHours(0, 0, 0, 0);
+      if (df) df.setHours(23, 59, 59, 999);
+      return { inicio: di, fim: df };
+    }
+    return { inicio: null, fim: null };
+  }, [periodo, dataInicioStr, dataFimStr]);
 
-    return resultado.sort((a, b) => b.dataCompra.getTime() - a.dataCompra.getTime());
-  }, [compras, busca, dataInicioStr, dataFimStr]);
+  const comprasFiltradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return compras
+      .filter((c) => {
+        if (
+          termo &&
+          !c.nomeProduto.toLowerCase().includes(termo) &&
+          !c.detalhes.toLowerCase().includes(termo)
+        ) {
+          return false;
+        }
+        if (intervaloDatas.inicio && c.dataCompra < intervaloDatas.inicio) return false;
+        if (intervaloDatas.fim && c.dataCompra > intervaloDatas.fim) return false;
+        return true;
+      })
+      .sort((a, b) => b.dataCompra.getTime() - a.dataCompra.getTime());
+  }, [compras, busca, intervaloDatas]);
 
   const vendasFiltradas = useMemo(() => {
-    let resultado = vendas.filter((v) => {
-      const termo = busca.trim().toLowerCase();
-      if (!termo) return true;
-      const nome = compras.find((c) => c.id === v.compraId)?.nomeProduto ?? '';
-      return (
-        nome.toLowerCase().includes(termo) || v.compradorNome.toLowerCase().includes(termo)
-      );
-    });
+    const termo = busca.trim().toLowerCase();
+    return vendas
+      .filter((v) => {
+        if (termo) {
+          const nome = compras.find((c) => c.id === v.compraId)?.nomeProduto ?? '';
+          const achou =
+            nome.toLowerCase().includes(termo) ||
+            v.compradorNome.toLowerCase().includes(termo) ||
+            v.compradorTelefone.toLowerCase().includes(termo);
+          if (!achou) return false;
+        }
+        if (intervaloDatas.inicio && v.dataVenda < intervaloDatas.inicio) return false;
+        if (intervaloDatas.fim && v.dataVenda > intervaloDatas.fim) return false;
+        return true;
+      })
+      .sort((a, b) => b.dataVenda.getTime() - a.dataVenda.getTime());
+  }, [vendas, compras, busca, intervaloDatas]);
 
-    const dataInicio = parseDataBr(dataInicioStr);
-    const dataFim = parseDataBr(dataFimStr);
-
-    if (dataInicio) {
-      dataInicio.setHours(0, 0, 0, 0);
-      resultado = resultado.filter((v) => v.dataVenda >= dataInicio);
+  const resumoFiltrado = useMemo(() => {
+    if (abaAtiva === 'compras') {
+      const total = comprasFiltradas.reduce((acc, c) => acc + c.valorCompra, 0);
+      return { qtd: comprasFiltradas.length, total, lucro: 0 };
     }
-    
-    if (dataFim) {
-      dataFim.setHours(23, 59, 59, 999);
-      resultado = resultado.filter((v) => v.dataVenda <= dataFim);
+    const total = vendasFiltradas.reduce((acc, v) => acc + v.valorVenda, 0);
+    const lucro = vendasFiltradas.reduce((acc, v) => acc + v.lucroReais, 0);
+    return { qtd: vendasFiltradas.length, total, lucro };
+  }, [abaAtiva, comprasFiltradas, vendasFiltradas]);
+
+  const temFiltrosAtivos = busca.trim().length > 0 || periodo !== 'tudo';
+
+  const limparFiltros = () => {
+    setBusca('');
+    setPeriodo('tudo');
+    setDataInicioStr('');
+    setDataFimStr('');
+  };
+
+  const abrirWhatsApp = async (telefone: string, nomeProduto: string) => {
+    const numero = telefoneParaWhatsApp(telefone);
+    if (!numero) {
+      mostrarSnackbar('Telefone inválido para abrir no WhatsApp.', 'aviso');
+      return;
     }
-
-    return resultado.sort((a, b) => b.dataVenda.getTime() - a.dataVenda.getTime());
-  }, [vendas, compras, busca, dataInicioStr, dataFimStr]);
-
-  const formatarData = (data: Date) => {
-    return data.toLocaleDateString('pt-BR');
+    const msg = encodeURIComponent(`Olá! Sobre a compra do ${nomeProduto}:`);
+    try {
+      await Linking.openURL(`https://wa.me/${numero}?text=${msg}`);
+    } catch {
+      mostrarSnackbar('Não foi possível abrir o WhatsApp.', 'erro');
+    }
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      {/* Abas */}
-      <View style={styles.tabsContainer}>
-        <TouchableOpacity
-          style={[styles.tab, abaAtiva === 'compras' && styles.tabAtiva]}
-          onPress={() => setAbaAtiva('compras')}
+    <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
+      <OfflineBanner />
+
+      <View style={styles.topoWrapper}>
+        <View
+          style={[
+            styles.tabsContainer,
+            { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+          ]}
         >
-          <Text style={[styles.tabText, abaAtiva === 'compras' && styles.tabTextAtiva]}>
-            Compras
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, abaAtiva === 'vendas' && styles.tabAtiva]}
-          onPress={() => setAbaAtiva('vendas')}
+          <Pressable
+            style={[
+              styles.tab,
+              abaAtiva === 'compras' && { backgroundColor: cores.primaria },
+            ]}
+            onPress={() => setAbaAtiva('compras')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: abaAtiva === 'compras' }}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                {
+                  color:
+                    abaAtiva === 'compras'
+                      ? cores.textoSobrePrimaria
+                      : cores.textoSecundario,
+                },
+              ]}
+            >
+              Compras ({compras.length})
+            </Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.tab,
+              abaAtiva === 'vendas' && { backgroundColor: cores.primaria },
+            ]}
+            onPress={() => setAbaAtiva('vendas')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: abaAtiva === 'vendas' }}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                {
+                  color:
+                    abaAtiva === 'vendas'
+                      ? cores.textoSobrePrimaria
+                      : cores.textoSecundario,
+                },
+              ]}
+            >
+              Vendas ({vendas.length})
+            </Text>
+          </Pressable>
+        </View>
+
+        <View
+          style={[
+            styles.buscaBox,
+            { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+          ]}
         >
-          <Text style={[styles.tabText, abaAtiva === 'vendas' && styles.tabTextAtiva]}>
-            Vendas
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Busca */}
-      <View style={styles.buscaContainer}>
-        <TextInput
-          style={styles.filterInput}
-          placeholder="Buscar por produto ou comprador"
-          placeholderTextColor={CORES.textoSecundario}
-          value={busca}
-          onChangeText={setBusca}
-          accessibilityLabel="Buscar"
-        />
-      </View>
-
-      {/* Filtros de Data */}
-      <View style={styles.filterContainer}>
-        <View style={styles.filterGroup}>
-          <Text style={styles.filterLabel}>Data Inicial</Text>
+          <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
           <TextInput
-            style={styles.filterInput}
-            placeholder="DD/MM/AAAA"
-            placeholderTextColor={CORES.textoSecundario}
-            keyboardType="number-pad"
-            value={dataInicioStr}
-            onChangeText={(txt) => setDataInicioStr(maskData(txt))}
+            style={[styles.buscaInput, { color: cores.texto }]}
+            placeholder={
+              abaAtiva === 'compras'
+                ? 'Buscar por produto ou detalhe'
+                : 'Buscar por produto ou comprador'
+            }
+            placeholderTextColor={cores.textoTerciario}
+            value={busca}
+            onChangeText={setBusca}
+            accessibilityLabel="Buscar no histórico"
           />
+          {busca.length > 0 && (
+            <Pressable
+              onPress={() => setBusca('')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Limpar busca"
+            >
+              <Ionicons name="close-circle" size={17} color={cores.textoTerciario} />
+            </Pressable>
+          )}
         </View>
-        <View style={styles.filterGroup}>
-          <Text style={styles.filterLabel}>Data Final</Text>
-          <TextInput
-            style={styles.filterInput}
-            placeholder="DD/MM/AAAA"
-            placeholderTextColor={CORES.textoSecundario}
-            keyboardType="number-pad"
-            value={dataFimStr}
-            onChangeText={(txt) => setDataFimStr(maskData(txt))}
-          />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {(
+            [
+              { id: 'tudo', label: 'Tudo' },
+              { id: '7d', label: '7 dias' },
+              { id: '30d', label: '30 dias' },
+              { id: 'mes', label: 'Este mês' },
+              { id: 'personalizado', label: 'Período' },
+            ] as const
+          ).map((op) => {
+            const ativo = periodo === op.id;
+            return (
+              <Pressable
+                key={op.id}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
+                    borderColor: ativo ? cores.primariaBorda : cores.borda,
+                  },
+                ]}
+                onPress={() => setPeriodo(op.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+              >
+                <Text
+                  style={[
+                    styles.chipTexto,
+                    { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                  ]}
+                >
+                  {op.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+
+          {temFiltrosAtivos && (
+            <Pressable
+              style={[
+                styles.chip,
+                { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
+              ]}
+              onPress={limparFiltros}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.chipTexto, { color: cores.erro }]}>Limpar</Text>
+            </Pressable>
+          )}
+        </ScrollView>
+
+        {periodo === 'personalizado' && (
+          <View style={styles.filterContainer}>
+            <View style={styles.filterGroup}>
+              <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
+                Data inicial
+              </Text>
+              <TextInput
+                style={[
+                  styles.filterInput,
+                  {
+                    backgroundColor: cores.fundoCard,
+                    borderColor: cores.bordaForte,
+                    color: cores.texto,
+                  },
+                ]}
+                placeholder="DD/MM/AAAA"
+                placeholderTextColor={cores.textoTerciario}
+                keyboardType="number-pad"
+                value={dataInicioStr}
+                onChangeText={(txt) => setDataInicioStr(maskData(txt))}
+              />
+            </View>
+            <View style={styles.filterGroup}>
+              <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
+                Data final
+              </Text>
+              <TextInput
+                style={[
+                  styles.filterInput,
+                  {
+                    backgroundColor: cores.fundoCard,
+                    borderColor: cores.bordaForte,
+                    color: cores.texto,
+                  },
+                ]}
+                placeholder="DD/MM/AAAA"
+                placeholderTextColor={cores.textoTerciario}
+                keyboardType="number-pad"
+                value={dataFimStr}
+                onChangeText={(txt) => setDataFimStr(maskData(txt))}
+              />
+            </View>
+          </View>
+        )}
+
+        <View
+          style={[
+            styles.resumoStrip,
+            { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+          ]}
+        >
+          <View style={styles.resumoCol}>
+            <Text style={[styles.resumoLabel, { color: cores.textoTerciario }]}>
+              Registros
+            </Text>
+            <Text style={[styles.resumoValor, { color: cores.texto }]}>
+              {resumoFiltrado.qtd}
+            </Text>
+          </View>
+          <View style={[styles.resumoDiv, { backgroundColor: cores.divisor }]} />
+          <View style={styles.resumoCol}>
+            <Text style={[styles.resumoLabel, { color: cores.textoTerciario }]}>
+              {abaAtiva === 'compras' ? 'Total investido' : 'Faturado'}
+            </Text>
+            <Text style={[styles.resumoValor, { color: cores.texto }]}>
+              {formatarMoeda(resumoFiltrado.total)}
+            </Text>
+          </View>
+          {abaAtiva === 'vendas' && (
+            <>
+              <View style={[styles.resumoDiv, { backgroundColor: cores.divisor }]} />
+              <View style={styles.resumoCol}>
+                <Text style={[styles.resumoLabel, { color: cores.textoTerciario }]}>
+                  Lucro líquido
+                </Text>
+                <Text
+                  style={[
+                    styles.resumoValor,
+                    { color: resumoFiltrado.lucro >= 0 ? cores.sucesso : cores.erro },
+                  ]}
+                >
+                  {formatarMoeda(resumoFiltrado.lucro)}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
       </View>
 
-      {/* Lista */}
       <View style={styles.listContainer}>
         {abaAtiva === 'compras' ? (
           <FlatList
             data={comprasFiltradas}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.flatlistContent}
-            ListEmptyComponent={
-              <Text style={styles.emptyText}>Nenhuma compra registrada.</Text>
+            refreshControl={
+              <RefreshControl
+                refreshing={atualizando}
+                onRefresh={() => void onRefresh()}
+                tintColor={cores.primaria}
+                colors={[cores.primaria]}
+              />
             }
-            renderItem={({ item }) => (
-              <View style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.cardTitle}>{item.nomeProduto}</Text>
-                  <Text style={styles.cardDate}>{formatarData(item.dataCompra)}</Text>
-                </View>
-                <Text style={styles.cardInfo}>Custo: {formatarMoeda(item.valorCompra)}</Text>
-                <View style={styles.badgeRow}>
-                  <View style={[styles.badge, item.status === 'disponível' ? styles.badgeDisponivel : styles.badgeVendido]}>
-                    <Text style={[styles.badgeText, item.status === 'disponível' ? styles.badgeTextDisponivel : styles.badgeTextVendido]}>
-                      {item.status.toUpperCase()}
+            ListEmptyComponent={
+              <View style={styles.emptyBox}>
+                <Ionicons name="bag-outline" size={30} color={cores.textoTerciario} />
+                <Text style={[styles.emptyText, { color: cores.textoSecundario }]}>
+                  Nenhuma compra encontrada para este filtro.
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const disponivel = item.status === 'disponível';
+              return (
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
+                  <View style={styles.cardHeader}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.cardTitle, { color: cores.texto }]}>
+                        {item.nomeProduto}
+                      </Text>
+                      <Text style={[styles.cardDate, { color: cores.textoTerciario }]}>
+                        {formatarDataBr(item.dataCompra)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.cardValor, { color: cores.texto }]}>
+                      {formatarMoeda(item.valorCompra)}
                     </Text>
                   </View>
-                </View>
-                {item.status === 'disponível' && (
-                  <View style={styles.acoesRow}>
-                    <TouchableOpacity
-                      onPress={() =>
-                        router.push({ pathname: '/(drawer)/compra/novo', params: { id: item.id } })
-                      }
+
+                  {item.detalhes ? (
+                    <Text
+                      style={[styles.cardInfoSecundaria, { color: cores.textoSecundario }]}
+                      numberOfLines={2}
                     >
-                      <Text style={styles.acaoEditar}>Editar</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() =>
-                        confirmar('Excluir compra', `Excluir "${item.nomeProduto}"?`, () =>
-                          executar(() => excluirCompra(item.id), 'Compra excluída.'), 'Excluir')
-                      }
+                      {item.detalhes}
+                    </Text>
+                  ) : null}
+
+                  <View style={[styles.cardFooter, { borderTopColor: cores.divisor }]}>
+                    <View
+                      style={[
+                        styles.badge,
+                        {
+                          backgroundColor: disponivel
+                            ? cores.primariaSuave
+                            : cores.fundoSutil,
+                          borderColor: disponivel ? cores.primariaBorda : cores.borda,
+                        },
+                      ]}
                     >
-                      <Text style={styles.acaoExcluir}>Excluir</Text>
-                    </TouchableOpacity>
+                      <Text
+                        style={[
+                          styles.badgeText,
+                          {
+                            color: disponivel
+                              ? cores.primariaTexto
+                              : cores.textoSecundario,
+                          },
+                        ]}
+                      >
+                        {disponivel ? 'Disponível' : 'Vendido'}
+                      </Text>
+                    </View>
+
+                    {disponivel && (
+                      <View style={styles.acoesRow}>
+                        <Pressable
+                          style={styles.acaoBtn}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/(drawer)/venda/nova',
+                              params: { compraId: item.id },
+                            })
+                          }
+                          accessibilityRole="button"
+                        >
+                          <Ionicons name="cash-outline" size={14} color={cores.sucesso} />
+                          <Text style={[styles.acaoTexto, { color: cores.sucesso }]}>
+                            Vender
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          style={styles.acaoBtn}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/(drawer)/compra/novo',
+                              params: { id: item.id },
+                            })
+                          }
+                          accessibilityRole="button"
+                        >
+                          <Ionicons name="create-outline" size={14} color={cores.primaria} />
+                          <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
+                            Editar
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          style={styles.acaoBtn}
+                          onPress={() =>
+                            confirmar(
+                              'Excluir compra',
+                              `Excluir "${item.nomeProduto}"?`,
+                              () =>
+                                void executar(
+                                  () => excluirCompra(item.id),
+                                  'Compra excluída.'
+                                ),
+                              'Excluir'
+                            )
+                          }
+                          accessibilityRole="button"
+                        >
+                          <Ionicons name="trash-outline" size={14} color={cores.erro} />
+                          <Text style={[styles.acaoTexto, { color: cores.erro }]}>
+                            Excluir
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
                   </View>
-                )}
-              </View>
-            )}
+                </View>
+              );
+            }}
           />
         ) : (
           <FlatList
             data={vendasFiltradas}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.flatlistContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={atualizando}
+                onRefresh={() => void onRefresh()}
+                tintColor={cores.primaria}
+                colors={[cores.primaria]}
+              />
+            }
             ListEmptyComponent={
-              <Text style={styles.emptyText}>Nenhuma venda registrada.</Text>
+              <View style={styles.emptyBox}>
+                <Ionicons name="receipt-outline" size={30} color={cores.textoTerciario} />
+                <Text style={[styles.emptyText, { color: cores.textoSecundario }]}>
+                  Nenhuma venda encontrada para este filtro.
+                </Text>
+              </View>
             }
             renderItem={({ item }) => {
               const produtoOriginal = compras.find((c) => c.id === item.compraId);
-              const nomeProduto = produtoOriginal ? produtoOriginal.nomeProduto : 'Produto Deletado';
+              const nomeProduto = produtoOriginal?.nomeProduto ?? 'Produto removido';
+              const temLucro = item.lucroReais >= 0;
+              const temWhats = Boolean(telefoneParaWhatsApp(item.compradorTelefone));
 
               return (
-                <View style={styles.card}>
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
                   <View style={styles.cardHeader}>
-                    <Text style={styles.cardTitle}>{nomeProduto}</Text>
-                    <Text style={styles.cardDate}>{formatarData(item.dataVenda)}</Text>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={[styles.cardTitle, { color: cores.texto }]}>
+                        {nomeProduto}
+                      </Text>
+                      <Text style={[styles.cardDate, { color: cores.textoTerciario }]}>
+                        {formatarDataBr(item.dataVenda)}
+                        {item.compradorNome ? ` · ${item.compradorNome}` : ''}
+                      </Text>
+                    </View>
+                    <Text style={[styles.cardValor, { color: cores.texto }]}>
+                      {formatarMoeda(item.valorVenda)}
+                    </Text>
                   </View>
-                  <Text style={styles.cardInfo}>Vendido por: {formatarMoeda(item.valorVenda)}</Text>
-                  {item.compradorNome ? (
-                    <Text style={styles.cardInfoSecundaria}>Comprador: {item.compradorNome}</Text>
+
+                  {item.observacaoVenda ? (
+                    <Text
+                      style={[styles.cardInfoSecundaria, { color: cores.textoSecundario }]}
+                      numberOfLines={2}
+                    >
+                      {item.observacaoVenda}
+                    </Text>
                   ) : null}
+
                   <View style={styles.badgeRow}>
-                    <View style={[styles.badge, item.lucroReais >= 0 ? styles.badgeLucro : styles.badgePrejuizo]}>
-                      <Text style={[styles.badgeText, item.lucroReais >= 0 ? styles.badgeTextLucro : styles.badgeTextPrejuizo]}>
-                        {item.lucroReais >= 0 ? 'LUCRO' : 'PREJUÍZO'}: {formatarMoeda(item.lucroReais)} ({item.margemLucroPorcentagem.toFixed(1)}%)
+                    <View
+                      style={[
+                        styles.badge,
+                        {
+                          backgroundColor: temLucro ? cores.sucessoSuave : cores.erroSuave,
+                          borderColor: temLucro ? cores.sucessoBorda : cores.erroBorda,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.badgeText,
+                          { color: temLucro ? cores.sucesso : cores.erro },
+                        ]}
+                      >
+                        {temLucro ? 'Lucro' : 'Prejuízo'}: {formatarMoeda(item.lucroReais)} (
+                        {item.margemLucroPorcentagem.toFixed(1)}%)
                       </Text>
                     </View>
                   </View>
-                  <View style={styles.acoesRow}>
-                    <TouchableOpacity
-                      onPress={() =>
-                        router.push({ pathname: '/(drawer)/venda/nova', params: { vendaId: item.id } })
-                      }
-                    >
-                      <Text style={styles.acaoEditar}>Editar</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() =>
-                        confirmar(
-                          'Estornar venda',
-                          `Desfazer a venda de "${nomeProduto}"? O item volta ao estoque.`,
-                          () => executar(() => estornarVenda(item.id), 'Venda estornada.'),
-                          'Estornar'
-                        )
-                      }
-                    >
-                      <Text style={styles.acaoExcluir}>Estornar</Text>
-                    </TouchableOpacity>
+
+                  <View style={[styles.cardFooter, { borderTopColor: cores.divisor }]}>
+                    <View style={styles.acoesRow}>
+                      {temWhats && (
+                        <Pressable
+                          style={styles.acaoBtn}
+                          onPress={() =>
+                            void abrirWhatsApp(item.compradorTelefone, nomeProduto)
+                          }
+                          accessibilityRole="button"
+                        >
+                          <Ionicons name="logo-whatsapp" size={14} color={cores.sucesso} />
+                          <Text style={[styles.acaoTexto, { color: cores.sucesso }]}>
+                            WhatsApp
+                          </Text>
+                        </Pressable>
+                      )}
+
+                      <Pressable
+                        style={styles.acaoBtn}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/(drawer)/venda/nova',
+                            params: { vendaId: item.id },
+                          })
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Ionicons name="create-outline" size={14} color={cores.primaria} />
+                        <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
+                          Editar
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        style={styles.acaoBtn}
+                        onPress={() =>
+                          confirmar(
+                            'Estornar venda',
+                            `Desfazer a venda de "${nomeProduto}"? O item voltará ao estoque disponível.`,
+                            () =>
+                              void executar(
+                                () => estornarVenda(item.id),
+                                'Venda estornada.'
+                              ),
+                            'Estornar'
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Ionicons name="return-up-back-outline" size={14} color={cores.erro} />
+                        <Text style={[styles.acaoTexto, { color: cores.erro }]}>
+                          Estornar
+                        </Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               );
@@ -255,140 +708,202 @@ export default function HistoricoScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: CORES.fundo,
+  container: { flex: 1 },
+  topoWrapper: {
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.conteudo,
+    alignSelf: 'center',
+    paddingHorizontal: ESPACAMENTO.md,
+    paddingTop: ESPACAMENTO.md,
+    paddingBottom: ESPACAMENTO.sm,
+    gap: 10,
   },
   tabsContainer: {
     flexDirection: 'row',
-    padding: ESPACAMENTO.lg,
-    paddingBottom: ESPACAMENTO.sm,
-    gap: ESPACAMENTO.sm,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 3,
+    gap: 3,
   },
   tab: {
     flex: 1,
-    paddingVertical: ESPACAMENTO.sm,
+    minHeight: 38,
     alignItems: 'center',
-    borderRadius: RAIO.md,
-    borderWidth: 1,
-    borderColor: CORES.borda,
-    backgroundColor: CORES.fundoCard,
-  },
-  tabAtiva: {
-    backgroundColor: CORES.primaria,
-    borderColor: CORES.primaria,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
   },
   tabText: {
-    color: CORES.textoSecundario,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  tabTextAtiva: {
-    color: CORES.texto,
+  buscaBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: RAIO.md,
+    paddingHorizontal: 12,
+    minHeight: 44,
+  },
+  buscaInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 10,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  chip: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  chipTexto: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   filterContainer: {
     flexDirection: 'row',
-    paddingHorizontal: ESPACAMENTO.lg,
-    paddingBottom: ESPACAMENTO.sm,
-    gap: ESPACAMENTO.md,
+    gap: ESPACAMENTO.sm,
   },
   filterGroup: {
     flex: 1,
     gap: 4,
   },
   filterLabel: {
-    color: CORES.textoSecundario,
     fontSize: 12,
     fontWeight: '600',
-    marginLeft: 2,
   },
   filterInput: {
-    backgroundColor: CORES.fundoCard,
     borderWidth: 1,
-    borderColor: CORES.borda,
     borderRadius: RAIO.sm,
-    padding: ESPACAMENTO.sm,
-    paddingHorizontal: ESPACAMENTO.md,
-    color: CORES.texto,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    minHeight: 42,
     fontSize: 14,
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
-  buscaContainer: {
-    paddingHorizontal: ESPACAMENTO.lg,
-    paddingBottom: ESPACAMENTO.sm,
-  },
-  acoesRow: {
+  resumoStrip: {
     flexDirection: 'row',
-    gap: ESPACAMENTO.lg,
-    marginTop: ESPACAMENTO.sm,
+    alignItems: 'center',
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
-  acaoEditar: { color: CORES.primaryLight, fontWeight: '700', fontSize: 13 },
-  acaoExcluir: { color: CORES.erro, fontWeight: '700', fontSize: 13 },
+  resumoCol: {
+    flex: 1,
+    gap: 2,
+  },
+  resumoDiv: {
+    width: 1,
+    height: 28,
+    marginHorizontal: 10,
+  },
+  resumoLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  resumoValor: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
   listContainer: {
     flex: 1,
   },
   flatlistContent: {
-    padding: ESPACAMENTO.lg,
-    paddingTop: ESPACAMENTO.sm,
-    gap: ESPACAMENTO.md,
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.conteudo,
+    alignSelf: 'center',
+    padding: ESPACAMENTO.md,
+    paddingTop: ESPACAMENTO.xs,
+    paddingBottom: ESPACAMENTO.xxl,
+    gap: 10,
   },
   card: {
-    backgroundColor: CORES.fundoCard,
     borderRadius: RAIO.md,
     padding: ESPACAMENTO.md,
     borderWidth: 1,
-    borderColor: CORES.borda,
-    gap: ESPACAMENTO.xs,
+    gap: 10,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
+    alignItems: 'flex-start',
+    gap: ESPACAMENTO.md,
   },
   cardTitle: {
-    color: CORES.texto,
-    fontSize: 16,
-    fontWeight: '700',
-    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
   },
   cardDate: {
-    color: CORES.textoSecundario,
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
-  cardInfo: {
-    color: CORES.texto,
-    fontSize: 14,
-    fontWeight: '500',
+  cardValor: {
+    fontSize: 15,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
   cardInfoSecundaria: {
-    color: CORES.textoSecundario,
     fontSize: 13,
+    lineHeight: 18,
   },
   badgeRow: {
     flexDirection: 'row',
-    marginTop: ESPACAMENTO.xs,
   },
   badge: {
-    paddingHorizontal: ESPACAMENTO.sm,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: RAIO.sm,
+    borderWidth: 1,
   },
   badgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
-  badgeDisponivel: { backgroundColor: `${CORES.sucesso}22` },
-  badgeTextDisponivel: { color: CORES.sucesso },
-  badgeVendido: { backgroundColor: `${CORES.textoSecundario}22` },
-  badgeTextVendido: { color: CORES.textoSecundario },
-  badgeLucro: { backgroundColor: `${CORES.sucesso}22` },
-  badgeTextLucro: { color: CORES.sucesso },
-  badgePrejuizo: { backgroundColor: `${CORES.erro}22` },
-  badgeTextPrejuizo: { color: CORES.erro },
+  cardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: ESPACAMENTO.sm,
+    flexWrap: 'wrap',
+  },
+  acoesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginLeft: 'auto',
+  },
+  acaoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 32,
+    paddingHorizontal: 2,
+  },
+  acaoTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  emptyBox: {
+    alignItems: 'center',
+    paddingVertical: ESPACAMENTO.xxl,
+    gap: 8,
+  },
   emptyText: {
-    color: CORES.textoSecundario,
+    fontSize: 14,
     textAlign: 'center',
-    marginTop: ESPACAMENTO.xl,
   },
 });

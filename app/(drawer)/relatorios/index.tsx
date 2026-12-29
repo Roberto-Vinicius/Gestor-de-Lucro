@@ -1,27 +1,68 @@
 /**
  * @file app/(drawer)/relatorios/index.tsx
- * @description Relatórios: lucro por mês, melhores vendas e exportação CSV.
+ * @description Relatórios executivos estilo suíço sólido: KPIs, gráfico interativo, ranking e exportação CSV/Resumo.
  */
 
-import React, { useMemo } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatarMoeda } from '../../../src/components/CardCompra';
-import { CORES, ESPACAMENTO, RAIO } from '../../../src/constants';
+import { CardResumo } from '../../../src/components/CardResumo';
+import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
+import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
+import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
-import { gerarCsv, lucroPorMes, topProdutos } from '../../../src/utils/relatorios';
+import {
+  formatarMoeda,
+  formatarMoedaCompacta,
+  formatarTempoEstoque,
+} from '../../../src/utils/format';
+import {
+  calcularIndicadoresPeriodo,
+  gerarCsv,
+  gerarResumoTexto,
+  itensEstoqueParado,
+  lucroPorMes,
+  topProdutos,
+} from '../../../src/utils/relatorios';
+
+type PeriodoMeses = 3 | 6 | 12;
 
 export default function RelatoriosScreen() {
   const { compras, vendas } = useEstoqueStore();
+  const { alertaDiasEstoque } = usePreferenciasStore();
   const { mostrarSnackbar } = useUIStore();
+  const { cores } = useTheme();
+  const router = useRouter();
 
-  const meses = useMemo(() => lucroPorMes(vendas, 6), [vendas]);
+  const [periodo, setPeriodo] = useState<PeriodoMeses>(6);
+  const [mesSelecionadoChave, setMesSelecionadoChave] = useState<string | null>(null);
+
+  const meses = useMemo(() => lucroPorMes(vendas, periodo), [vendas, periodo]);
+  const kpis = useMemo(
+    () => calcularIndicadoresPeriodo(compras, vendas, periodo),
+    [compras, vendas, periodo]
+  );
   const ranking = useMemo(() => topProdutos(compras, vendas, 5), [compras, vendas]);
-  const maxAbs = Math.max(1, ...meses.map((m) => Math.abs(m.lucro)));
-  const totalPeriodo = meses.reduce((a, m) => a + m.lucro, 0);
+  const parados = useMemo(() => itensEstoqueParado(compras, 5), [compras]);
 
-  const exportar = async () => {
+  const maxAbs = Math.max(1, ...meses.map((m) => Math.abs(m.lucro)));
+  const temNegativo = meses.some((m) => m.lucro < 0);
+  const mesAtivo =
+    meses.find((m) => m.chave === mesSelecionadoChave) ?? meses[meses.length - 1];
+
+  const exportarCsv = async () => {
     const csv = gerarCsv(compras, vendas);
     try {
       if (Platform.OS === 'web') {
@@ -32,108 +73,657 @@ export default function RelatoriosScreen() {
         a.download = `gestor-lucro-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
+        mostrarSnackbar('Arquivo CSV baixado.', 'sucesso');
       } else {
-        await Share.share({ title: 'Gestor de Lucro (CSV)', message: csv });
+        await Share.share({ title: 'GestorLucro (CSV)', message: csv });
       }
     } catch {
-      mostrarSnackbar('Não foi possível exportar.', 'erro');
+      mostrarSnackbar('Não foi possível exportar o CSV.', 'erro');
+    }
+  };
+
+  const compartilharResumo = async () => {
+    const texto = gerarResumoTexto(compras, vendas, periodo);
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(texto);
+        mostrarSnackbar('Resumo copiado para a área de transferência.', 'sucesso');
+      } else {
+        await Share.share({ title: 'Resumo GestorLucro', message: texto });
+      }
+    } catch {
+      mostrarSnackbar('Não foi possível compartilhar o resumo.', 'erro');
     }
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.secao}>Lucro dos últimos 6 meses</Text>
-        <Text style={styles.total}>Total: {formatarMoeda(totalPeriodo)}</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
+      <OfflineBanner />
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.wrapper}>
+          <View style={styles.headerRow}>
+            <Text style={[styles.tituloPagina, { color: cores.texto }]}>Desempenho</Text>
+            <View
+              style={[
+                styles.periodoSwitch,
+                { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+              ]}
+            >
+              {([3, 6, 12] as const).map((p) => {
+                const ativo = periodo === p;
+                return (
+                  <Pressable
+                    key={p}
+                    style={[
+                      styles.periodoBtn,
+                      ativo && { backgroundColor: cores.primaria },
+                    ]}
+                    onPress={() => {
+                      setPeriodo(p);
+                      setMesSelecionadoChave(null);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: ativo }}
+                  >
+                    <Text
+                      style={[
+                        styles.periodoTexto,
+                        { color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario },
+                      ]}
+                    >
+                      {p}M
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
 
-        <View style={styles.grafico}>
-          {meses.map((m) => (
-            <View key={m.chave} style={styles.coluna}>
-              <Text style={styles.valorBarra}>{m.lucro === 0 ? '' : Math.round(m.lucro)}</Text>
+          <View style={styles.kpiGrid}>
+            <CardResumo
+              titulo="Lucro líquido"
+              valor={formatarMoeda(kpis.lucroLiquido)}
+              subtitulo={`${kpis.totalVendas} ${kpis.totalVendas === 1 ? 'venda' : 'vendas'}`}
+              icone="trending-up-outline"
+              corDestaque={kpis.lucroLiquido >= 0 ? cores.sucesso : cores.erro}
+            />
+            <CardResumo
+              titulo="Faturamento"
+              valor={formatarMoeda(kpis.faturamento)}
+              subtitulo={`Ticket ${formatarMoeda(kpis.ticketMedio)}`}
+              icone="wallet-outline"
+              corDestaque={cores.primaria}
+            />
+          </View>
+
+          <View style={styles.kpiGrid}>
+            <CardResumo
+              titulo="Margem média"
+              valor={`${kpis.margemMedia.toFixed(1)}%`}
+              subtitulo={`Últimos ${periodo} meses`}
+              icone="pie-chart-outline"
+              corDestaque={cores.primaria}
+            />
+            <CardResumo
+              titulo="Giro médio"
+              valor={
+                kpis.tempoMedioGiroDias !== null
+                  ? `${kpis.tempoMedioGiroDias} dias`
+                  : '—'
+              }
+              subtitulo="Da compra até a venda"
+              icone="timer-outline"
+              corDestaque={cores.aviso}
+            />
+          </View>
+
+          {/* Gráfico de Lucro Mensal */}
+          <View
+            style={[
+              styles.secaoCard,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <View style={styles.cardTopo}>
+              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                Lucro por mês
+              </Text>
+              <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                Toque em um mês para detalhar
+              </Text>
+            </View>
+
+            {mesAtivo && (
               <View
                 style={[
-                  styles.barra,
-                  {
-                    height: Math.max(4, (Math.abs(m.lucro) / maxAbs) * 120),
-                    backgroundColor: m.lucro < 0 ? CORES.erro : CORES.sucesso,
-                  },
+                  styles.mesDetalhe,
+                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
                 ]}
+              >
+                <Text style={[styles.mesDetalheLabel, { color: cores.texto }]}>
+                  {mesAtivo.label} · {mesAtivo.vendas}{' '}
+                  {mesAtivo.vendas === 1 ? 'venda' : 'vendas'}
+                </Text>
+                <Text
+                  style={[
+                    styles.mesDetalheValor,
+                    { color: mesAtivo.lucro >= 0 ? cores.sucesso : cores.erro },
+                  ]}
+                >
+                  {formatarMoeda(mesAtivo.lucro)}
+                </Text>
+              </View>
+            )}
+
+            <ScrollView
+              horizontal={periodo === 12}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={
+                periodo === 12 ? styles.graficoScroll : styles.graficoCheio
+              }
+            >
+              {meses.map((m) => {
+                const selecionado = mesAtivo?.chave === m.chave;
+                const altura = Math.max(
+                  m.lucro === 0 ? 4 : 10,
+                  (Math.abs(m.lucro) / maxAbs) * (temNegativo ? 78 : 118)
+                );
+                const corBarra =
+                  m.lucro === 0
+                    ? cores.bordaForte
+                    : m.lucro < 0
+                      ? cores.erro
+                      : selecionado
+                        ? cores.primaria
+                        : cores.primariaBorda;
+
+                return (
+                  <Pressable
+                    key={m.chave}
+                    style={[styles.coluna, periodo === 12 && { width: 46 }]}
+                    onPress={() => setMesSelecionadoChave(m.chave)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: selecionado }}
+                  >
+                    <View
+                      style={[
+                        styles.areaPositiva,
+                        { height: temNegativo ? 96 : 136 },
+                      ]}
+                    >
+                      {m.lucro >= 0 && (
+                        <>
+                          <Text
+                            style={[
+                              styles.valorBarra,
+                              {
+                                color: selecionado
+                                  ? cores.texto
+                                  : cores.textoSecundario,
+                              },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {formatarMoedaCompacta(m.lucro)}
+                          </Text>
+                          <View
+                            style={[
+                              styles.barra,
+                              { height: altura, backgroundColor: corBarra },
+                            ]}
+                          />
+                        </>
+                      )}
+                    </View>
+
+                    <View
+                      style={[styles.linhaZero, { backgroundColor: cores.divisor }]}
+                    />
+
+                    {temNegativo && (
+                      <View style={styles.areaNegativa}>
+                        {m.lucro < 0 && (
+                          <>
+                            <View
+                              style={[
+                                styles.barraNegativa,
+                                { height: altura, backgroundColor: corBarra },
+                              ]}
+                            />
+                            <Text
+                              style={[styles.valorBarra, { color: cores.erro }]}
+                              numberOfLines={1}
+                            >
+                              {formatarMoedaCompacta(m.lucro)}
+                            </Text>
+                          </>
+                        )}
+                      </View>
+                    )}
+
+                    <Text
+                      style={[
+                        styles.labelBarra,
+                        {
+                          color: selecionado ? cores.primaria : cores.textoSecundario,
+                          fontWeight: selecionado ? '700' : '500',
+                        },
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Melhores vendas */}
+          <View
+            style={[
+              styles.secaoCard,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+              Melhores vendas
+            </Text>
+            {ranking.length === 0 ? (
+              <Text style={[styles.vazio, { color: cores.textoSecundario }]}>
+                Nenhuma venda registrada ainda.
+              </Text>
+            ) : (
+              ranking.map((r, i) => (
+                <View
+                  key={r.id}
+                  style={[
+                    styles.linhaLista,
+                    i > 0 && {
+                      borderTopWidth: 1,
+                      borderTopColor: cores.divisor,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.posicaoBadge,
+                      {
+                        backgroundColor: i === 0 ? cores.primaria : cores.fundoSutil,
+                        borderColor: i === 0 ? cores.primaria : cores.borda,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.posicaoTexto,
+                        {
+                          color:
+                            i === 0
+                              ? cores.textoSobrePrimaria
+                              : cores.textoSecundario,
+                        },
+                      ]}
+                    >
+                      {i + 1}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text
+                      style={[styles.nomeItem, { color: cores.texto }]}
+                      numberOfLines={1}
+                    >
+                      {r.nome}
+                    </Text>
+                    <Text style={[styles.metaItem, { color: cores.textoTerciario }]}>
+                      Vendido por {formatarMoeda(r.valorVenda)}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                    <Text
+                      style={[
+                        styles.valorDestaque,
+                        { color: r.lucro >= 0 ? cores.sucesso : cores.erro },
+                      ]}
+                    >
+                      {formatarMoeda(r.lucro)}
+                    </Text>
+                    <Text style={[styles.metaItem, { color: cores.textoSecundario }]}>
+                      {r.margem.toFixed(1)}%
+                    </Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </View>
+
+          {/* Estoque há mais tempo parado */}
+          {parados.length > 0 && (
+            <View
+              style={[
+                styles.secaoCard,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <View style={styles.cardTopo}>
+                <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                  Mais tempo em estoque
+                </Text>
+                <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                  Toque para registrar venda
+                </Text>
+              </View>
+
+              {parados.map(({ compra, diasEmEstoque }, i) => {
+                const alerta = diasEmEstoque >= alertaDiasEstoque;
+                return (
+                  <Pressable
+                    key={compra.id}
+                    style={({ pressed }) => [
+                      styles.linhaLista,
+                      i > 0 && {
+                        borderTopWidth: 1,
+                        borderTopColor: cores.divisor,
+                      },
+                      pressed && { backgroundColor: cores.fundoSutil },
+                    ]}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/(drawer)/venda/nova',
+                        params: { compraId: compra.id },
+                      })
+                    }
+                    accessibilityRole="button"
+                  >
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text
+                        style={[styles.nomeItem, { color: cores.texto }]}
+                        numberOfLines={1}
+                      >
+                        {compra.nomeProduto}
+                      </Text>
+                      <Text style={[styles.metaItem, { color: cores.textoTerciario }]}>
+                        Custo {formatarMoeda(compra.valorCompra)}
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.pillTempo,
+                        {
+                          backgroundColor: alerta
+                            ? cores.avisoSuave
+                            : cores.primariaSuave,
+                          borderColor: alerta ? cores.avisoBorda : cores.primariaBorda,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.pillTempoTexto,
+                          { color: alerta ? cores.aviso : cores.primariaTexto },
+                        ]}
+                      >
+                        {formatarTempoEstoque(diasEmEstoque)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Exportações */}
+          <View style={styles.exportRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.btnExportPrimario,
+                { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+              ]}
+              onPress={() => void exportarCsv()}
+              accessibilityRole="button"
+              accessibilityLabel="Exportar dados em CSV"
+            >
+              <Ionicons
+                name="download-outline"
+                size={18}
+                color={cores.textoSobrePrimaria}
               />
-              <Text style={styles.labelBarra}>{m.label}</Text>
-            </View>
-          ))}
+              <Text style={[styles.btnExportTexto, { color: cores.textoSobrePrimaria }]}>
+                Exportar CSV
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.btnExportSec,
+                {
+                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                  borderColor: cores.bordaForte,
+                },
+              ]}
+              onPress={() => void compartilharResumo()}
+              accessibilityRole="button"
+              accessibilityLabel="Compartilhar resumo do período"
+            >
+              <Ionicons name="share-social-outline" size={18} color={cores.primaria} />
+              <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
+                Resumo
+              </Text>
+            </Pressable>
+          </View>
         </View>
-
-        <Text style={styles.secao}>Melhores vendas</Text>
-        {ranking.length === 0 ? (
-          <Text style={styles.vazio}>Nenhuma venda registrada ainda.</Text>
-        ) : (
-          ranking.map((r, i) => (
-            <View key={i} style={styles.linha}>
-              <Text style={styles.posicao}>{i + 1}º</Text>
-              <Text style={styles.nome} numberOfLines={1}>
-                {r.nome}
-              </Text>
-              <Text style={[styles.lucro, r.lucro < 0 && { color: CORES.erro }]}>
-                {formatarMoeda(r.lucro)} ({r.margem.toFixed(1)}%)
-              </Text>
-            </View>
-          ))
-        )}
-
-        <TouchableOpacity
-          style={styles.btn}
-          onPress={exportar}
-          accessibilityRole="button"
-          accessibilityLabel="Exportar dados em CSV"
-        >
-          <Text style={styles.btnTexto}>⬇ Exportar CSV</Text>
-        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: CORES.fundo },
-  content: { padding: ESPACAMENTO.lg, gap: ESPACAMENTO.md },
-  secao: { color: CORES.texto, fontSize: 18, fontWeight: '700' },
-  total: { color: CORES.textoSecundario, fontSize: 14 },
-  grafico: {
+  container: { flex: 1 },
+  scrollContent: {
+    padding: ESPACAMENTO.md,
+    paddingBottom: ESPACAMENTO.xxl,
+  },
+  wrapper: {
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.conteudo,
+    alignSelf: 'center',
+    gap: ESPACAMENTO.md,
+  },
+  headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: CORES.fundoCard,
+    gap: ESPACAMENTO.sm,
+  },
+  tituloPagina: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  periodoSwitch: {
+    flexDirection: 'row',
     borderRadius: RAIO.md,
     borderWidth: 1,
-    borderColor: CORES.borda,
-    padding: ESPACAMENTO.md,
-    minHeight: 190,
+    padding: 3,
+    gap: 3,
   },
-  coluna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  barra: { width: 22, borderRadius: 4 },
-  valorBarra: { color: CORES.textoSecundario, fontSize: 10 },
-  labelBarra: { color: CORES.textoSecundario, fontSize: 11 },
-  vazio: { color: CORES.textoSecundario },
-  linha: {
+  periodoBtn: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
+  },
+  periodoTexto: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  kpiGrid: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.sm,
+  },
+  secaoCard: {
+    borderRadius: RAIO.lg,
+    borderWidth: 1,
+    padding: ESPACAMENTO.md,
+    gap: 12,
+  },
+  cardTopo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  secaoTitulo: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  secaoSub: {
+    fontSize: 12,
+  },
+  mesDetalhe: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACAMENTO.sm,
-    backgroundColor: CORES.fundoCard,
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     borderRadius: RAIO.sm,
-    padding: ESPACAMENTO.md,
     borderWidth: 1,
-    borderColor: CORES.borda,
   },
-  posicao: { color: CORES.primaryLight, fontWeight: '800', width: 28 },
-  nome: { color: CORES.texto, flex: 1, fontWeight: '600' },
-  lucro: { color: CORES.sucesso, fontWeight: '700', fontSize: 13 },
-  btn: {
-    backgroundColor: CORES.primaria,
-    borderRadius: RAIO.md,
-    padding: ESPACAMENTO.md,
+  mesDetalheLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  mesDetalheValor: {
+    fontSize: 14,
+    fontWeight: '800',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  graficoCheio: {
+    flexDirection: 'row',
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingTop: 6,
+  },
+  graficoScroll: {
+    flexDirection: 'row',
+    gap: 4,
+    paddingTop: 6,
+  },
+  coluna: {
+    flex: 1,
     alignItems: 'center',
-    marginTop: ESPACAMENTO.md,
+    gap: 4,
   },
-  btnTexto: { color: CORES.texto, fontWeight: '700', fontSize: 16 },
+  areaPositiva: {
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 4,
+  },
+  areaNegativa: {
+    height: 92,
+    justifyContent: 'flex-start',
+    alignItems: 'center',
+    gap: 4,
+  },
+  linhaZero: {
+    width: '100%',
+    height: 1,
+  },
+  barra: {
+    width: 22,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+  },
+  barraNegativa: {
+    width: 22,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+  },
+  valorBarra: {
+    fontSize: 10,
+    fontWeight: '600',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  labelBarra: {
+    fontSize: 11,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+  vazio: {
+    fontSize: 14,
+    paddingVertical: 8,
+  },
+  linhaLista: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 11,
+  },
+  posicaoBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  posicaoTexto: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  nomeItem: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  metaItem: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  valorDestaque: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  pillTempo: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  pillTempoTexto: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  exportRow: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.sm,
+  },
+  btnExportPrimario: {
+    flex: 1.3,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    borderRadius: RAIO.md,
+  },
+  btnExportSec: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnExportTexto: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

@@ -1,0 +1,549 @@
+/**
+ * @file app/(drawer)/configuracoes.tsx
+ * @description Configurações estilo suíço sólido: tema, meta mensal, alerta de estoque e sincronização.
+ */
+
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../src/constants';
+import { useAuthStore } from '../../src/store/useAuthStore';
+import { useEstoqueStore } from '../../src/store/useEstoqueStore';
+import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
+import { useTheme, type ModoTema } from '../../src/store/useThemeStore';
+import { useUIStore } from '../../src/store/useUIStore';
+import { confirmar } from '../../src/utils/alert';
+import { formatarMoeda } from '../../src/utils/format';
+import { desmaskMoeda, maskMoeda } from '../../src/utils/masks';
+
+const OPCOES_TEMA: {
+  valor: ModoTema;
+  titulo: string;
+  desc: string;
+  icone: 'sunny-outline' | 'moon-outline' | 'phone-portrait-outline';
+}[] = [
+  { valor: 'claro', titulo: 'Claro', desc: 'Papel limpo', icone: 'sunny-outline' },
+  { valor: 'escuro', titulo: 'Escuro', desc: 'Slate fosco', icone: 'moon-outline' },
+  {
+    valor: 'sistema',
+    titulo: 'Automático',
+    desc: 'Do sistema',
+    icone: 'phone-portrait-outline',
+  },
+];
+
+const OPCOES_DIAS = [15, 30, 45, 60];
+
+export default function ConfiguracoesScreen() {
+  const { cores, modo, definirModo } = useTheme();
+  const { session, sair } = useAuthStore();
+  const { online, pendentes, sincronizando, ultimaSincronizacao, sincronizar, carregarDados } =
+    useEstoqueStore();
+  const { metaMensalLucro, alertaDiasEstoque, definirMetaMensal, definirAlertaDias } =
+    usePreferenciasStore();
+  const { mostrarSnackbar } = useUIStore();
+
+  const [metaStr, setMetaStr] = useState(() =>
+    metaMensalLucro > 0 ? maskMoeda(String(Math.round(metaMensalLucro * 100))) : ''
+  );
+  const [recarregando, setRecarregando] = useState(false);
+
+  const salvarMeta = async () => {
+    const valor = desmaskMoeda(metaStr);
+    await definirMetaMensal(valor);
+    mostrarSnackbar(
+      valor > 0
+        ? `Meta mensal definida em ${formatarMoeda(valor)}.`
+        : 'Meta mensal removida.',
+      'sucesso'
+    );
+  };
+
+  const handleSincronizar = async () => {
+    setRecarregando(true);
+    try {
+      if (pendentes > 0) {
+        const ok = await sincronizar();
+        mostrarSnackbar(
+          ok
+            ? 'Todas as alterações foram sincronizadas.'
+            : 'Sem conexão para enviar agora.',
+          ok ? 'sucesso' : 'aviso'
+        );
+      } else {
+        await carregarDados({ silencioso: true });
+        mostrarSnackbar('Dados atualizados do servidor.', 'sucesso');
+      }
+    } finally {
+      setRecarregando(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.wrapper}>
+          {/* Aparência */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>Aparência</Text>
+              <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                Escolha o tema visual do aplicativo
+              </Text>
+            </View>
+
+            <View style={styles.temaGrid}>
+              {OPCOES_TEMA.map((op) => {
+                const ativo = modo === op.valor;
+                return (
+                  <Pressable
+                    key={op.valor}
+                    style={({ pressed }) => [
+                      styles.temaCard,
+                      {
+                        backgroundColor: ativo
+                          ? cores.primariaSuave
+                          : pressed
+                            ? cores.fundoSutil
+                            : cores.fundoInput,
+                        borderColor: ativo ? cores.primaria : cores.borda,
+                      },
+                    ]}
+                    onPress={() => void definirModo(op.valor)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: ativo }}
+                  >
+                    <Ionicons
+                      name={op.icone}
+                      size={20}
+                      color={ativo ? cores.primaria : cores.textoSecundario}
+                    />
+                    <Text
+                      style={[
+                        styles.temaTitulo,
+                        { color: ativo ? cores.primariaTexto : cores.texto },
+                      ]}
+                    >
+                      {op.titulo}
+                    </Text>
+                    <Text
+                      style={[styles.temaDesc, { color: cores.textoTerciario }]}
+                      numberOfLines={1}
+                    >
+                      {op.desc}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Metas e alertas */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                Metas e alertas
+              </Text>
+              <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                Acompanhe seu progresso diretamente no painel inicial
+              </Text>
+            </View>
+
+            <View style={styles.campo}>
+              <Text style={[styles.label, { color: cores.texto }]}>
+                Meta mensal de lucro (R$)
+              </Text>
+              <View style={styles.metaRow}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="Ex: 5.000,00 (0 para ocultar)"
+                  placeholderTextColor={cores.textoTerciario}
+                  keyboardType="number-pad"
+                  value={metaStr}
+                  onChangeText={(txt) => setMetaStr(maskMoeda(txt))}
+                />
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.btnInline,
+                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+                  ]}
+                  onPress={() => void salvarMeta()}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.btnInlineTexto, { color: cores.textoSobrePrimaria }]}>
+                    Salvar
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.campo}>
+              <Text style={[styles.label, { color: cores.texto }]}>
+                Alertar item parado em estoque após
+              </Text>
+              <View style={styles.chipsRow}>
+                {OPCOES_DIAS.map((dias) => {
+                  const ativo = alertaDiasEstoque === dias;
+                  return (
+                    <Pressable
+                      key={dias}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
+                          borderColor: ativo ? cores.primariaBorda : cores.borda,
+                        },
+                      ]}
+                      onPress={() => {
+                        void definirAlertaDias(dias);
+                        mostrarSnackbar(`Alerta ajustado para ${dias} dias.`, 'sucesso');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: ativo }}
+                    >
+                      <Text
+                        style={[
+                          styles.chipTexto,
+                          { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                        ]}
+                      >
+                        {dias} dias
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
+          {/* Sincronização */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <View style={styles.cardHeader}>
+              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                Sincronização e modo offline
+              </Text>
+              <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                Alterações feitas sem internet ficam salvas e são enviadas automaticamente
+              </Text>
+            </View>
+
+            <View style={styles.statusList}>
+              <View style={styles.statusItem}>
+                <Text style={[styles.statusLabel, { color: cores.textoSecundario }]}>
+                  Conexão
+                </Text>
+                <View style={styles.statusBadgeRow}>
+                  <View
+                    style={[
+                      styles.ponto,
+                      { backgroundColor: online ? cores.sucesso : cores.aviso },
+                    ]}
+                  />
+                  <Text style={[styles.statusValor, { color: cores.texto }]}>
+                    {online ? 'Online' : 'Offline'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
+
+              <View style={styles.statusItem}>
+                <Text style={[styles.statusLabel, { color: cores.textoSecundario }]}>
+                  Alterações pendentes
+                </Text>
+                <Text style={[styles.statusValor, { color: cores.texto }]}>
+                  {pendentes}
+                </Text>
+              </View>
+
+              <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
+
+              <View style={styles.statusItem}>
+                <Text style={[styles.statusLabel, { color: cores.textoSecundario }]}>
+                  Última atualização
+                </Text>
+                <Text style={[styles.statusValor, { color: cores.texto }]}>
+                  {ultimaSincronizacao
+                    ? ultimaSincronizacao.toLocaleTimeString('pt-BR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : '—'}
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.btnSync,
+                {
+                  backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
+                  borderColor: cores.primariaBorda,
+                },
+              ]}
+              onPress={() => void handleSincronizar()}
+              disabled={sincronizando || recarregando}
+              accessibilityRole="button"
+            >
+              {sincronizando || recarregando ? (
+                <ActivityIndicator size="small" color={cores.primaria} />
+              ) : (
+                <>
+                  <Ionicons name="sync-outline" size={18} color={cores.primariaTexto} />
+                  <Text style={[styles.btnSyncTexto, { color: cores.primariaTexto }]}>
+                    {pendentes > 0 ? 'Sincronizar pendências agora' : 'Atualizar dados agora'}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+
+          {/* Conta */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            <View style={styles.contaRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[styles.secaoTitulo, { color: cores.texto }]}>Conta</Text>
+                <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                  {session?.user.email}
+                </Text>
+              </View>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.btnSair,
+                  {
+                    backgroundColor: pressed ? cores.erroBorda : cores.erroSuave,
+                    borderColor: cores.erroBorda,
+                  },
+                ]}
+                onPress={() =>
+                  confirmar(
+                    'Sair da conta',
+                    'Deseja encerrar sua sessão neste dispositivo?',
+                    () => void sair(),
+                    'Sair'
+                  )
+                }
+                accessibilityRole="button"
+              >
+                <Ionicons name="log-out-outline" size={17} color={cores.erro} />
+                <Text style={[styles.btnSairTexto, { color: cores.erro }]}>Sair</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <Text style={[styles.versao, { color: cores.textoTerciario }]}>
+            GestorLucro · v1.1.0
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scrollContent: {
+    padding: ESPACAMENTO.md,
+    paddingBottom: ESPACAMENTO.xxl,
+  },
+  wrapper: {
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.formulario,
+    alignSelf: 'center',
+    gap: ESPACAMENTO.md,
+  },
+  card: {
+    borderRadius: RAIO.lg,
+    borderWidth: 1,
+    padding: ESPACAMENTO.md,
+    gap: ESPACAMENTO.md,
+  },
+  cardHeader: {
+    gap: 2,
+  },
+  secaoTitulo: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  secaoSub: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  temaGrid: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.sm,
+  },
+  temaCard: {
+    flex: 1,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 12,
+    alignItems: 'center',
+    gap: 5,
+  },
+  temaTitulo: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  temaDesc: {
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  campo: {
+    gap: 8,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.sm,
+  },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: RAIO.md,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    minHeight: 46,
+    fontSize: 15,
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  btnInline: {
+    borderRadius: RAIO.md,
+    minHeight: 46,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  btnInlineTexto: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  chipTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  statusList: {
+    gap: 10,
+  },
+  statusItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  statusLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  statusBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ponto: {
+    width: 8,
+    height: 8,
+    borderRadius: RAIO.full,
+  },
+  statusValor: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  divisor: {
+    height: 1,
+  },
+  btnSync: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 44,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnSyncTexto: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  contaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: ESPACAMENTO.md,
+  },
+  btnSair: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnSairTexto: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  versao: {
+    textAlign: 'center',
+    fontSize: 12,
+    marginTop: 4,
+  },
+});

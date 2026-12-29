@@ -1,17 +1,20 @@
 /**
  * @file app/_layout.tsx
- * @description Layout raiz: inicializa a sessão Supabase e protege as rotas.
+ * @description Layout raiz: inicializa tema, preferências, sessão Supabase, rede offline e protege rotas.
  */
 
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { TelaErro } from '../src/components/ErrorBoundary';
 import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { Snackbar } from '../src/components/Snackbar';
-import { CORES } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { TelaErro } from '../src/components/ErrorBoundary';
+import { useEstoqueStore } from '../src/store/useEstoqueStore';
+import { usePreferenciasStore } from '../src/store/usePreferenciasStore';
+import { useTheme, useThemeStore } from '../src/store/useThemeStore';
 
 /** Error Boundary global do Expo Router. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
@@ -20,10 +23,46 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 export default function RootLayout() {
   const { session, inicializando, inicializar } = useAuthStore();
+  const inicializarTema = useThemeStore((s) => s.inicializar);
+  const inicializarPreferencias = usePreferenciasStore((s) => s.inicializar);
+  const iniciarMonitoramentoRede = useEstoqueStore((s) => s.iniciarMonitoramentoRede);
+  const { cores, isDark } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
-  useEffect(() => inicializar(), [inicializar]);
+  useEffect(() => {
+    void inicializarTema();
+    void inicializarPreferencias();
+    const unsubAuth = inicializar();
+    const unsubNet = iniciarMonitoramentoRede();
+    return () => {
+      unsubAuth();
+      unsubNet();
+    };
+  }, [inicializar, inicializarTema, inicializarPreferencias, iniciarMonitoramentoRede]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.title = 'GestorLucro — Controle de Estoque e Lucro';
+
+    if (!document.getElementById('gestorlucro-favicon-svg')) {
+      const icon = document.createElement('link');
+      icon.id = 'gestorlucro-favicon-svg';
+      icon.rel = 'icon';
+      icon.type = 'image/svg+xml';
+      icon.href = '/favicon.svg';
+      document.head.appendChild(icon);
+    }
+
+    if (!document.getElementById('gestorlucro-fonts')) {
+      const font = document.createElement('link');
+      font.id = 'gestorlucro-fonts';
+      font.rel = 'stylesheet';
+      font.href =
+        'https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap';
+      document.head.appendChild(font);
+    }
+  }, []);
 
   useEffect(() => {
     if (inicializando) return;
@@ -33,8 +72,8 @@ export default function RootLayout() {
   }, [session, inicializando, segments, router]);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style="light" backgroundColor={CORES.fundo} />
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={cores.fundoSecundario} />
       {inicializando ? <LoadingOverlay mensagem="Carregando..." /> : <Slot />}
       <Snackbar />
     </GestureHandlerRootView>

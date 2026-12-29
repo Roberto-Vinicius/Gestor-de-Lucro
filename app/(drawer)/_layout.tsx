@@ -1,201 +1,421 @@
 /**
  * @file app/(drawer)/_layout.tsx
- * @description Configura o Menu Lateral (Drawer) com as 3 rotas principais:
- * Início, Nova Compra e Nova Venda.
+ * @description App Shell lateral (Drawer) estilo suíço sólido, com troca de tema 44pt+ e rodapé fixo.
  */
 
+import { Ionicons } from '@expo/vector-icons';
+import {
+  DrawerContentScrollView,
+  DrawerItemList,
+  type DrawerContentComponentProps,
+} from '@react-navigation/drawer';
 import { Drawer } from 'expo-router/drawer';
 import React from 'react';
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { DrawerContentScrollView, DrawerItemList } from '@react-navigation/drawer';
-import type { DrawerContentComponentProps } from '@react-navigation/drawer';
-import { CORES, ESPACAMENTO } from '../../src/constants';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
+import { useEstoqueStore } from '../../src/store/useEstoqueStore';
+import { useTheme, type ModoTema } from '../../src/store/useThemeStore';
 
-// ─── Conteúdo customizado do Drawer ──────────────────────────────────────────
+const OPCOES_TEMA: {
+  valor: ModoTema;
+  label: string;
+  icone: 'sunny-outline' | 'moon-outline' | 'contrast-outline';
+}[] = [
+  { valor: 'claro', label: 'Claro', icone: 'sunny-outline' },
+  { valor: 'escuro', label: 'Escuro', icone: 'moon-outline' },
+  { valor: 'sistema', label: 'Auto', icone: 'contrast-outline' },
+];
 
 function CustomDrawerContent(props: DrawerContentComponentProps) {
   const { session, sair } = useAuthStore();
+  const { online, pendentes } = useEstoqueStore();
+  const { cores, modo, definirModo } = useTheme();
+
   return (
-    <DrawerContentScrollView
-      {...props}
-      contentContainerStyle={styles.drawerContainer}
-    >
-      {/* Cabeçalho do Drawer */}
-      <View style={styles.drawerHeader}>
-        <Text style={styles.drawerHeaderEmoji}>💰</Text>
-        <Text style={styles.drawerHeaderTitulo}>GestorLucro</Text>
-        <Text style={styles.drawerHeaderSubtitulo}>Gestão de Lucro e Vendas</Text>
+    <View style={[styles.drawerRoot, { backgroundColor: cores.fundoSecundario }]}>
+      <DrawerContentScrollView
+        {...props}
+        contentContainerStyle={styles.drawerScrollContent}
+      >
+        {/* Marca */}
+        <View style={styles.drawerHeader}>
+          <View style={[styles.logoBadge, { backgroundColor: cores.primaria }]}>
+            <Ionicons name="stats-chart" size={20} color={cores.textoSobrePrimaria} />
+          </View>
+          <View style={styles.marcaTextos}>
+            <Text style={[styles.drawerHeaderTitulo, { color: cores.texto }]}>
+              GestorLucro
+            </Text>
+            <Text style={[styles.drawerHeaderSubtitulo, { color: cores.textoSecundario }]}>
+              Controle de lucro
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
+
+        <View style={styles.menuLista}>
+          <DrawerItemList {...props} />
+        </View>
+      </DrawerContentScrollView>
+
+      {/* Rodapé sólido */}
+      <View
+        style={[
+          styles.drawerRodape,
+          { borderTopColor: cores.divisor, backgroundColor: cores.fundoSecundario },
+        ]}
+      >
+        <View
+          style={[
+            styles.temaSwitch,
+            { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+          ]}
+        >
+          {OPCOES_TEMA.map((op) => {
+            const ativo = modo === op.valor;
+            return (
+              <Pressable
+                key={op.valor}
+                style={[
+                  styles.temaOpcao,
+                  ativo && { backgroundColor: cores.primaria },
+                ]}
+                onPress={() => void definirModo(op.valor)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+                accessibilityLabel={`Tema ${op.label}`}
+              >
+                <Ionicons
+                  name={op.icone}
+                  size={14}
+                  color={ativo ? cores.textoSobrePrimaria : cores.textoSecundario}
+                />
+                <Text
+                  style={[
+                    styles.temaOpcaoTexto,
+                    { color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario },
+                  ]}
+                >
+                  {op.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.contaRow}>
+          <View style={styles.contaInfo}>
+            <View style={styles.statusLinha}>
+              <View
+                style={[
+                  styles.statusPonto,
+                  { backgroundColor: online ? cores.sucesso : cores.aviso },
+                ]}
+              />
+              <Text style={[styles.statusTexto, { color: cores.textoSecundario }]}>
+                {online
+                  ? pendentes > 0
+                    ? `${pendentes} pendente(s)`
+                    : 'Sincronizado'
+                  : 'Offline'}
+              </Text>
+            </View>
+            <Text
+              style={[styles.emailTexto, { color: cores.textoTerciario }]}
+              numberOfLines={1}
+            >
+              {session?.user.email}
+            </Text>
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.btnSair,
+              {
+                backgroundColor: pressed ? cores.erroBorda : cores.erroSuave,
+                borderColor: cores.erroBorda,
+              },
+            ]}
+            onPress={sair}
+            accessibilityRole="button"
+            accessibilityLabel="Sair da conta"
+          >
+            <Ionicons name="log-out-outline" size={16} color={cores.erro} />
+            <Text style={[styles.sairTexto, { color: cores.erro }]}>Sair</Text>
+          </Pressable>
+        </View>
       </View>
-
-      {/* Linha divisória */}
-      <View style={styles.divisor} />
-
-      {/* Itens do menu gerados automaticamente pelo expo-router */}
-      <DrawerItemList {...props} />
-
-      {/* Rodapé */}
-      <View style={styles.drawerRodape}>
-        <Text style={styles.drawerRodapeTexto}>{session?.user.email}</Text>
-        <TouchableOpacity onPress={sair} accessibilityRole="button" accessibilityLabel="Sair">
-          <Text style={styles.sair}>Sair</Text>
-        </TouchableOpacity>
-        <Text style={styles.drawerRodapeTexto}>v1.0.0</Text>
-      </View>
-    </DrawerContentScrollView>
+    </View>
   );
 }
 
-// ─── Layout do Drawer ─────────────────────────────────────────────────────────
-
 export default function DrawerLayout() {
+  const { cores, isDark, alternarTema } = useTheme();
+
   return (
     <Drawer
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
-        // Estilo do header (barra superior)
-        headerStyle: { backgroundColor: CORES.fundoSecundario },
-        headerTintColor: CORES.texto,
-        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+        headerStyle: {
+          backgroundColor: cores.fundoSecundario,
+          borderBottomWidth: 1,
+          borderBottomColor: cores.borda,
+        },
+        headerTintColor: cores.texto,
+        headerTitleStyle: { fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
         headerShadowVisible: false,
-
-        // Estilo do drawer em si
+        headerRight: () => (
+          <Pressable
+            style={({ pressed }) => [
+              styles.headerBtnTema,
+              {
+                backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+                borderColor: cores.borda,
+              },
+            ]}
+            onPress={() => void alternarTema()}
+            accessibilityRole="button"
+            accessibilityLabel={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+          >
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={18}
+              color={cores.primaria}
+            />
+          </Pressable>
+        ),
         drawerStyle: {
-          backgroundColor: CORES.fundoSecundario,
+          backgroundColor: cores.fundoSecundario,
+          borderRightWidth: 1,
+          borderRightColor: cores.borda,
           width: 280,
         },
-        drawerActiveTintColor: CORES.primaria,
-        drawerInactiveTintColor: CORES.textoSecundario,
-        drawerActiveBackgroundColor: `${CORES.primaria}22`, // primaria com 13% opacidade
+        drawerActiveTintColor: cores.primariaTexto,
+        drawerInactiveTintColor: cores.textoSecundario,
+        drawerActiveBackgroundColor: cores.primariaSuave,
+        drawerItemStyle: {
+          borderRadius: RAIO.md,
+          marginHorizontal: ESPACAMENTO.sm,
+          marginVertical: 2,
+        },
         drawerLabelStyle: {
-          fontSize: 15,
+          fontSize: 14,
           fontWeight: '600',
-          marginLeft: -8,
+          marginLeft: -4,
         },
       }}
     >
-      {/* Rota 1: Início (Dashboard) */}
       <Drawer.Screen
         name="index"
         options={{
           title: 'Início',
           drawerLabel: 'Início',
-          drawerIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>🏠</Text>
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="grid-outline" size={size - 3} color={color} />
           ),
-          headerTitle: '📦 GestorLucro',
+          headerTitle: 'GestorLucro',
         }}
       />
 
-      {/* Rota 2: Nova Compra */}
       <Drawer.Screen
         name="compra/novo"
         options={{
           title: 'Nova Compra',
           drawerLabel: 'Nova Compra',
-          drawerIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>🛒</Text>
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="bag-add-outline" size={size - 3} color={color} />
           ),
           headerTitle: 'Nova Compra',
         }}
       />
 
-      {/* Rota 3: Nova Venda */}
       <Drawer.Screen
         name="venda/nova"
         options={{
           title: 'Nova Venda',
           drawerLabel: 'Nova Venda',
-          drawerIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>💵</Text>
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="cash-outline" size={size - 3} color={color} />
           ),
           headerTitle: 'Nova Venda',
         }}
       />
 
-      {/* Rota 4: Histórico */}
       <Drawer.Screen
         name="historico/index"
         options={{
           title: 'Histórico',
           drawerLabel: 'Histórico',
-          drawerIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>📋</Text>
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="receipt-outline" size={size - 3} color={color} />
           ),
-          headerTitle: 'Histórico Geral',
+          headerTitle: 'Histórico',
         }}
       />
 
-      {/* Rota 5: Relatórios */}
       <Drawer.Screen
         name="relatorios/index"
         options={{
           title: 'Relatórios',
           drawerLabel: 'Relatórios',
-          drawerIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>📊</Text>
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="bar-chart-outline" size={size - 3} color={color} />
           ),
           headerTitle: 'Relatórios',
+        }}
+      />
+
+      <Drawer.Screen
+        name="assistente"
+        options={{
+          title: 'Assistente Muse',
+          drawerLabel: 'Assistente Muse',
+          drawerItemStyle: RECURSOS.assistenteIA
+            ? {
+                borderRadius: RAIO.md,
+                marginHorizontal: ESPACAMENTO.sm,
+                marginVertical: 2,
+              }
+            : { display: 'none' },
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="hardware-chip-outline" size={size - 3} color={color} />
+          ),
+          headerTitle: 'Assistente Muse',
+        }}
+      />
+
+      <Drawer.Screen
+        name="configuracoes"
+        options={{
+          title: 'Configurações',
+          drawerLabel: 'Configurações',
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="settings-outline" size={size - 3} color={color} />
+          ),
+          headerTitle: 'Configurações',
         }}
       />
     </Drawer>
   );
 }
 
-// ─── Estilos ──────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  drawerContainer: {
+  drawerRoot: {
     flex: 1,
-    paddingTop: 0,
+  },
+  drawerScrollContent: {
+    paddingTop: ESPACAMENTO.xl,
+    paddingBottom: ESPACAMENTO.md,
   },
   drawerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: ESPACAMENTO.lg,
-    paddingTop: ESPACAMENTO.xxl,
-    paddingBottom: ESPACAMENTO.lg,
-    alignItems: 'flex-start',
-    gap: ESPACAMENTO.xs,
+    paddingBottom: ESPACAMENTO.md,
+    gap: 12,
   },
-  drawerHeaderEmoji: {
-    fontSize: 36,
-    marginBottom: ESPACAMENTO.xs,
+  logoBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: RAIO.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  marcaTextos: {
+    flex: 1,
+    gap: 1,
   },
   drawerHeaderTitulo: {
-    color: CORES.texto,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    letterSpacing: -0.3,
   },
   drawerHeaderSubtitulo: {
-    color: CORES.textoSecundario,
-    fontSize: 13,
-    fontWeight: '400',
+    fontSize: 12,
+    fontWeight: '500',
   },
   divisor: {
     height: 1,
-    backgroundColor: `${CORES.texto}18`,
     marginHorizontal: ESPACAMENTO.md,
     marginBottom: ESPACAMENTO.sm,
   },
+  menuLista: {
+    gap: 2,
+  },
   drawerRodape: {
-    position: 'absolute',
-    bottom: ESPACAMENTO.xl,
-    left: ESPACAMENTO.lg,
+    borderTopWidth: 1,
+    padding: ESPACAMENTO.md,
+    gap: 14,
   },
-  sair: {
-    color: CORES.erro,
-    fontSize: 15,
-    fontWeight: '700',
-    paddingVertical: ESPACAMENTO.sm,
+  temaSwitch: {
+    flexDirection: 'row',
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    padding: 3,
+    gap: 3,
   },
-  drawerRodapeTexto: {
-    color: CORES.textoSecundario,
+  temaOpcao: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderRadius: RAIO.sm,
+  },
+  temaOpcaoTexto: {
     fontSize: 12,
-    opacity: 0.5,
+    fontWeight: '600',
+  },
+  contaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: ESPACAMENTO.sm,
+  },
+  contaInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  statusLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statusPonto: {
+    width: 7,
+    height: 7,
+    borderRadius: RAIO.full,
+  },
+  statusTexto: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  emailTexto: {
+    fontSize: 12,
+  },
+  btnSair: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 11,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  sairTexto: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  headerBtnTema: {
+    width: 40,
+    height: 40,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: ESPACAMENTO.md,
   },
 });

@@ -49,8 +49,14 @@ function compraParaLinha(d: Partial<NovaCompra>) {
   return l;
 }
 
-function lancar(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+function lancar(error: { message: string; code?: string } | null): void {
+  if (!error) return;
+  if (error.code === '42501' || /permission denied/i.test(error.message)) {
+    throw new Error(
+      'Permissão negada no Supabase (403). Execute supabase/migrations/0003_grants.sql no SQL Editor do Supabase.'
+    );
+  }
+  throw new Error(error.message);
 }
 
 // ─── Compras ─────────────────────────────────────────────────────────────────
@@ -64,10 +70,10 @@ export async function buscarCompras(): Promise<Compra[]> {
   return (data ?? []).map(mapCompra);
 }
 
-export async function adicionarCompra(dados: NovaCompra): Promise<Compra> {
+export async function adicionarCompra(dados: NovaCompra, id?: string): Promise<Compra> {
   const { data, error } = await supabase
     .from('compras')
-    .insert(compraParaLinha(dados))
+    .insert({ ...(id ? { id } : {}), ...compraParaLinha(dados) })
     .select()
     .single();
   lancar(error);
@@ -109,8 +115,9 @@ export async function buscarVendas(): Promise<Venda[]> {
   return (data ?? []).map(mapVenda);
 }
 
-export async function registrarVenda(dados: NovaVenda): Promise<Venda> {
+export async function registrarVenda(dados: NovaVenda, id?: string): Promise<Venda> {
   const { data, error } = await supabase.rpc('registrar_venda', {
+    ...(id ? { p_id: id } : {}),
     p_compra_id: dados.compraId,
     p_valor_venda: dados.valorVenda,
     p_comprador_nome: dados.compradorNome,

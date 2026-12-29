@@ -1,134 +1,249 @@
 /**
  * @file components/CardCompra.tsx
- * @description Card de uma compra exibido na FlashList do dashboard.
- * Mostra detalhes da compra e o status (Disponível ou Vendido).
+ * @description Linha tabular limpa de produto em estoque (estilo suíço, superfície sólida, sem brilho).
  */
 
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { CORES, RAIO, ESPACAMENTO } from '../constants';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ESPACAMENTO, FONTES, RAIO } from '../constants';
+import { useTheme } from '../store/useThemeStore';
 import type { Compra } from '../types';
+import {
+  calcularDiasEntre,
+  formatarDataBr,
+  formatarMoeda,
+  formatarTempoEstoque,
+} from '../utils/format';
+
+export { formatarMoeda };
 
 interface Props {
   compra: Compra;
+  alertaDias?: number;
   onPress?: (compra: Compra) => void;
+  onVender?: (compra: Compra) => void;
 }
 
-/** Formata um número como moeda brasileira */
-export function formatarMoeda(valor: number): string {
-  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-export function CardCompra({ compra, onPress }: Props) {
+export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props) {
+  const { cores } = useTheme();
   const isVendido = compra.status === 'vendido';
-  const corStatus = isVendido ? CORES.textoSecundario : CORES.sucesso;
+  const dias = calcularDiasEntre(compra.dataCompra);
+  const paradoMuitoTempo = !isVendido && dias >= alertaDias;
+
+  const corFaixa = isVendido
+    ? cores.bordaForte
+    : paradoMuitoTempo
+      ? cores.aviso
+      : cores.primaria;
 
   return (
-    <TouchableOpacity
-      style={[styles.card, isVendido && styles.cardVendido]}
+    <Pressable
+      style={({ pressed }) => [
+        styles.card,
+        {
+          backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+          borderColor: paradoMuitoTempo ? cores.avisoBorda : cores.borda,
+        },
+        isVendido && styles.cardVendido,
+      ]}
       onPress={() => onPress?.(compra)}
-      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={`${compra.nomeProduto}, custo ${formatarMoeda(compra.valorCompra)}`}
     >
-      {/* Cabeçalho */}
-      <View style={styles.header}>
-        <Text style={[styles.nome, isVendido && styles.textoVendido]} numberOfLines={1}>
-          {compra.nomeProduto}
-        </Text>
-        <View style={[styles.statusBadge, { backgroundColor: corStatus + '22' }]}>
-          <Text style={[styles.statusTexto, { color: corStatus }]}>
-            {compra.status.toUpperCase()}
-          </Text>
-        </View>
-      </View>
+      {/* Indicador lateral sólido (3px) */}
+      <View style={[styles.faixaLateral, { backgroundColor: corFaixa }]} />
 
-      {/* Detalhes de preço e data */}
-      <View style={styles.detalhes}>
-        <View style={styles.infoItem}>
-          <Text style={styles.infoLabel}>Valor Investido</Text>
-          <Text style={[styles.valor, isVendido && styles.textoVendido]}>
-            {formatarMoeda(compra.valorCompra)}
-          </Text>
+      <View style={styles.conteudo}>
+        <View style={styles.linhaTopo}>
+          <View style={styles.tituloArea}>
+            <Text
+              style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
+              numberOfLines={1}
+            >
+              {compra.nomeProduto}
+            </Text>
+            {compra.detalhes ? (
+              <Text style={[styles.detalhes, { color: cores.textoSecundario }]} numberOfLines={1}>
+                {compra.detalhes}
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.valorArea}>
+            <Text
+              style={[
+                styles.valor,
+                { color: isVendido ? cores.textoSecundario : cores.texto },
+              ]}
+            >
+              {formatarMoeda(compra.valorCompra)}
+            </Text>
+            <Text style={[styles.dataTexto, { color: cores.textoTerciario }]}>
+              {formatarDataBr(compra.dataCompra)}
+            </Text>
+          </View>
         </View>
-        <View style={styles.divisor} />
-        <View style={styles.infoItem}>
-          <Text style={styles.infoLabel}>Data</Text>
-          <Text style={[styles.dataTexto, isVendido && styles.textoVendido]}>
-            {compra.dataCompra.toLocaleDateString('pt-BR')}
-          </Text>
+
+        <View style={[styles.linhaRodape, { borderTopColor: cores.divisor }]}>
+          <View style={styles.statusMeta}>
+            <View
+              style={[
+                styles.statusPonto,
+                {
+                  backgroundColor: isVendido
+                    ? cores.textoTerciario
+                    : paradoMuitoTempo
+                      ? cores.aviso
+                      : cores.primaria,
+                },
+              ]}
+            />
+            <Text
+              style={[
+                styles.statusTexto,
+                {
+                  color: isVendido
+                    ? cores.textoSecundario
+                    : paradoMuitoTempo
+                      ? cores.aviso
+                      : cores.textoSecundario,
+                },
+              ]}
+            >
+              {isVendido
+                ? 'Vendido'
+                : paradoMuitoTempo
+                  ? `Parado ${formatarTempoEstoque(dias)}`
+                  : `Em estoque · ${formatarTempoEstoque(dias)}`}
+            </Text>
+          </View>
+
+          {!isVendido && onVender ? (
+            <Pressable
+              style={({ pressed }) => [
+                styles.btnVender,
+                {
+                  backgroundColor: pressed ? cores.primaria : cores.primariaSuave,
+                  borderColor: cores.primariaBorda,
+                },
+              ]}
+              onPress={() => onVender(compra)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Vender ${compra.nomeProduto}`}
+            >
+              {({ pressed }) => (
+                <>
+                  <Text
+                    style={[
+                      styles.btnVenderTexto,
+                      { color: pressed ? cores.textoSobrePrimaria : cores.primariaTexto },
+                    ]}
+                  >
+                    Vender
+                  </Text>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={13}
+                    color={pressed ? cores.textoSobrePrimaria : cores.primariaTexto}
+                  />
+                </>
+              )}
+            </Pressable>
+          ) : (
+            <Ionicons name="chevron-forward" size={16} color={cores.textoTerciario} />
+          )}
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: CORES.fundoCard,
-    borderRadius: RAIO.lg,
-    padding: ESPACAMENTO.md,
-    marginHorizontal: ESPACAMENTO.md,
-    marginVertical: ESPACAMENTO.xs,
+    flexDirection: 'row',
+    borderRadius: RAIO.md,
     borderWidth: 1,
-    borderColor: CORES.borda,
-    gap: 12,
+    overflow: 'hidden',
   },
   cardVendido: {
-    opacity: 0.6,
+    opacity: 0.72,
   },
-  header: {
+  faixaLateral: {
+    width: 3,
+  },
+  conteudo: {
+    flex: 1,
+    paddingHorizontal: ESPACAMENTO.md,
+    paddingVertical: 13,
+    gap: 10,
+  },
+  linhaTopo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
+    alignItems: 'flex-start',
+    gap: ESPACAMENTO.md,
+  },
+  tituloArea: {
+    flex: 1,
+    gap: 2,
   },
   nome: {
-    flex: 1,
-    color: CORES.texto,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
   },
-  textoVendido: {
-    color: CORES.textoSecundario,
+  detalhes: {
+    fontSize: 13,
   },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  valorArea: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  valor: {
+    fontSize: 15,
+    fontWeight: '700',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  dataTexto: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  linhaRodape: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 9,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: ESPACAMENTO.sm,
+  },
+  statusMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flex: 1,
+  },
+  statusPonto: {
+    width: 6,
+    height: 6,
     borderRadius: RAIO.full,
   },
   statusTexto: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '500',
   },
-  detalhes: {
+  btnVender: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 5,
+    minHeight: 32,
+    paddingHorizontal: 11,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
   },
-  infoItem: {
-    flex: 1,
-    alignItems: 'flex-start',
-    gap: 2,
-  },
-  infoLabel: {
-    color: CORES.textoSecundario,
-    fontSize: 10,
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  valor: {
-    color: CORES.texto,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  dataTexto: {
-    color: CORES.textoSecundario,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  divisor: {
-    width: 1,
-    height: 28,
-    backgroundColor: CORES.borda,
+  btnVenderTexto: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
