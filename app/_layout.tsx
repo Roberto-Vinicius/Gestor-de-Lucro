@@ -1,20 +1,35 @@
 /**
  * @file app/_layout.tsx
- * @description Layout raiz da aplicação — envolve o app com GestureHandlerRootView,
- * obrigatório para o Drawer Navigator funcionar corretamente.
+ * @description Layout raiz: inicializa a sessão Supabase e protege as rotas.
  */
 
-import { Slot } from 'expo-router';
+import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { CORES } from '../src/constants';
+import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { Snackbar } from '../src/components/Snackbar';
+import { CORES } from '../src/constants';
+import { useAuthStore } from '../src/store/useAuthStore';
 
 export default function RootLayout() {
+  const { session, inicializando, inicializar } = useAuthStore();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => inicializar(), [inicializar]);
+
+  useEffect(() => {
+    if (inicializando) return;
+    const naTelaLogin = segments[0] === 'login';
+    if (!session && !naTelaLogin) router.replace('/login');
+    else if (session && naTelaLogin) router.replace('/');
+  }, [session, inicializando, segments, router]);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="light" backgroundColor={CORES.fundo} />
-      <Slot />
+      {inicializando ? <LoadingOverlay mensagem="Carregando..." /> : <Slot />}
       <Snackbar />
     </GestureHandlerRootView>
   );

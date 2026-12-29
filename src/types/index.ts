@@ -58,7 +58,7 @@ export interface Venda {
 }
 
 /** Payload para criar uma venda (sem id — gerado automaticamente) */
-export type NovaVenda = Omit<Venda, 'id'>;
+export type NovaVenda = Omit<Venda, 'id' | 'lucroReais' | 'margemLucroPorcentagem'>;
 
 // ─── Estado da Store ─────────────────────────────────────────────────────────
 

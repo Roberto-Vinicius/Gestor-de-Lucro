@@ -130,7 +130,7 @@ export default function DashboardScreen() {
                 <Text style={styles.emptyEmoji}>📭</Text>
                 <Text style={styles.emptyTitulo}>Nenhum item em estoque</Text>
                 <Text style={styles.emptySubtitulo}>
-                  Toque em "＋ Nova Compra" para adicionar um produto ao seu estoque.
+                  Toque em &quot;＋ Nova Compra&quot; para adicionar um produto ao seu estoque.
                 </Text>
               </View>
             )}

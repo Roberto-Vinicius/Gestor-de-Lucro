@@ -19,10 +19,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CORES, ESPACAMENTO, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { maskMoeda, desmaskMoeda, maskData, parseDataBr } from '../../../src/utils/masks';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useUIStore } from '../../../src/store/useUIStore';
 
 export default function NovaCompraScreen() {
-  const { adicionarCompra } = useEstoqueStore();
+  const { adicionarCompra, editarCompra, compras } = useEstoqueStore();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
+  const emEdicao = id ? compras.find((c) => c.id === id) : undefined;
   const { mostrarSnackbar } = useUIStore();
 
   const [dataStr, setDataStr] = useState('');
@@ -32,14 +36,25 @@ export default function NovaCompraScreen() {
   const [observacao, setObservacao] = useState('');
   const [salvando, setSalvando] = useState(false);
 
-  // Preenche a data inicial com o dia de hoje
+  // Preenche a data inicial com hoje, ou os dados da compra em edição
   useEffect(() => {
+    if (emEdicao) {
+      const d = emEdicao.dataCompra;
+      setDataStr(
+        `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+      );
+      setNomeProduto(emEdicao.nomeProduto);
+      setValorCompraStr(maskMoeda(String(Math.round(emEdicao.valorCompra * 100))));
+      setDetalhes(emEdicao.detalhes);
+      setObservacao(emEdicao.observacao);
+      return;
+    }
     const hoje = new Date();
     const dia = String(hoje.getDate()).padStart(2, '0');
     const mes = String(hoje.getMonth() + 1).padStart(2, '0');
     const ano = hoje.getFullYear();
     setDataStr(`${dia}/${mes}/${ano}`);
-  }, []);
+  }, [emEdicao?.id]);
 
   const limparFormulario = () => {
     const hoje = new Date();
@@ -82,14 +97,21 @@ export default function NovaCompraScreen() {
 
     setSalvando(true);
     try {
-      await adicionarCompra({
+      const payload = {
         nomeProduto: nomeProduto.trim(),
         valorCompra: valor,
         detalhes: detalhes.trim(),
         observacao: observacao.trim(),
         dataCompra: dataObj,
-        status: 'disponível',
-      });
+      };
+      if (emEdicao) {
+        await editarCompra(emEdicao.id, payload);
+        mostrarSnackbar('✅ Compra atualizada!', 'sucesso');
+        router.setParams({ id: undefined });
+        router.replace('/(drawer)/historico');
+        return;
+      }
+      await adicionarCompra({ ...payload, status: 'disponível' });
       
       mostrarSnackbar('✅ Produto adicionado ao estoque!', 'sucesso');
       limparFormulario();
@@ -107,7 +129,7 @@ export default function NovaCompraScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Text style={styles.titulo}>Registrar Compra</Text>
+          <Text style={styles.titulo}>{emEdicao ? 'Editar Compra' : 'Registrar Compra'}</Text>
 
           <View style={styles.formGroup}>
             <Text style={styles.label}>Data da Compra (DD/MM/AAAA)</Text>

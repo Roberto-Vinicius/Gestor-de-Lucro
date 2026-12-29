@@ -1,151 +1,148 @@
 /**
  * @file estoqueService.ts
- * @description Camada de serviço para operações no Firestore.
+ * @description Camada de serviço (Supabase). A store só chama estas funções.
  *
- * Toda a lógica de persistência fica aqui — a store Zustand chama estes
- * métodos e não conhece os detalhes do Firebase.
- *
- * Regra crítica: a operação de registrar venda usa Batched Write para
- * garantir que a venda seja salva E o status da compra seja atualizado
- * de forma atômica. Se qualquer parte falhar, tudo é revertido.
+ * Operações críticas (registrar/estornar/editar venda) são RPCs Postgres,
+ * executadas em transação no servidor, com lock contra venda dupla.
  */
 
-import {
-  collection,
-  doc,
-  getDocs,
-  addDoc,
-  writeBatch,
-  query,
-  orderBy,
-  Timestamp,
-  DocumentData,
-  QueryDocumentSnapshot,
-} from 'firebase/firestore';
-import { db } from '../config/firebaseConfig';
-import { COLECOES } from '../constants';
-import type { Compra, NovaCompra, Venda, NovaVenda } from '../types';
+import { supabase } from '../config/supabase';
+import type { Compra, NovaCompra, NovaVenda, Venda } from '../types';
 
-// ─── Conversores (Firestore → Domínio) ───────────────────────────────────────
+// ─── Mapeadores (linha do banco ⇄ domínio) ───────────────────────────────────
 
-/**
- * Converte um documento Firestore em um objeto Compra tipado.
- * Firestore retorna Timestamps; convertemos para Date do JavaScript.
- */
-function converterCompra(doc: QueryDocumentSnapshot<DocumentData>): Compra {
-  const dados = doc.data();
+// Linhas do banco chegam sem tipo gerado (any).
+export function mapCompra(r: any): Compra {
   return {
-    id: doc.id,
-    nomeProduto: dados.nomeProduto,
-    valorCompra: dados.valorCompra,
-    detalhes: dados.detalhes || '',
-    observacao: dados.observacao || '',
-    dataCompra: (dados.dataCompra as Timestamp).toDate(),
-    status: dados.status,
+    id: r.id,
+    nomeProduto: r.nome_produto,
+    valorCompra: Number(r.valor_compra),
+    detalhes: r.detalhes ?? '',
+    observacao: r.observacao ?? '',
+    dataCompra: new Date(r.data_compra),
+    status: r.status === 'vendido' ? 'vendido' : 'disponível',
   };
 }
 
-/**
- * Converte um documento Firestore em um objeto Venda tipado.
- */
-function converterVenda(doc: QueryDocumentSnapshot<DocumentData>): Venda {
-  const dados = doc.data();
+export function mapVenda(r: any): Venda {
   return {
-    id: doc.id,
-    compraId: dados.compraId,
-    valorVenda: dados.valorVenda,
-    compradorNome: dados.compradorNome || '',
-    compradorTelefone: dados.compradorTelefone || '',
-    observacaoVenda: dados.observacaoVenda || '',
-    detalhesFinaisProduto: dados.detalhesFinaisProduto || '',
-    dataVenda: (dados.dataVenda as Timestamp).toDate(),
-    lucroReais: dados.lucroReais,
-    margemLucroPorcentagem: dados.margemLucroPorcentagem,
+    id: r.id,
+    compraId: r.compra_id,
+    valorVenda: Number(r.valor_venda),
+    compradorNome: r.comprador_nome ?? '',
+    compradorTelefone: r.comprador_telefone ?? '',
+    observacaoVenda: r.observacao_venda ?? '',
+    detalhesFinaisProduto: r.detalhes_finais_produto ?? '',
+    dataVenda: new Date(r.data_venda),
+    lucroReais: Number(r.lucro_reais),
+    margemLucroPorcentagem: Number(r.margem_lucro_porcentagem),
   };
 }
 
-// ─── Serviços de Compra ──────────────────────────────────────────────────────
+function compraParaLinha(d: Partial<NovaCompra>) {
+  const l: Record<string, unknown> = {};
+  if (d.nomeProduto !== undefined) l.nome_produto = d.nomeProduto;
+  if (d.valorCompra !== undefined) l.valor_compra = d.valorCompra;
+  if (d.detalhes !== undefined) l.detalhes = d.detalhes;
+  if (d.observacao !== undefined) l.observacao = d.observacao;
+  if (d.dataCompra !== undefined) l.data_compra = d.dataCompra.toISOString();
+  return l;
+}
 
-/**
- * Busca todas as compras ordenadas por data de compra.
- */
+function lancar(error: { message: string } | null): void {
+  if (error) throw new Error(error.message);
+}
+
+// ─── Compras ─────────────────────────────────────────────────────────────────
+
 export async function buscarCompras(): Promise<Compra[]> {
-  const q = query(
-    collection(db, COLECOES.COMPRAS),
-    orderBy('dataCompra', 'desc')
-  );
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map(converterCompra);
+  const { data, error } = await supabase
+    .from('compras')
+    .select('*')
+    .order('data_compra', { ascending: false });
+  lancar(error);
+  return (data ?? []).map(mapCompra);
 }
 
-/**
- * Adiciona uma nova compra ao Firestore.
- * @returns A compra criada com id gerado pelo Firestore
- */
 export async function adicionarCompra(dados: NovaCompra): Promise<Compra> {
-  const payload = {
-    ...dados,
-    dataCompra: Timestamp.fromDate(dados.dataCompra),
-  };
-  const docRef = await addDoc(collection(db, COLECOES.COMPRAS), payload);
-  return {
-    id: docRef.id,
-    ...dados,
-  };
+  const { data, error } = await supabase
+    .from('compras')
+    .insert(compraParaLinha(dados))
+    .select()
+    .single();
+  lancar(error);
+  return mapCompra(data);
 }
 
-// ─── Serviços de Venda ───────────────────────────────────────────────────────
+export async function editarCompra(
+  id: string,
+  dados: Partial<Omit<NovaCompra, 'status'>>
+): Promise<Compra> {
+  const { data, error } = await supabase
+    .from('compras')
+    .update(compraParaLinha(dados))
+    .eq('id', id)
+    .select()
+    .single();
+  lancar(error);
+  return mapCompra(data);
+}
 
-/**
- * Busca todas as vendas ordenadas por data decrescente.
- */
+/** Só permite excluir compras disponíveis (vendidas exigem estorno antes). */
+export async function excluirCompra(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('compras')
+    .delete()
+    .eq('id', id)
+    .eq('status', 'disponivel');
+  lancar(error);
+}
+
+// ─── Vendas ──────────────────────────────────────────────────────────────────
+
 export async function buscarVendas(): Promise<Venda[]> {
-  const q = query(
-    collection(db, COLECOES.VENDAS),
-    orderBy('dataVenda', 'desc')
-  );
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map(converterVenda);
+  const { data, error } = await supabase
+    .from('vendas')
+    .select('*')
+    .order('data_venda', { ascending: false });
+  lancar(error);
+  return (data ?? []).map(mapVenda);
 }
 
-/**
- * Registra uma venda e atualiza o status da compra correspondente atomicamente.
- *
- * Usa Batched Write: ambas as operações (salvar venda + atualizar
- * status da compra para 'vendido') são enviadas juntas. Se uma falhar, a outra
- * também falha, evitando inconsistências de dados.
- *
- * @param dados - Dados da venda (sem id)
- * @param compra - Compra envolvida (para validar status)
- * @returns A venda criada com id gerado pelo Firestore
- */
-export async function registrarVenda(
-  dados: NovaVenda,
-  compra: Compra
+export async function registrarVenda(dados: NovaVenda): Promise<Venda> {
+  const { data, error } = await supabase.rpc('registrar_venda', {
+    p_compra_id: dados.compraId,
+    p_valor_venda: dados.valorVenda,
+    p_comprador_nome: dados.compradorNome,
+    p_comprador_telefone: dados.compradorTelefone,
+    p_observacao_venda: dados.observacaoVenda,
+    p_detalhes_finais: dados.detalhesFinaisProduto,
+    p_data_venda: dados.dataVenda.toISOString(),
+  });
+  lancar(error);
+  return mapVenda(data);
+}
+
+export async function estornarVenda(vendaId: string): Promise<void> {
+  const { error } = await supabase.rpc('estornar_venda', { p_venda_id: vendaId });
+  lancar(error);
+}
+
+export async function editarVenda(
+  vendaId: string,
+  d: Pick<
+    Venda,
+    'valorVenda' | 'compradorNome' | 'compradorTelefone' | 'observacaoVenda' | 'detalhesFinaisProduto'
+  >
 ): Promise<Venda> {
-  if (compra.status !== 'disponível') {
-    throw new Error('Esta compra já foi vendida ou não está disponível.');
-  }
-
-  const batch = writeBatch(db);
-
-  // 1. Prepara o documento da nova venda
-  const vendaRef = doc(collection(db, COLECOES.VENDAS));
-  const vendaPayload = {
-    ...dados,
-    dataVenda: Timestamp.fromDate(dados.dataVenda),
-  };
-  batch.set(vendaRef, vendaPayload);
-
-  // 2. Atualiza o status do documento de compra para 'vendido'
-  const compraRef = doc(db, COLECOES.COMPRAS, compra.id);
-  batch.update(compraRef, { status: 'vendido' });
-
-  // 3. Comita as duas operações atomicamente
-  await batch.commit();
-
-  return {
-    id: vendaRef.id,
-    ...dados,
-  };
+  const { data, error } = await supabase.rpc('editar_venda', {
+    p_venda_id: vendaId,
+    p_valor_venda: d.valorVenda,
+    p_comprador_nome: d.compradorNome,
+    p_comprador_telefone: d.compradorTelefone,
+    p_observacao_venda: d.observacaoVenda,
+    p_detalhes_finais: d.detalhesFinaisProduto,
+  });
+  lancar(error);
+  return mapVenda(data);
 }

@@ -10,9 +10,24 @@ import { CORES, ESPACAMENTO, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { formatarMoeda } from '../../../src/components/CardCompra';
 import { maskData, parseDataBr } from '../../../src/utils/masks';
+import { useRouter } from 'expo-router';
+import { confirmar } from '../../../src/utils/alert';
+import { useUIStore } from '../../../src/store/useUIStore';
 
 export default function HistoricoScreen() {
-  const { compras, vendas } = useEstoqueStore();
+  const { compras, vendas, excluirCompra, estornarVenda } = useEstoqueStore();
+  const router = useRouter();
+  const { mostrarSnackbar } = useUIStore();
+  const [busca, setBusca] = useState('');
+
+  const executar = async (fn: () => Promise<void>, ok: string) => {
+    try {
+      await fn();
+      mostrarSnackbar(ok, 'sucesso');
+    } catch (e) {
+      mostrarSnackbar(e instanceof Error ? e.message : 'Operação falhou.', 'erro');
+    }
+  };
   const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
   
   // Estado dos filtros de data
@@ -21,7 +36,9 @@ export default function HistoricoScreen() {
 
   // Ordenar e Filtrar por data
   const comprasFiltradas = useMemo(() => {
-    let resultado = [...compras];
+    let resultado = compras.filter((c) =>
+      c.nomeProduto.toLowerCase().includes(busca.trim().toLowerCase())
+    );
 
     const dataInicio = parseDataBr(dataInicioStr);
     const dataFim = parseDataBr(dataFimStr);
@@ -39,10 +56,17 @@ export default function HistoricoScreen() {
     }
 
     return resultado.sort((a, b) => b.dataCompra.getTime() - a.dataCompra.getTime());
-  }, [compras, dataInicioStr, dataFimStr]);
+  }, [compras, busca, dataInicioStr, dataFimStr]);
 
   const vendasFiltradas = useMemo(() => {
-    let resultado = [...vendas];
+    let resultado = vendas.filter((v) => {
+      const termo = busca.trim().toLowerCase();
+      if (!termo) return true;
+      const nome = compras.find((c) => c.id === v.compraId)?.nomeProduto ?? '';
+      return (
+        nome.toLowerCase().includes(termo) || v.compradorNome.toLowerCase().includes(termo)
+      );
+    });
 
     const dataInicio = parseDataBr(dataInicioStr);
     const dataFim = parseDataBr(dataFimStr);
@@ -58,7 +82,7 @@ export default function HistoricoScreen() {
     }
 
     return resultado.sort((a, b) => b.dataVenda.getTime() - a.dataVenda.getTime());
-  }, [vendas, dataInicioStr, dataFimStr]);
+  }, [vendas, compras, busca, dataInicioStr, dataFimStr]);
 
   const formatarData = (data: Date) => {
     return data.toLocaleDateString('pt-BR');
@@ -84,6 +108,18 @@ export default function HistoricoScreen() {
             Vendas
           </Text>
         </TouchableOpacity>
+      </View>
+
+      {/* Busca */}
+      <View style={styles.buscaContainer}>
+        <TextInput
+          style={styles.filterInput}
+          placeholder="Buscar por produto ou comprador"
+          placeholderTextColor={CORES.textoSecundario}
+          value={busca}
+          onChangeText={setBusca}
+          accessibilityLabel="Buscar"
+        />
       </View>
 
       {/* Filtros de Data */}
@@ -136,6 +172,25 @@ export default function HistoricoScreen() {
                     </Text>
                   </View>
                 </View>
+                {item.status === 'disponível' && (
+                  <View style={styles.acoesRow}>
+                    <TouchableOpacity
+                      onPress={() =>
+                        router.push({ pathname: '/(drawer)/compra/novo', params: { id: item.id } })
+                      }
+                    >
+                      <Text style={styles.acaoEditar}>Editar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() =>
+                        confirmar('Excluir compra', `Excluir "${item.nomeProduto}"?`, () =>
+                          executar(() => excluirCompra(item.id), 'Compra excluída.'), 'Excluir')
+                      }
+                    >
+                      <Text style={styles.acaoExcluir}>Excluir</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             )}
           />
@@ -167,6 +222,20 @@ export default function HistoricoScreen() {
                         {item.lucroReais >= 0 ? 'LUCRO' : 'PREJUÍZO'}: {formatarMoeda(item.lucroReais)} ({item.margemLucroPorcentagem.toFixed(1)}%)
                       </Text>
                     </View>
+                  </View>
+                  <View style={styles.acoesRow}>
+                    <TouchableOpacity
+                      onPress={() =>
+                        confirmar(
+                          'Estornar venda',
+                          `Desfazer a venda de "${nomeProduto}"? O item volta ao estoque.`,
+                          () => executar(() => estornarVenda(item.id), 'Venda estornada.'),
+                          'Estornar'
+                        )
+                      }
+                    >
+                      <Text style={styles.acaoExcluir}>Estornar</Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               );
@@ -236,6 +305,17 @@ const styles = StyleSheet.create({
     color: CORES.texto,
     fontSize: 14,
   },
+  buscaContainer: {
+    paddingHorizontal: ESPACAMENTO.lg,
+    paddingBottom: ESPACAMENTO.sm,
+  },
+  acoesRow: {
+    flexDirection: 'row',
+    gap: ESPACAMENTO.lg,
+    marginTop: ESPACAMENTO.sm,
+  },
+  acaoEditar: { color: CORES.primaryLight, fontWeight: '700', fontSize: 13 },
+  acaoExcluir: { color: CORES.erro, fontWeight: '700', fontSize: 13 },
   listContainer: {
     flex: 1,
   },

@@ -15,10 +15,12 @@ import {
 import { DrawerContentScrollView, DrawerItemList } from '@react-navigation/drawer';
 import type { DrawerContentComponentProps } from '@react-navigation/drawer';
 import { CORES, ESPACAMENTO } from '../../src/constants';
+import { useAuthStore } from '../../src/store/useAuthStore';
 
 // ─── Conteúdo customizado do Drawer ──────────────────────────────────────────
 
 function CustomDrawerContent(props: DrawerContentComponentProps) {
+  const { session, sair } = useAuthStore();
   return (
     <DrawerContentScrollView
       {...props}
@@ -39,6 +41,10 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 
       {/* Rodapé */}
       <View style={styles.drawerRodape}>
+        <Text style={styles.drawerRodapeTexto}>{session?.user.email}</Text>
+        <TouchableOpacity onPress={sair} accessibilityRole="button" accessibilityLabel="Sair">
+          <Text style={styles.sair}>Sair</Text>
+        </TouchableOpacity>
         <Text style={styles.drawerRodapeTexto}>v1.0.0</Text>
       </View>
     </DrawerContentScrollView>
@@ -167,6 +173,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: ESPACAMENTO.xl,
     left: ESPACAMENTO.lg,
+  },
+  sair: {
+    color: CORES.erro,
+    fontSize: 15,
+    fontWeight: '700',
+    paddingVertical: ESPACAMENTO.sm,
   },
   drawerRodapeTexto: {
     color: CORES.textoSecundario,

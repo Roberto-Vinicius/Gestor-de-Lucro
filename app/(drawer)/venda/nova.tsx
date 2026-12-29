@@ -82,8 +82,6 @@ export default function NovaVendaScreen() {
         observacaoVenda: observacao.trim(),
         detalhesFinaisProduto: detalhesFinais.trim(),
         dataVenda: new Date(),
-        lucroReais: lucroReal,
-        margemLucroPorcentagem: margemLucro,
       });
 
       mostrarSnackbar('✅ Item vendido e estoque atualizado!', 'sucesso');

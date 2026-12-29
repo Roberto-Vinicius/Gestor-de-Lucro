@@ -3,12 +3,6 @@
  * @description Constantes centralizadas do aplicativo.
  */
 
-/** Nomes das coleções no Firestore */
-export const COLECOES = {
-  COMPRAS: 'compras',
-  VENDAS: 'vendas',
-} as const;
-
 /** Paleta de cores do tema escuro do app */
 export const CORES = {
   fundo: '#0f0f23',
