@@ -130,6 +130,19 @@ export default function DrawerLayout() {
           headerTitle: 'Histórico Geral',
         }}
       />
+
+      {/* Rota 5: Relatórios */}
+      <Drawer.Screen
+        name="relatorios/index"
+        options={{
+          title: 'Relatórios',
+          drawerLabel: 'Relatórios',
+          drawerIcon: ({ color }) => (
+            <Text style={{ fontSize: 20, color }}>📊</Text>
+          ),
+          headerTitle: 'Relatórios',
+        }}
+      />
     </Drawer>
   );
 }

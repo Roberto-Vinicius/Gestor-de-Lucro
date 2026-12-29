@@ -11,6 +11,12 @@ import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { Snackbar } from '../src/components/Snackbar';
 import { CORES } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
+import { TelaErro } from '../src/components/ErrorBoundary';
+
+/** Error Boundary global do Expo Router. */
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  return <TelaErro error={error} retry={retry} />;
+}
 
 export default function RootLayout() {
   const { session, inicializando, inicializar } = useAuthStore();

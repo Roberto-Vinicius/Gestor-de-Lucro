@@ -3,7 +3,7 @@
  * @description Formulário para registro de uma Nova Venda com máscaras.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -24,9 +24,13 @@ import type { Compra } from '../../../src/types';
 import { formatarMoeda } from '../../../src/components/CardCompra';
 import { maskMoeda, desmaskMoeda, maskTelefone } from '../../../src/utils/masks';
 import { useUIStore } from '../../../src/store/useUIStore';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 export default function NovaVendaScreen() {
-  const { compras, registrarVenda } = useEstoqueStore();
+  const { compras, vendas, registrarVenda, editarVenda } = useEstoqueStore();
+  const { vendaId } = useLocalSearchParams<{ vendaId?: string }>();
+  const router = useRouter();
+  const vendaEmEdicao = vendaId ? vendas.find((v) => v.id === vendaId) : undefined;
   const { mostrarSnackbar } = useUIStore();
 
   const comprasDisponiveis = compras.filter((c) => c.status === 'disponível');
@@ -62,6 +66,18 @@ export default function NovaVendaScreen() {
     setModalVisible(false);
   };
 
+  // Modo edição: preenche o formulário com a venda existente
+  useEffect(() => {
+    if (!vendaEmEdicao) return;
+    setCompraSelecionada(compras.find((c) => c.id === vendaEmEdicao.compraId) ?? null);
+    setDetalhesFinais(vendaEmEdicao.detalhesFinaisProduto);
+    setValorVendaStr(maskMoeda(String(Math.round(vendaEmEdicao.valorVenda * 100))));
+    setCompradorNome(vendaEmEdicao.compradorNome);
+    setCompradorTelefone(vendaEmEdicao.compradorTelefone);
+    setObservacao(vendaEmEdicao.observacaoVenda);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendaEmEdicao?.id]);
+
   const handleSalvar = async () => {
     if (!compraSelecionada) {
       mostrarSnackbar('Selecione um produto para vender.', 'aviso');
@@ -74,6 +90,19 @@ export default function NovaVendaScreen() {
 
     setSalvando(true);
     try {
+      if (vendaEmEdicao) {
+        await editarVenda(vendaEmEdicao.id, {
+          valorVenda: valorVendaNum,
+          compradorNome: compradorNome.trim(),
+          compradorTelefone: compradorTelefone.trim(),
+          observacaoVenda: observacao.trim(),
+          detalhesFinaisProduto: detalhesFinais.trim(),
+        });
+        mostrarSnackbar('✅ Venda atualizada!', 'sucesso');
+        router.setParams({ vendaId: undefined });
+        router.replace('/(drawer)/historico');
+        return;
+      }
       await registrarVenda({
         compraId: compraSelecionada.id,
         valorVenda: valorVendaNum,
@@ -100,14 +129,14 @@ export default function NovaVendaScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Text style={styles.titulo}>Registrar Venda</Text>
+          <Text style={styles.titulo}>{vendaEmEdicao ? 'Editar Venda' : 'Registrar Venda'}</Text>
 
           {/* Selecionador de Produto */}
           <View style={styles.formGroup}>
             <Text style={styles.label}>Produto</Text>
             <TouchableOpacity 
               style={styles.selectButton} 
-              onPress={() => setModalVisible(true)}
+              onPress={() => !vendaEmEdicao && setModalVisible(true)}
             >
               <Text style={compraSelecionada ? styles.selectButtonText : styles.selectButtonPlaceholder}>
                 {compraSelecionada ? compraSelecionada.nomeProduto : 'Toque para selecionar um produto'}
@@ -204,7 +233,7 @@ export default function NovaVendaScreen() {
                 {salvando ? (
                   <ActivityIndicator color={CORES.texto} />
                 ) : (
-                  <Text style={styles.btnSalvarTexto}>Confirmar Venda</Text>
+                  <Text style={styles.btnSalvarTexto}>{vendaEmEdicao ? 'Salvar Alterações' : 'Confirmar Venda'}</Text>
                 )}
               </TouchableOpacity>
             </>

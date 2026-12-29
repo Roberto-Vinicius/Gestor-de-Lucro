@@ -226,6 +226,13 @@ export default function HistoricoScreen() {
                   <View style={styles.acoesRow}>
                     <TouchableOpacity
                       onPress={() =>
+                        router.push({ pathname: '/(drawer)/venda/nova', params: { vendaId: item.id } })
+                      }
+                    >
+                      <Text style={styles.acaoEditar}>Editar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() =>
                         confirmar(
                           'Estornar venda',
                           `Desfazer a venda de "${nomeProduto}"? O item volta ao estoque.`,
