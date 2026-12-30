@@ -4,9 +4,12 @@
     "slug": "estoque-app",
     "version": "1.1.0",
     "orientation": "portrait",
-    "newArchEnabled": true,
     "scheme": "estoque-app",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
@@ -26,12 +29,23 @@
       "package": "com.roberto.estoque"
     },
     "web": {
+      "output": "single",
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-status-bar"
+    ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ce5a4cc2-3ef7-4fb3-89b0-150b00bd61ce"
+      }
     }
   }
 }

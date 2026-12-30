@@ -307,7 +307,7 @@ function AssistenteMuseConteudo() {
   const [enviando, setEnviando] = useState(false);
   const [erroConfig, setErroConfig] = useState<string | null>(null);
   const [erroApi, setErroApi] = useState<string | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const contexto = useMemo(
     () =>

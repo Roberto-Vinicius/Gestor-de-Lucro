@@ -73,7 +73,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={cores.fundoSecundario} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       {inicializando ? <LoadingOverlay mensagem="Carregando..." /> : <Slot />}
       <Snackbar />
     </GestureHandlerRootView>

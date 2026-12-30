@@ -5,11 +5,11 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import {
+  Drawer,
   DrawerContentScrollView,
   DrawerItemList,
   type DrawerContentComponentProps,
-} from '@react-navigation/drawer';
-import { Drawer } from 'expo-router/drawer';
+} from 'expo-router/drawer';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
@@ -213,7 +213,11 @@ export default function DrawerLayout() {
           title: 'Início',
           drawerLabel: 'Início',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="grid-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'GestorLucro',
         }}
@@ -225,7 +229,11 @@ export default function DrawerLayout() {
           title: 'Nova Compra',
           drawerLabel: 'Nova Compra',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="bag-add-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="bag-add-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Nova Compra',
         }}
@@ -237,7 +245,11 @@ export default function DrawerLayout() {
           title: 'Nova Venda',
           drawerLabel: 'Nova Venda',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="cash-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="cash-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Nova Venda',
         }}
@@ -249,7 +261,11 @@ export default function DrawerLayout() {
           title: 'Histórico',
           drawerLabel: 'Histórico',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="receipt-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Histórico',
         }}
@@ -261,7 +277,11 @@ export default function DrawerLayout() {
           title: 'Relatórios',
           drawerLabel: 'Relatórios',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="bar-chart-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Relatórios',
         }}
@@ -280,7 +300,11 @@ export default function DrawerLayout() {
               }
             : { display: 'none' },
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="hardware-chip-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="hardware-chip-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Assistente Muse',
         }}
@@ -292,7 +316,11 @@ export default function DrawerLayout() {
           title: 'Configurações',
           drawerLabel: 'Configurações',
           drawerIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size - 3} color={color} />
+            <Ionicons
+              name="settings-outline"
+              size={size - 3}
+              color={typeof color === 'string' ? color : undefined}
+            />
           ),
           headerTitle: 'Configurações',
         }}
