@@ -113,7 +113,7 @@ export default function LoginScreen() {
             entering={
               reduzirMovimento
                 ? undefined
-                : FadeInDown.duration(260).easing(Easing.out(Easing.cubic))
+                : FadeInDown.duration(260).easing(Easing.bezier(0.33, 1, 0.68, 1))
             }
             style={styles.cardWrapper}
           >

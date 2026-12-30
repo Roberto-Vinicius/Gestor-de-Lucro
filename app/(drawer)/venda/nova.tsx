@@ -388,7 +388,7 @@ function FormularioVenda({
                         entering={
                           reduzirMovimento
                             ? undefined
-                            : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
+                            : FadeInDown.duration(180).easing(Easing.bezier(0.33, 1, 0.68, 1))
                         }
                         layout={reduzirMovimento ? undefined : LinearTransition.duration(180)}
                         style={[
@@ -809,7 +809,7 @@ function FormularioVenda({
                       entering={
                         reduzirMovimento
                           ? undefined
-                          : FadeInDown.duration(160).easing(Easing.out(Easing.cubic))
+                          : FadeInDown.duration(160).easing(Easing.bezier(0.33, 1, 0.68, 1))
                       }
                       style={{ marginTop: 6 }}
                     >

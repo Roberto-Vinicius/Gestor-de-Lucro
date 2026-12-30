@@ -574,7 +574,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 entering={
                   reduzirMovimento
                     ? undefined
-                    : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
+                    : FadeInDown.duration(180).easing(Easing.bezier(0.33, 1, 0.68, 1))
                 }
                 style={[styles.museBody, { borderTopColor: cores.divisor }]}
               >
@@ -1261,7 +1261,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   entering={
                     reduzirMovimento
                       ? undefined
-                      : FadeInDown.duration(190).easing(Easing.out(Easing.cubic))
+                      : FadeInDown.duration(190).easing(Easing.bezier(0.33, 1, 0.68, 1))
                   }
                   layout={reduzirMovimento ? undefined : LinearTransition.duration(180)}
                   style={[

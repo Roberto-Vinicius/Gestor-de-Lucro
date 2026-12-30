@@ -324,23 +324,33 @@ function tabelaAnunciosAusente(error: { message: string; code?: string } | null)
   );
 }
 
+let tabelaAnunciosIndisponivel = false;
+
 export async function buscarAnunciosCombo(): Promise<AnuncioCombo[]> {
-  const [{ data, error }, itensRes] = await Promise.all([
-    supabase
-      .from('anuncios_combo')
-      .select('*')
-      .order('criado_em', { ascending: false }),
-    supabase
-      .from('anuncio_combo_itens')
-      .select('anuncio_id, compra_id, ordem')
-      .order('ordem', { ascending: true }),
-  ]);
+  if (tabelaAnunciosIndisponivel) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from('anuncios_combo')
+    .select('*')
+    .order('criado_em', { ascending: false });
 
   // Tolerante caso o usuário ainda não tenha executado 0009_anuncios_combo.sql no Supabase
   if (tabelaAnunciosAusente(error)) {
+    tabelaAnunciosIndisponivel = true;
     return [];
   }
   lancar(error);
+
+  if (!data || data.length === 0) {
+    return [];
+  }
+
+  const itensRes = await supabase
+    .from('anuncio_combo_itens')
+    .select('anuncio_id, compra_id, ordem')
+    .order('ordem', { ascending: true });
 
   const itensPorAnuncio = new Map<string, string[]>();
   if (!itensRes.error && Array.isArray(itensRes.data)) {
@@ -351,7 +361,7 @@ export async function buscarAnunciosCombo(): Promise<AnuncioCombo[]> {
     }
   }
 
-  return (data ?? []).map((r: any) => mapAnuncioCombo(r, itensPorAnuncio.get(r.id) ?? []));
+  return data.map((r: any) => mapAnuncioCombo(r, itensPorAnuncio.get(r.id) ?? []));
 }
 
 export async function salvarAnuncioCombo(
@@ -367,6 +377,7 @@ export async function salvarAnuncioCombo(
     p_observacao: dados.observacao ?? '',
   });
   lancar(error);
+  tabelaAnunciosIndisponivel = false;
   return mapAnuncioCombo(data, compraIds);
 }
 
