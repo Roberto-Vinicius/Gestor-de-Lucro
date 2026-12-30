@@ -1,40 +1,59 @@
 /**
  * @file index.ts
- * @description Interfaces TypeScript centrais do domínio de negócio (compras, lotes, vendas e combos).
+ * @description Interfaces TypeScript centrais do LootLedger (compras, estoque, lotes, vendas e combos).
  */
 
-// ─── Compra (Estoque Atual) ──────────────────────────────────────────────────
+// ─── Compra / Item em Estoque ────────────────────────────────────────────────
 
-/** Classificação do item no estoque (principal ou acessório desmembrado) */
-export type TipoItemEstoque = 'produto' | 'acessorio';
+/** Tipos de item oficiais do LootLedger (suporta também 'produto' legado via normalização) */
+export type TipoItemEstoque =
+  | 'console'
+  | 'jogo'
+  | 'acessorio'
+  | 'eletronico'
+  | 'veiculo'
+  | 'outro'
+  | 'produto';
+
+/** Status de ciclo de vida do item */
+export type StatusItemEstoque = 'disponível' | 'anunciado' | 'reservado' | 'vendido';
+
+/** Canal por onde a venda foi fechada */
+export type CanalVenda = 'marketplace' | 'olx' | 'whatsapp' | 'presencial' | 'outro';
 
 /**
- * Representa a compra de um produto ou acessório no estoque.
+ * Representa um item comprado/em estoque no LootLedger.
  */
 export interface Compra {
   /** ID único (UUID) */
   id: string;
-  /** Nome do produto ou acessório comprado */
+  /** Nome do item comprado */
   nomeProduto: string;
   /** Valor pago/alocado na compra (custo — pode ser 0 em brindes/caixas desmembradas) */
   valorCompra: number;
-  /** Detalhes do produto (texto livre) */
+  /** Detalhes / descrição do item */
   detalhes: string;
   /** Observação interna */
   observacao: string;
   /** Data em que a compra foi realizada */
   dataCompra: Date;
-  /** Status atual no estoque */
-  status: 'disponível' | 'vendido';
-  /** Produto principal ou acessório (padrão: 'produto') */
+  /** Status atual: Em estoque ('disponível'), Anunciado, Reservado ou Vendido */
+  status: StatusItemEstoque;
+  /** Tipo de item (Console, Jogo, Acessório, Eletrônico, Veículo, Outro) */
   tipo?: TipoItemEstoque;
+  /** Categoria opcional (ex.: PlayStation, Nintendo, Apple, Carros) */
+  categoria?: string;
+  /** Preço anunciado para venda (usado para projetar lucro/margem direto no card) */
+  precoAnunciado?: number | null;
+  /** Foto real do item (data URL otimizada ou HTTPS) */
+  fotoUrl?: string;
   /** UUID compartilhado entre itens desmembrados do mesmo lote */
   loteId?: string | null;
   /** Nome amigável do lote de origem (ex.: "Lote PS4 Pro") */
   loteNome?: string;
 }
 
-/** Payload para criar uma compra (sem id — gerado automaticamente) */
+/** Payload para criar um item/compra (sem id — gerado automaticamente) */
 export type NovaCompra = Omit<Compra, 'id'>;
 
 // ─── Venda ───────────────────────────────────────────────────────────────────
@@ -51,19 +70,23 @@ export interface Venda {
   compraIds?: string[];
   /** Valor total cobrado na venda */
   valorVenda: number;
+  /** Custos extras da venda (frete, taxa de anúncio, reparo, embalagem) */
+  custosVenda?: number;
+  /** Canal de venda (Marketplace, OLX, WhatsApp, Presencial, Outro) */
+  canalVenda?: CanalVenda | '';
   /** Nome do comprador */
   compradorNome: string;
   /** Telefone do comprador */
   compradorTelefone: string;
-  /** Observação da venda */
+  /** Forma de pagamento / observação da venda */
   observacaoVenda: string;
   /** Detalhes finais do(s) produto(s), editados na hora da venda */
   detalhesFinaisProduto: string;
   /** Data em que a venda foi realizada */
   dataVenda: Date;
-  /** Lucro absoluto da venda em Reais (valorVenda - soma dos custos dos itens) */
+  /** Lucro líquido da venda em Reais (valorVenda - soma dos custos dos itens - custosVenda) */
   lucroReais: number;
-  /** Margem de lucro em porcentagem (calculada sobre o custo total) */
+  /** Margem de lucro em porcentagem (calculada sobre custo + custosVenda) */
   margemLucroPorcentagem: number;
 }
 
@@ -75,9 +98,9 @@ export type NovaVenda = Omit<Venda, 'id' | 'lucroReais' | 'margemLucroPorcentage
 /** Estado de carregamento de operações assíncronas */
 export type StatusCarregamento = 'idle' | 'carregando' | 'sucesso' | 'erro';
 
-/** Resumo agregado do estoque/vendas para exibir no dashboard */
+/** Resumo agregado do estoque/vendas para exibir no Início */
 export interface ResumoEstoque {
-  /** Soma do valorCompra dos itens com status 'disponível' */
+  /** Soma do valorCompra dos itens ainda não vendidos */
   valorInvestido: number;
   /** Soma do lucroReais das vendas feitas no mês atual */
   lucroMes: number;

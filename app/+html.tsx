@@ -3,7 +3,7 @@ import type { PropsWithChildren } from 'react';
 
 /**
  * @file app/+html.tsx
- * @description Shell HTML para Web: favicon SVG/PNG, título, tema azul e tipografia Fira Sans / Fira Code.
+ * @description Shell HTML LootLedger: favicons, tema #2563EB, fonte Sora e View Transitions.
  */
 export default function RootHtml({ children }: PropsWithChildren) {
   return (
@@ -12,21 +12,22 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <title>Lucrando — Controle de Compra, Venda e Lucro</title>
+        <title>LootLedger — Comprou, registrou, lucrou.</title>
         <meta
           name="description"
-          content="Controle de estoque, compras, vendas e margem de lucro."
+          content="LootLedger: organize compras, estoque, vendas e lucro de cada item."
         />
-        <meta name="theme-color" content="#1D4ED8" />
+        <meta name="theme-color" content="#2563EB" />
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/favicon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Sora:wght@400;500;600;700&display=swap"
         />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: webGlobalCss }} />
@@ -39,7 +40,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
 const webGlobalCss = `
 html, body, #root {
   height: 100%;
-  font-family: 'Fira Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Sora', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 [role="button"], button, a {

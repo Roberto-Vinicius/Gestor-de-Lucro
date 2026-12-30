@@ -45,7 +45,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.title = 'Lucrando — Controle de Compra, Venda e Lucro';
+    document.title = 'LootLedger — Comprou, registrou, lucrou.';
 
     if (!document.getElementById('gestorlucro-favicon-svg')) {
       const icon = document.createElement('link');
@@ -56,13 +56,24 @@ export default function RootLayout() {
       document.head.appendChild(icon);
     }
 
-    if (!document.getElementById('gestorlucro-fonts')) {
+    if (!document.getElementById('lootledger-fonts')) {
       const font = document.createElement('link');
-      font.id = 'gestorlucro-fonts';
+      font.id = 'lootledger-fonts';
       font.rel = 'stylesheet';
       font.href =
-        'https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap';
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Sora:wght@400;500;600;700&display=swap';
       document.head.appendChild(font);
+    }
+
+    if (!document.getElementById('lootledger-base-css')) {
+      const baseStyle = document.createElement('style');
+      baseStyle.id = 'lootledger-base-css';
+      baseStyle.textContent = `
+        html, body, #root, input, textarea, button {
+          font-family: 'Sora', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+      `;
+      document.head.appendChild(baseStyle);
     }
 
     if (!document.getElementById('gestorlucro-view-transition-css')) {

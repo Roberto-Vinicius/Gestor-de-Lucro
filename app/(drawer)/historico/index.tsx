@@ -41,8 +41,11 @@ import {
 } from '../../../src/utils/format';
 import {
   formatarTituloVenda,
+  infoTipoItem,
+  itemEmEstoque,
+  labelCanalVenda,
+  labelStatusItem,
   obterComprasDaVenda,
-  tipoDoItem,
 } from '../../../src/utils/lote';
 import { maskData, parseDataBr } from '../../../src/utils/masks';
 
@@ -166,7 +169,8 @@ export default function HistoricoScreen() {
             nomes.includes(termo) ||
             v.compradorNome.toLowerCase().includes(termo) ||
             v.compradorTelefone.toLowerCase().includes(termo) ||
-            v.observacaoVenda.toLowerCase().includes(termo);
+            v.observacaoVenda.toLowerCase().includes(termo) ||
+            labelCanalVenda(v.canalVenda).toLowerCase().includes(termo);
           if (!achou) return false;
         }
         if (intervaloDatas.inicio && v.dataVenda < intervaloDatas.inicio) return false;
@@ -481,7 +485,8 @@ export default function HistoricoScreen() {
               </View>
             }
             renderItem={({ item }) => {
-              const disponivel = item.status === 'disponível';
+              const disponivel = itemEmEstoque(item);
+              const info = infoTipoItem(item);
               return (
                 <View
                   style={[
@@ -495,8 +500,8 @@ export default function HistoricoScreen() {
                         {item.nomeProduto}
                       </Text>
                       <Text style={[styles.cardDate, { color: cores.textoTerciario }]}>
-                        {formatarDataBr(item.dataCompra)}
-                        {tipoDoItem(item) === 'acessorio' ? ' · Acessório' : ''}
+                        {formatarDataBr(item.dataCompra)} · {info.label}
+                        {item.categoria ? ` · ${item.categoria}` : ''}
                         {item.loteNome ? ` · ${item.loteNome}` : ''}
                       </Text>
                     </View>
@@ -521,8 +526,10 @@ export default function HistoricoScreen() {
                         {
                           backgroundColor: disponivel
                             ? cores.primariaSuave
-                            : cores.fundoSutil,
-                          borderColor: disponivel ? cores.primariaBorda : cores.borda,
+                            : cores.sucessoSuave,
+                          borderColor: disponivel
+                            ? cores.primariaBorda
+                            : cores.sucessoBorda,
                         },
                       ]}
                     >
@@ -532,11 +539,11 @@ export default function HistoricoScreen() {
                           {
                             color: disponivel
                               ? cores.primariaTexto
-                              : cores.textoSecundario,
+                              : cores.sucesso,
                           },
                         ]}
                       >
-                        {disponivel ? 'Disponível' : 'Vendido'}
+                        {labelStatusItem(item.status)}
                       </Text>
                     </View>
 
@@ -719,6 +726,52 @@ export default function HistoricoScreen() {
                           numberOfLines={1}
                         >
                           {item.observacaoVenda}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {labelCanalVenda(item.canalVenda) ? (
+                      <View
+                        style={[
+                          styles.badgePagamento,
+                          {
+                            backgroundColor: cores.fundoSutil,
+                            borderColor: cores.borda,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="storefront-outline"
+                          size={12}
+                          color={cores.textoSecundario}
+                        />
+                        <Text
+                          style={[
+                            styles.badgePagamentoText,
+                            { color: cores.textoSecundario },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {labelCanalVenda(item.canalVenda)}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {item.custosVenda && item.custosVenda > 0 ? (
+                      <View
+                        style={[
+                          styles.badgePagamento,
+                          {
+                            backgroundColor: cores.avisoSuave,
+                            borderColor: cores.avisoBorda,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[styles.badgePagamentoText, { color: cores.aviso }]}
+                          numberOfLines={1}
+                        >
+                          Custos {formatarMoeda(item.custosVenda)}
                         </Text>
                       </View>
                     ) : null}

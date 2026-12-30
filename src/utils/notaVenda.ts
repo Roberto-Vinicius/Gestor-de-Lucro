@@ -27,7 +27,7 @@ export function escaparHtml(texto: string): string {
 export function numeroNotaVenda(vendaId: string): string {
   const limpo = vendaId.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
   const sufixo = (limpo.slice(0, 6) || '000000').padEnd(6, '0');
-  return `LUC-${sufixo}`;
+  return `LL-${sufixo}`;
 }
 
 function formatarDataHoraBr(d: Date): string {
@@ -44,7 +44,7 @@ export function montarTextoNotaVenda({
 }: DadosNotaVenda): string {
   const codigo = numeroNotaVenda(venda.id);
   const linhas: string[] = [
-    `*LUCRANDO — COMPROVANTE DE VENDA*`,
+    `*LOOTLEDGER — COMPROVANTE DE VENDA*`,
     `Nº ${codigo}`,
     `────────────────────`,
     `Data da venda: ${formatarDataBr(venda.dataVenda)}`,
@@ -82,7 +82,7 @@ export function montarTextoNotaVenda({
   linhas.push(`Situação: Pago`);
   linhas.push(`────────────────────`);
   linhas.push(`Emitido em ${formatarDataHoraBr(emitidoEm)}`);
-  linhas.push(`Comprovante de venda · Sem valor fiscal`);
+  linhas.push(`Comprovante de venda · Sem valor fiscal · LootLedger`);
 
   return linhas.join('\n');
 }
@@ -130,11 +130,11 @@ export function montarHtmlNotaVenda({
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';" />
-  <title>Comprovante ${codigo} — Lucrando</title>
+  <title>Comprovante ${codigo} — LootLedger</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
       color: #0F172A;
       background: #FFFFFF;
       padding: 28px 20px;
@@ -142,12 +142,12 @@ export function montarHtmlNotaVenda({
     .sheet {
       max-width: 560px;
       margin: 0 auto;
-      border: 1px solid #CBD5E1;
+      border: 1px solid #E2E8F0;
       border-radius: 12px;
       overflow: hidden;
     }
     .top-bar {
-      background: #1D4ED8;
+      background: #2563EB;
       color: #FFFFFF;
       padding: 20px 24px;
       display: flex;
@@ -232,10 +232,10 @@ export function montarHtmlNotaVenda({
     .total-label { font-size: 13px; font-weight: 700; color: #1E40AF; }
     .total-sub { font-size: 12px; color: #475569; margin-top: 2px; }
     .total-valor {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: 'Sora', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 22px;
-      font-weight: 800;
-      color: #1D4ED8;
+      font-weight: 700;
+      color: #2563EB;
     }
     .footer {
       margin-top: 18px;
@@ -256,7 +256,7 @@ export function montarHtmlNotaVenda({
   <div class="sheet">
     <div class="top-bar">
       <div>
-        <div class="brand">Lucrando</div>
+        <div class="brand">Loot<span style="color:#60A5FA">Ledger</span></div>
         <div class="sub">Comprovante de Venda</div>
       </div>
       <div class="doc-num">#${codigo}</div>

@@ -1,9 +1,49 @@
 /**
  * @file utils/lote.ts
- * @description Funções puras para desmembramento de lotes (rateio de custo) e vendas em combo.
+ * @description Funções puras para desmembramento de lotes, combos, tipos, status e canais do LootLedger.
  */
 
-import type { Compra, TipoItemEstoque, Venda } from '../types';
+import type {
+  CanalVenda,
+  Compra,
+  StatusItemEstoque,
+  TipoItemEstoque,
+  Venda,
+} from '../types';
+
+export type TipoItemCanonico = Exclude<TipoItemEstoque, 'produto'>;
+
+export interface InfoTipoItem {
+  valor: TipoItemCanonico;
+  label: string;
+  monograma: string;
+}
+
+export const TIPOS_ITEM: InfoTipoItem[] = [
+  { valor: 'console', label: 'Console', monograma: 'CO' },
+  { valor: 'jogo', label: 'Jogo', monograma: 'JG' },
+  { valor: 'acessorio', label: 'Acessório', monograma: 'AC' },
+  { valor: 'eletronico', label: 'Eletrônico', monograma: 'EL' },
+  { valor: 'veiculo', label: 'Veículo', monograma: 'VE' },
+  { valor: 'outro', label: 'Outro', monograma: 'OU' },
+];
+
+export const STATUS_ESTOQUE_ATIVOS: {
+  valor: Exclude<StatusItemEstoque, 'vendido'>;
+  label: string;
+}[] = [
+  { valor: 'disponível', label: 'Em estoque' },
+  { valor: 'anunciado', label: 'Anunciado' },
+  { valor: 'reservado', label: 'Reservado' },
+];
+
+export const CANAIS_VENDA: { valor: CanalVenda; label: string }[] = [
+  { valor: 'marketplace', label: 'Marketplace' },
+  { valor: 'olx', label: 'OLX' },
+  { valor: 'whatsapp', label: 'WhatsApp' },
+  { valor: 'presencial', label: 'Presencial' },
+  { valor: 'outro', label: 'Outro' },
+];
 
 export interface ItemRateio {
   valorCompra: number;
@@ -21,7 +61,6 @@ function arredondarCentavos(n: number): number {
 
 /**
  * Compara o valor total pago no lote com a soma dos custos alocados nos itens.
- * `diferenca > 0` significa que ainda falta alocar valor; `< 0` significa que excedeu.
  */
 export function conferirSomaLote(
   valorTotalLote: number,
@@ -55,7 +94,6 @@ export function dividirValorIgualmente(valorTotal: number, quantidade: number): 
 
 /**
  * Calcula o valor ajustado para o item principal (índice 0) de modo que a soma do lote feche exata.
- * Retorna `null` se os demais itens já ultrapassarem o valor total do lote.
  */
 export function calcularRestanteParaPrincipal(
   valorTotalLote: number,
@@ -97,13 +135,57 @@ export function formatarTituloVenda(
   compras: Compra[]
 ): string {
   const itens = obterComprasDaVenda(venda, compras);
-  if (itens.length === 0) return 'Produto removido';
+  if (itens.length === 0) return 'Item removido';
   if (itens.length === 1) return itens[0].nomeProduto;
   if (itens.length === 2) return `${itens[0].nomeProduto} + ${itens[1].nomeProduto}`;
   return `${itens[0].nomeProduto} + ${itens.length - 1} itens`;
 }
 
-/** Retorna o tipo normalizado do item (fallback 'produto' para itens antigos). */
+const TIPOS_VALIDOS = new Set<string>(TIPOS_ITEM.map((t) => t.valor));
+
+/** Normaliza o tipo do item (legado 'produto' vira 'outro'). */
+export function tipoCanonicoDoItem(compra: Pick<Compra, 'tipo'>): TipoItemCanonico {
+  if (compra.tipo && TIPOS_VALIDOS.has(compra.tipo)) {
+    return compra.tipo as TipoItemCanonico;
+  }
+  return 'outro';
+}
+
+/** Compatibilidade com código/testes anteriores que verificam tipoDoItem. */
 export function tipoDoItem(compra: Pick<Compra, 'tipo'>): TipoItemEstoque {
-  return compra.tipo === 'acessorio' ? 'acessorio' : 'produto';
+  if (compra.tipo && TIPOS_VALIDOS.has(compra.tipo)) {
+    return compra.tipo;
+  }
+  return 'produto';
+}
+
+/** Retorna metadados (rótulo + monograma) de um tipo de item. */
+export function infoTipoItem(compra: Pick<Compra, 'tipo'>): InfoTipoItem {
+  const canonico = tipoCanonicoDoItem(compra);
+  return TIPOS_ITEM.find((t) => t.valor === canonico) ?? TIPOS_ITEM[TIPOS_ITEM.length - 1];
+}
+
+/** Rótulo amigável do status do item. */
+export function labelStatusItem(status: StatusItemEstoque): string {
+  switch (status) {
+    case 'anunciado':
+      return 'Anunciado';
+    case 'reservado':
+      return 'Reservado';
+    case 'vendido':
+      return 'Vendido';
+    default:
+      return 'Em estoque';
+  }
+}
+
+/** Rótulo amigável do canal de venda. */
+export function labelCanalVenda(canal?: CanalVenda | ''): string {
+  if (!canal) return '';
+  return CANAIS_VENDA.find((c) => c.valor === canal)?.label ?? '';
+}
+
+/** Indica se o item ainda faz parte do estoque ativo (não vendido). */
+export function itemEmEstoque(compra: Pick<Compra, 'status'>): boolean {
+  return compra.status !== 'vendido';
 }

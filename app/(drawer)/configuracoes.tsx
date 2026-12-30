@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, MARCA, RAIO, SOMBRA_CARD } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
@@ -105,6 +105,7 @@ export default function ConfiguracoesScreen() {
           <View
             style={[
               styles.card,
+              SOMBRA_CARD,
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
@@ -377,7 +378,7 @@ export default function ConfiguracoesScreen() {
           </View>
 
           <Text style={[styles.versao, { color: cores.textoTerciario }]}>
-            Lucrando · v1.1.0
+            {MARCA.nome} · v{MARCA.versao} · {MARCA.slogan}
           </Text>
         </View>
         </ScrollView>

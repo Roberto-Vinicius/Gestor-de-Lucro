@@ -30,20 +30,25 @@ import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
-import type { Compra, TipoItemEstoque, Venda } from '../../../src/types';
+import type { CanalVenda, Compra, Venda } from '../../../src/types';
 import {
   calcularPrecoPorMargem,
   formatarDataBr,
   formatarMoeda,
 } from '../../../src/utils/format';
 import {
+  CANAIS_VENDA,
+  infoTipoItem,
+  itemEmEstoque,
   obterComprasDaVenda,
   somarCustoCompras,
-  tipoDoItem,
+  tipoCanonicoDoItem,
+  TIPOS_ITEM,
+  type TipoItemCanonico,
 } from '../../../src/utils/lote';
 import {
   desmaskMoeda,
@@ -81,7 +86,7 @@ function decomporFormaInicial(valorSalvo?: string): { forma: string; outro: stri
   return { forma: 'Outro', outro: limpo };
 }
 
-type FiltroTipoModal = 'todos' | TipoItemEstoque;
+type FiltroTipoModal = 'todos' | TipoItemCanonico;
 
 function dataComOffset(diasAtras: number): string {
   const d = new Date();
@@ -118,7 +123,7 @@ function FormularioVenda({
   const reduzirMovimento = useReducedMotion();
 
   const comprasDisponiveis = useMemo(
-    () => compras.filter((c) => c.status === 'disponível'),
+    () => compras.filter(itemEmEstoque),
     [compras]
   );
 
@@ -148,6 +153,14 @@ function FormularioVenda({
     }
     return '';
   });
+  const [custosVendaStr, setCustosVendaStr] = useState(() =>
+    vendaEmEdicao?.custosVenda && vendaEmEdicao.custosVenda > 0
+      ? maskMoeda(String(Math.round(vendaEmEdicao.custosVenda * 100)))
+      : ''
+  );
+  const [canalVenda, setCanalVenda] = useState<CanalVenda | ''>(
+    () => vendaEmEdicao?.canalVenda ?? ''
+  );
   const [compradorNome, setCompradorNome] = useState(
     () => vendaEmEdicao?.compradorNome ?? ''
   );
@@ -164,9 +177,10 @@ function FormularioVenda({
     [itensSelecionados]
   );
   const valorVendaNum = desmaskMoeda(valorVendaStr);
+  const custosVendaNum = desmaskMoeda(custosVendaStr);
   const { lucro: lucroReal, margem: margemLucro } =
     itensSelecionados.length > 0
-      ? calcularLucro(custoTotal, valorVendaNum)
+      ? calcularLucro(custoTotal, valorVendaNum, custosVendaNum)
       : { lucro: 0, margem: 0 };
 
   const idsSelecionados = useMemo(
@@ -177,10 +191,11 @@ function FormularioVenda({
   const comprasModalFiltradas = useMemo(() => {
     const termo = buscaModal.trim().toLowerCase();
     return comprasDisponiveis.filter((c) => {
-      if (filtroTipoModal !== 'todos' && tipoDoItem(c) !== filtroTipoModal) return false;
+      if (filtroTipoModal !== 'todos' && tipoCanonicoDoItem(c) !== filtroTipoModal) return false;
       if (!termo) return true;
       return (
         c.nomeProduto.toLowerCase().includes(termo) ||
+        (c.categoria ?? '').toLowerCase().includes(termo) ||
         c.detalhes.toLowerCase().includes(termo) ||
         (c.loteNome ?? '').toLowerCase().includes(termo)
       );
@@ -218,6 +233,8 @@ function FormularioVenda({
     setDetalhesFinais('');
     setDetalhesEditadosManualmente(false);
     setValorVendaStr('');
+    setCustosVendaStr('');
+    setCanalVenda('');
     setCompradorNome('');
     setCompradorTelefone('');
     setFormaPagamento('');
@@ -267,6 +284,8 @@ function FormularioVenda({
       if (vendaEmEdicao) {
         const { offline } = await editarVenda(vendaEmEdicao.id, {
           valorVenda: valorVendaNum,
+          custosVenda: custosVendaNum,
+          canalVenda,
           compradorNome: compradorNome.trim(),
           compradorTelefone: compradorTelefone.trim(),
           observacaoVenda: formaPagamentoFinal,
@@ -286,6 +305,8 @@ function FormularioVenda({
         compraId: compraIds[0],
         compraIds,
         valorVenda: valorVendaNum,
+        custosVenda: custosVendaNum,
+        canalVenda,
         compradorNome: compradorNome.trim(),
         compradorTelefone: compradorTelefone.trim(),
         observacaoVenda: formaPagamentoFinal,
@@ -334,6 +355,7 @@ function FormularioVenda({
           <View
             style={[
               styles.card,
+              SOMBRA_CARD,
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
@@ -355,7 +377,7 @@ function FormularioVenda({
               {itensSelecionados.length > 0 && (
                 <View style={styles.itensSelecionadosLista}>
                   {itensSelecionados.map((item) => {
-                    const ehAces = tipoDoItem(item) === 'acessorio';
+                    const info = infoTipoItem(item);
                     return (
                       <Animated.View
                         key={item.id}
@@ -381,21 +403,19 @@ function FormularioVenda({
                             >
                               {item.nomeProduto}
                             </Text>
-                            {ehAces && (
-                              <View
-                                style={[
-                                  styles.miniTag,
-                                  {
-                                    backgroundColor: cores.primariaSuave,
-                                    borderColor: cores.primariaBorda,
-                                  },
-                                ]}
-                              >
-                                <Text style={[styles.miniTagTexto, { color: cores.primariaTexto }]}>
-                                  Acessório
-                                </Text>
-                              </View>
-                            )}
+                            <View
+                              style={[
+                                styles.miniTag,
+                                {
+                                  backgroundColor: cores.primariaSuave,
+                                  borderColor: cores.primariaBorda,
+                                },
+                              ]}
+                            >
+                              <Text style={[styles.miniTagTexto, { color: cores.primariaTexto }]}>
+                                {info.label}
+                              </Text>
+                            </View>
                           </View>
                           <Text style={[styles.itemChipMeta, { color: cores.textoSecundario }]}>
                             Custo: {formatarMoeda(item.valorCompra)}
@@ -591,6 +611,70 @@ function FormularioVenda({
                     </Text>
                   </Animated.View>
                 )}
+
+                {/* Custos extras (frete, taxa, reparo) + Canal de venda */}
+                <View style={styles.formGroup}>
+                  <Text style={[styles.label, { color: cores.texto }]}>
+                    Custos da venda (opcional — frete, taxa, reparo)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      styles.inputNumero,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="0,00"
+                    placeholderTextColor={cores.textoTerciario}
+                    keyboardType="number-pad"
+                    value={custosVendaStr}
+                    onChangeText={(txt) => setCustosVendaStr(maskMoeda(txt))}
+                  />
+                </View>
+
+                <View style={styles.formGroup}>
+                  <Text style={[styles.label, { color: cores.texto }]}>Canal de venda</Text>
+                  <View style={styles.pagamentosGrid}>
+                    {CANAIS_VENDA.map((c) => {
+                      const ativo = canalVenda === c.valor;
+                      return (
+                        <Pressable
+                          key={c.valor}
+                          style={({ pressed }) => [
+                            styles.pagamentoChip,
+                            {
+                              backgroundColor: ativo
+                                ? cores.primaria
+                                : pressed
+                                  ? cores.fundoSutil
+                                  : cores.fundoInput,
+                              borderColor: ativo ? cores.primaria : cores.bordaForte,
+                            },
+                          ]}
+                          onPress={() =>
+                            setCanalVenda((atual) => (atual === c.valor ? '' : c.valor))
+                          }
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: ativo }}
+                        >
+                          <Text
+                            style={[
+                              styles.pagamentoChipTexto,
+                              {
+                                color: ativo ? cores.textoSobrePrimaria : cores.texto,
+                              },
+                            ]}
+                          >
+                            {c.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
 
                 <View style={styles.rowDupla}>
                   <View style={[styles.formGroup, { flex: 1 }]}>
@@ -852,28 +936,49 @@ function FormularioVenda({
                   />
                 </View>
 
-                <View
-                  style={[
-                    styles.modalTipoBar,
-                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                  ]}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6 }}
                 >
-                  {(
-                    [
-                      { id: 'todos', label: 'Todos' },
-                      { id: 'produto', label: 'Produtos' },
-                      { id: 'acessorio', label: 'Acessórios' },
-                    ] as const
-                  ).map((op) => {
-                    const ativo = filtroTipoModal === op.id;
+                  <Pressable
+                    style={[
+                      styles.modalTipoBtn,
+                      {
+                        paddingHorizontal: 12,
+                        backgroundColor:
+                          filtroTipoModal === 'todos' ? cores.primaria : cores.fundoSutil,
+                      },
+                    ]}
+                    onPress={() => setFiltroTipoModal('todos')}
+                  >
+                    <Text
+                      style={[
+                        styles.modalTipoTexto,
+                        {
+                          color:
+                            filtroTipoModal === 'todos'
+                              ? cores.textoSobrePrimaria
+                              : cores.textoSecundario,
+                        },
+                      ]}
+                    >
+                      Todos
+                    </Text>
+                  </Pressable>
+                  {TIPOS_ITEM.map((op) => {
+                    const ativo = filtroTipoModal === op.valor;
                     return (
                       <Pressable
-                        key={op.id}
+                        key={op.valor}
                         style={[
                           styles.modalTipoBtn,
-                          ativo && { backgroundColor: cores.primaria },
+                          {
+                            paddingHorizontal: 12,
+                            backgroundColor: ativo ? cores.primaria : cores.fundoSutil,
+                          },
                         ]}
-                        onPress={() => setFiltroTipoModal(op.id)}
+                        onPress={() => setFiltroTipoModal(op.valor)}
                       >
                         <Text
                           style={[
@@ -890,7 +995,7 @@ function FormularioVenda({
                       </Pressable>
                     );
                   })}
-                </View>
+                </ScrollView>
               </View>
             )}
 
@@ -909,7 +1014,7 @@ function FormularioVenda({
                 )}
                 renderItem={({ item }) => {
                   const marcado = idsSelecionados.has(item.id);
-                  const ehAces = tipoDoItem(item) === 'acessorio';
+                  const info = infoTipoItem(item);
                   return (
                     <Pressable
                       style={({ pressed }) => [
@@ -934,21 +1039,19 @@ function FormularioVenda({
                           >
                             {item.nomeProduto}
                           </Text>
-                          {ehAces && (
-                            <View
-                              style={[
-                                styles.miniTag,
-                                {
-                                  backgroundColor: cores.fundoCard,
-                                  borderColor: cores.borda,
-                                },
-                              ]}
-                            >
-                              <Text style={[styles.miniTagTexto, { color: cores.textoSecundario }]}>
-                                Acessório
-                              </Text>
-                            </View>
-                          )}
+                          <View
+                            style={[
+                              styles.miniTag,
+                              {
+                                backgroundColor: cores.fundoCard,
+                                borderColor: cores.borda,
+                              },
+                            ]}
+                          >
+                            <Text style={[styles.miniTagTexto, { color: cores.textoSecundario }]}>
+                              {info.label}
+                            </Text>
+                          </View>
                         </View>
                         {item.loteNome || item.detalhes ? (
                           <Text
@@ -1005,7 +1108,7 @@ export default function NovaVendaScreen() {
   const itensIniciais = useMemo(() => {
     if (vendaEmEdicao) return obterComprasDaVenda(vendaEmEdicao, compras);
     if (compraId) {
-      const c = compras.find((x) => x.id === compraId && x.status === 'disponível');
+      const c = compras.find((x) => x.id === compraId && itemEmEstoque(x));
       return c ? [c] : [];
     }
     return [];

@@ -1,12 +1,13 @@
 /**
  * @file components/CardCompra.tsx
- * @description Linha tabular limpa de produto em estoque (estilo suíço, superfície sólida, sem brilho).
+ * @description Card padronizado LootLedger: foto real ou quadrado cinza com monograma do tipo,
+ * status (Em estoque / Anunciado / Reservado / Vendido), valores alinhados à direita e lucro/margem visíveis.
  */
 
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO } from '../constants';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { Compra } from '../types';
 import {
@@ -15,7 +16,8 @@ import {
   formatarMoeda,
   formatarTempoEstoque,
 } from '../utils/format';
-import { tipoDoItem } from '../utils/lote';
+import { infoTipoItem, labelStatusItem } from '../utils/lote';
+import { calcularLucro } from '../utils/resumo';
 
 export { formatarMoeda };
 
@@ -29,20 +31,45 @@ interface Props {
 export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props) {
   const { cores } = useTheme();
   const isVendido = compra.status === 'vendido';
-  const ehAcessorio = tipoDoItem(compra) === 'acessorio';
+  const infoTipo = infoTipoItem(compra);
   const dias = calcularDiasEntre(compra.dataCompra);
   const paradoMuitoTempo = !isVendido && dias >= alertaDias;
 
-  const corFaixa = isVendido
-    ? cores.bordaForte
-    : paradoMuitoTempo
-      ? cores.aviso
-      : cores.primaria;
+  const temAnuncio =
+    typeof compra.precoAnunciado === 'number' &&
+    Number.isFinite(compra.precoAnunciado) &&
+    compra.precoAnunciado > 0;
+
+  const projecao = temAnuncio
+    ? calcularLucro(compra.valorCompra, compra.precoAnunciado as number)
+    : null;
+
+  const statusEstilo = (() => {
+    if (compra.status === 'vendido') {
+      return { bg: cores.sucessoSuave, bd: cores.sucessoBorda, txt: cores.sucesso };
+    }
+    if (compra.status === 'anunciado') {
+      return { bg: cores.primariaSuave, bd: cores.primariaBorda, txt: cores.primariaTexto };
+    }
+    if (compra.status === 'reservado' || paradoMuitoTempo) {
+      return { bg: cores.avisoSuave, bd: cores.avisoBorda, txt: cores.aviso };
+    }
+    return { bg: cores.fundoSutil, bd: cores.borda, txt: cores.textoSecundario };
+  })();
+
+  const subtituloMeta = [
+    infoTipo.label,
+    compra.categoria?.trim() || '',
+    compra.loteNome?.trim() || '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <View
       style={[
         styles.card,
+        SOMBRA_CARD,
         {
           backgroundColor: cores.fundoCard,
           borderColor: paradoMuitoTempo ? cores.avisoBorda : cores.borda,
@@ -50,9 +77,6 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
         isVendido && styles.cardVendido,
       ]}
     >
-      {/* Indicador lateral sólido (3px) */}
-      <View style={[styles.faixaLateral, { backgroundColor: corFaixa }]} />
-
       <View style={styles.conteudo}>
         <Pressable
           style={({ pressed }) => [styles.linhaTopo, pressed && styles.pressionado]}
@@ -60,34 +84,45 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
           accessibilityRole="button"
           accessibilityLabel={`${compra.nomeProduto}, custo ${formatarMoeda(compra.valorCompra)}`}
         >
-          <View style={styles.tituloArea}>
-            <View style={styles.nomeRow}>
-              <Text
-                style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
-                numberOfLines={1}
-              >
-                {compra.nomeProduto}
+          {/* Foto real ou quadrado cinza com monograma do tipo */}
+          {compra.fotoUrl ? (
+            <Image
+              source={{ uri: compra.fotoUrl }}
+              style={[styles.thumbImg, { borderColor: cores.borda }]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.monogramaBox,
+                { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.monogramaTexto, { color: cores.textoSecundario }]}>
+                {infoTipo.monograma}
               </Text>
-              {ehAcessorio && (
-                <View
-                  style={[
-                    styles.tipoBadge,
-                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                  ]}
-                >
-                  <Text style={[styles.tipoBadgeTexto, { color: cores.textoSecundario }]}>
-                    Acessório
-                  </Text>
-                </View>
-              )}
             </View>
-            {compra.loteNome || compra.detalhes ? (
-              <Text style={[styles.detalhes, { color: cores.textoSecundario }]} numberOfLines={1}>
-                {[compra.loteNome, compra.detalhes].filter(Boolean).join(' · ')}
+          )}
+
+          {/* Título e metadados */}
+          <View style={styles.tituloArea}>
+            <Text
+              style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
+              numberOfLines={1}
+            >
+              {compra.nomeProduto}
+            </Text>
+            <Text style={[styles.submeta, { color: cores.textoSecundario }]} numberOfLines={1}>
+              {subtituloMeta}
+            </Text>
+            {compra.detalhes ? (
+              <Text style={[styles.detalhes, { color: cores.textoTerciario }]} numberOfLines={1}>
+                {compra.detalhes}
               </Text>
             ) : null}
           </View>
 
+          {/* Valores alinhados à direita (Custo + Anunciado / Lucro projetado) */}
           <View style={styles.valorArea}>
             <Text
               style={[
@@ -97,48 +132,58 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
             >
               {formatarMoeda(compra.valorCompra)}
             </Text>
-            <Text style={[styles.dataTexto, { color: cores.textoTerciario }]}>
-              {formatarDataBr(compra.dataCompra)}
-            </Text>
+            {temAnuncio && projecao ? (
+              <Text
+                style={[
+                  styles.lucroInline,
+                  { color: projecao.lucro >= 0 ? cores.sucesso : cores.erro },
+                ]}
+                numberOfLines={1}
+              >
+                {projecao.lucro >= 0 ? '+' : ''}
+                {formatarMoeda(projecao.lucro)} ({projecao.margem.toFixed(0)}%)
+              </Text>
+            ) : (
+              <Text style={[styles.dataTexto, { color: cores.textoSecundario }]}>
+                {formatarDataBr(compra.dataCompra)}
+              </Text>
+            )}
           </View>
         </Pressable>
 
+        {/* Rodapé padronizado */}
         <View style={[styles.linhaRodape, { borderTopColor: cores.divisor }]}>
           <Pressable
-            style={({ pressed }) => [styles.statusMeta, pressed && styles.pressionado]}
+            style={({ pressed }) => [styles.statusArea, pressed && styles.pressionado]}
             onPress={() => onPress?.(compra)}
             accessibilityRole="button"
             accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
           >
             <View
               style={[
-                styles.statusPonto,
-                {
-                  backgroundColor: isVendido
-                    ? cores.textoTerciario
-                    : paradoMuitoTempo
-                      ? cores.aviso
-                      : cores.primaria,
-                },
-              ]}
-            />
-            <Text
-              style={[
-                styles.statusTexto,
-                {
-                  color: isVendido
-                    ? cores.textoSecundario
-                    : paradoMuitoTempo
-                      ? cores.aviso
-                      : cores.textoSecundario,
-                },
+                styles.statusBadge,
+                { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
               ]}
             >
+              <Text style={[styles.statusBadgeTexto, { color: statusEstilo.txt }]}>
+                {labelStatusItem(compra.status)}
+              </Text>
+            </View>
+
+            <Text
+              style={[
+                styles.tempoTexto,
+                { color: paradoMuitoTempo ? cores.aviso : cores.textoSecundario },
+              ]}
+              numberOfLines={1}
+            >
               {isVendido
-                ? 'Vendido'
-                : paradoMuitoTempo
-                  ? `Parado ${formatarTempoEstoque(dias)}`
-                  : `Em estoque · ${formatarTempoEstoque(dias)}`}
+                ? formatarDataBr(compra.dataCompra)
+                : temAnuncio
+                  ? `Anún. ${formatarMoeda(compra.precoAnunciado as number)} · ${formatarTempoEstoque(dias)}`
+                  : paradoMuitoTempo
+                    ? `Parado ${formatarTempoEstoque(dias)}`
+                    : formatarTempoEstoque(dias)}
             </Text>
           </Pressable>
 
@@ -154,7 +199,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
               onPress={() => onVender(compra)}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel={`Vender ${compra.nomeProduto}`}
+              accessibilityLabel={`Registrar venda de ${compra.nomeProduto}`}
             >
               {({ pressed }) => (
                 <>
@@ -168,7 +213,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
                   </Text>
                   <Ionicons
                     name="arrow-forward"
-                    size={13}
+                    size={14}
                     color={pressed ? cores.textoSobrePrimaria : cores.primariaTexto}
                   />
                 </>
@@ -181,7 +226,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
               accessibilityRole="button"
               accessibilityLabel={`Abrir detalhes de ${compra.nomeProduto}`}
             >
-              <Ionicons name="chevron-forward" size={16} color={cores.textoTerciario} />
+              <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} />
             </Pressable>
           )}
         </View>
@@ -192,8 +237,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -203,96 +247,117 @@ const styles = StyleSheet.create({
   pressionado: {
     opacity: 0.78,
   },
-  faixaLateral: {
-    width: 3,
-  },
   conteudo: {
-    flex: 1,
-    paddingHorizontal: ESPACAMENTO.md,
-    paddingVertical: 13,
-    gap: 10,
+    padding: 12,
+    gap: 12,
   },
   linhaTopo: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: ESPACAMENTO.md,
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumbImg: {
+    width: 48,
+    height: 48,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
+  monogramaBox: {
+    width: 48,
+    height: 48,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  monogramaTexto: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: FONTES.sans,
+    letterSpacing: 0.4,
   },
   tituloArea: {
     flex: 1,
-    gap: 3,
-  },
-  nomeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    gap: 2,
   },
   nome: {
     fontSize: 15,
     fontWeight: '600',
-    flexShrink: 1,
+    fontFamily: FONTES.sans,
   },
-  tipoBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RAIO.xs,
-    borderWidth: 1,
-  },
-  tipoBadgeTexto: {
-    fontSize: 10,
-    fontWeight: '700',
+  submeta: {
+    fontSize: 12,
+    fontWeight: '400',
   },
   detalhes: {
-    fontSize: 13,
+    fontSize: 12,
   },
   valorArea: {
     alignItems: 'flex-end',
     gap: 2,
+    flexShrink: 0,
   },
   valor: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
+  },
+  lucroInline: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   dataTexto: {
     fontSize: 12,
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   linhaRodape: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 9,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: ESPACAMENTO.sm,
   },
-  statusMeta: {
+  statusArea: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
     flex: 1,
   },
-  statusPonto: {
-    width: 6,
-    height: 6,
-    borderRadius: RAIO.full,
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
   },
-  statusTexto: {
+  statusBadgeTexto: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tempoTexto: {
     fontSize: 12,
-    fontWeight: '500',
+    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
   },
   btnVender: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     minHeight: 32,
-    paddingHorizontal: 11,
-    borderRadius: RAIO.sm,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
     borderWidth: 1,
   },
   btnVenderTexto: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

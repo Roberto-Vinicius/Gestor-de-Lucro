@@ -43,7 +43,7 @@ const vendaBase: Venda = {
 
 describe('notaVenda', () => {
   it('gera código curto determinístico', () => {
-    expect(numeroNotaVenda(vendaBase.id)).toBe('LUC-A1B2C3');
+    expect(numeroNotaVenda(vendaBase.id)).toBe('LL-A1B2C3');
   });
 
   it('monta comprovante em texto com itens, data, pagamento e comprador sem vazar custo ou lucro', () => {
@@ -53,8 +53,8 @@ describe('notaVenda', () => {
       emitidoEm: new Date(2026, 4, 10, 14, 30),
     });
 
-    expect(texto).toContain('LUCRANDO — COMPROVANTE DE VENDA');
-    expect(texto).toContain('LUC-A1B2C3');
+    expect(texto).toContain('LOOTLEDGER — COMPROVANTE DE VENDA');
+    expect(texto).toContain('LL-A1B2C3');
     expect(texto).toContain('10/05/2026');
     expect(texto).toContain('João Silva');
     expect(texto).toContain('PS4 Pro 1TB');

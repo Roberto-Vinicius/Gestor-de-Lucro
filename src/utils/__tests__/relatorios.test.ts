@@ -3,6 +3,7 @@ import {
   gerarCsv,
   gerarResumoTexto,
   itensEstoqueParado,
+  lucroPorCategoria,
   lucroPorMes,
   topProdutos,
 } from '../relatorios';
@@ -81,7 +82,7 @@ describe('gerarCsv', () => {
     expect(linhas[0].startsWith('Produto;')).toBe(true);
     expect(linhas[1]).toContain('3000,00');
     expect(linhas[1]).toContain('"Ana; ""Silva"""');
-    expect(linhas[2].endsWith(';;;;;;')).toBe(true);
+    expect(linhas[2].endsWith(';;;;;;;;')).toBe(true);
   });
 
   it('neutraliza injeção de fórmulas em campos de texto (CSV injection)', () => {
@@ -136,7 +137,23 @@ describe('itensEstoqueParado e gerarResumoTexto', () => {
 
   it('gera resumo textual formatado', () => {
     const texto = gerarResumoTexto([compra('1', 'Produto', 100, 'disponível')], [], 6, agora);
-    expect(texto).toContain('Lucrando');
+    expect(texto).toContain('LootLedger');
     expect(texto).toContain('Estoque atual: 1 item');
+  });
+
+  it('agrupa lucro por categoria e tipo de item', () => {
+    const compras: Compra[] = [
+      { ...compra('1', 'PS5', 2500, 'vendido'), tipo: 'console', categoria: 'PlayStation' },
+      { ...compra('2', 'DualSense', 200, 'vendido'), tipo: 'acessorio' },
+    ];
+    const vendas = [
+      venda('1', new Date(2026, 4, 10), 600, 24),
+      venda('2', new Date(2026, 4, 12), 100, 50),
+    ];
+    const cats = lucroPorCategoria(compras, vendas, 6, agora);
+    expect(cats).toHaveLength(2);
+    expect(cats[0].nome).toBe('PlayStation');
+    expect(cats[0].lucro).toBe(600);
+    expect(cats[1].nome).toBe('Acessório');
   });
 });

@@ -7,7 +7,6 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,14 +18,13 @@ import {
 } from 'react-native';
 import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../src/constants';
+import { BrandLogo } from '../src/components/BrandLogo';
+import { ESPACAMENTO, LARGURA_MAXIMA, MARCA, RAIO, SOMBRA_CARD } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
 
 type Modo = 'entrar' | 'cadastrar';
-
-const LOGO_ROLO = require('../assets/logo-rolo.png');
 
 export default function LoginScreen() {
   const { entrar, cadastrar, recuperarSenha } = useAuthStore();
@@ -119,19 +117,11 @@ export default function LoginScreen() {
             }
             style={styles.cardWrapper}
           >
-            {/* Marca */}
+            {/* Marca LootLedger */}
             <View style={styles.brand}>
-              <View style={[styles.logoBox, { backgroundColor: cores.primaria }]}>
-                <Image
-                  source={LOGO_ROLO}
-                  style={styles.logoImg}
-                  resizeMode="contain"
-                  accessibilityIgnoresInvertColors
-                />
-              </View>
-              <Text style={[styles.titulo, { color: cores.texto }]}>Lucrando</Text>
+              <BrandLogo tamanho="lg" />
               <Text style={[styles.subtitulo, { color: cores.textoSecundario }]}>
-                Estoque, vendas e margem líquida sem planilhas.
+                {MARCA.slogan}
               </Text>
             </View>
 
@@ -139,6 +129,7 @@ export default function LoginScreen() {
             <View
               style={[
                 styles.card,
+                SOMBRA_CARD,
                 { backgroundColor: cores.fundoCard, borderColor: cores.borda },
               ]}
             >
@@ -327,23 +318,6 @@ const styles = StyleSheet.create({
   brand: {
     alignItems: 'center',
     gap: 8,
-  },
-  logoBox: {
-    width: 48,
-    height: 48,
-    borderRadius: RAIO.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  logoImg: {
-    width: 30,
-    height: 30,
-  },
-  titulo: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.4,
   },
   subtitulo: {
     fontSize: 14,

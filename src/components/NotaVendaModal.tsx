@@ -32,7 +32,7 @@ import {
 } from '../utils/notaVenda';
 import { AnimatedSheetModal } from './AnimatedSheetModal';
 
-const LOGO_ROLO = require('../../assets/logo-rolo.png');
+const LOGO_ICONE = require('../../assets/logo-lootledger.png');
 
 interface Props {
   visible: boolean;
@@ -98,7 +98,7 @@ export function NotaVendaModal({
     try {
       const texto = montarTextoNotaVenda({ venda, itens });
       await Share.share({
-        title: `Comprovante ${codigo} — Lucrando`,
+        title: `Comprovante ${codigo} — LootLedger`,
         message: texto,
       });
     } catch {
@@ -130,7 +130,7 @@ export function NotaVendaModal({
         mostrarSnackbar('Comprovante copiado para a área de transferência.', 'sucesso');
       } else {
         await Share.share({
-          title: `Comprovante ${codigo} — Lucrando`,
+          title: `Comprovante ${codigo} — LootLedger`,
           message: texto,
         });
       }
@@ -182,14 +182,14 @@ export function NotaVendaModal({
             <View style={[styles.folhaTopo, { backgroundColor: cores.primaria }]}>
               <View style={styles.folhaMarca}>
                 <Image
-                  source={LOGO_ROLO}
+                  source={LOGO_ICONE}
                   style={styles.folhaLogo}
                   resizeMode="contain"
                   accessibilityIgnoresInvertColors
                 />
                 <View>
                   <Text style={[styles.folhaNomeApp, { color: cores.textoSobrePrimaria }]}>
-                    Lucrando
+                    LootLedger
                   </Text>
                   <Text style={[styles.folhaTipo, { color: cores.textoSobrePrimaria }]}>
                     Comprovante de venda
@@ -317,7 +317,7 @@ export function NotaVendaModal({
               </View>
 
               <Text style={[styles.avisoFiscal, { color: cores.textoTerciario }]}>
-                Documento sem valor fiscal · Comprovante emitido pelo Lucrando
+                Documento sem valor fiscal · Comprovante emitido pelo LootLedger
               </Text>
             </View>
           </View>

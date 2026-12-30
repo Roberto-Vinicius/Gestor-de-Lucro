@@ -1,11 +1,17 @@
 /**
  * @file offline.ts
- * @description Infra do modo offline: cache local, fila de operações pendentes
- * e execução das operações no servidor (compatível com lotes e vendas em combo).
+ * @description Infra do modo offline: cache local, fila de operações pendentes e UUID CSPRNG.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Compra, TipoItemEstoque, Venda } from '../types';
+import type {
+  CanalVenda,
+  Compra,
+  StatusItemEstoque,
+  TipoItemEstoque,
+  Venda,
+} from '../types';
+import { tipoDoItem } from '../utils/lote';
 import * as svc from './estoqueService';
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
@@ -50,7 +56,11 @@ export interface CompraJson {
   detalhes: string;
   observacao: string;
   dataCompra: string; // ISO
+  status?: StatusItemEstoque;
   tipo?: TipoItemEstoque;
+  categoria?: string;
+  precoAnunciado?: number | null;
+  fotoUrl?: string;
   loteId?: string | null;
   loteNome?: string;
 }
@@ -59,6 +69,8 @@ export interface VendaJson {
   compraId: string;
   compraIds?: string[];
   valorVenda: number;
+  custosVenda?: number;
+  canalVenda?: CanalVenda | '';
   compradorNome: string;
   compradorTelefone: string;
   observacaoVenda: string;
@@ -68,7 +80,13 @@ export interface VendaJson {
 
 export type VendaEdicaoJson = Pick<
   VendaJson,
-  'valorVenda' | 'compradorNome' | 'compradorTelefone' | 'observacaoVenda' | 'detalhesFinaisProduto'
+  | 'valorVenda'
+  | 'custosVenda'
+  | 'canalVenda'
+  | 'compradorNome'
+  | 'compradorTelefone'
+  | 'observacaoVenda'
+  | 'detalhesFinaisProduto'
 >;
 
 export type Op = { opId: string } & (
@@ -88,7 +106,11 @@ export async function executarOp(op: Op): Promise<void> {
   switch (op.tipo) {
     case 'addCompra':
       await svc.adicionarCompra(
-        { ...op.dados, dataCompra: new Date(op.dados.dataCompra), status: 'disponível' },
+        {
+          ...op.dados,
+          dataCompra: new Date(op.dados.dataCompra),
+          status: op.dados.status ?? 'disponível',
+        },
         op.id
       );
       return;
@@ -121,7 +143,7 @@ export function ehDuplicidade(e: unknown): boolean {
   return /duplicate key|already exists/i.test(msg);
 }
 
-// ─── Persistência (por usuário) ──────────────────────────────────────────────
+// ─── Persistência (por usuário — chaves mantidas para preservar cache local) ─
 
 const kFila = (uid: string) => `@gestorlucro/fila/${uid}`;
 const kCache = (uid: string) => `@gestorlucro/cache/${uid}`;
@@ -135,7 +157,6 @@ export async function lerFila(uid: string): Promise<Op[]> {
   }
 }
 
-// Escritas na fila são serializadas para não perder operações em corrida.
 let trava: Promise<unknown> = Promise.resolve();
 
 export function modificarFila(uid: string, fn: (ops: Op[]) => Op[]): Promise<Op[]> {
@@ -173,12 +194,17 @@ export async function lerCache(uid: string): Promise<{ compras: Compra[]; vendas
     return {
       compras: p.compras.map((c: Compra) => ({
         ...c,
-        tipo: c.tipo === 'acessorio' ? 'acessorio' : 'produto',
+        tipo: tipoDoItem(c),
+        categoria: c.categoria ?? '',
+        precoAnunciado: c.precoAnunciado ?? null,
+        fotoUrl: c.fotoUrl ?? '',
         dataCompra: new Date(c.dataCompra),
       })),
       vendas: p.vendas.map((v: Venda) => ({
         ...v,
         compraIds: v.compraIds && v.compraIds.length > 0 ? v.compraIds : [v.compraId],
+        custosVenda: v.custosVenda ?? 0,
+        canalVenda: v.canalVenda ?? '',
         dataVenda: new Date(v.dataVenda),
       })),
     };

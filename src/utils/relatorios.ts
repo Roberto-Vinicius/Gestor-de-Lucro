@@ -1,66 +1,118 @@
 /**
  * @file relatorios.ts
- * @description Agregações puras para a tela de relatórios + geração de CSV e resumo textual (compatível com combos).
+ * @description Agregações puras para relatórios (por período, por categoria/tipo, giro, CSV seguro).
  */
 
 import type { Compra, Venda } from '../types';
 import { calcularDiasEntre, formatarMoeda } from './format';
-import { formatarTituloVenda, obterCompraIdsDaVenda } from './lote';
+import {
+  formatarTituloVenda,
+  infoTipoItem,
+  itemEmEstoque,
+  labelCanalVenda,
+  labelStatusItem,
+  obterCompraIdsDaVenda,
+  obterComprasDaVenda,
+} from './lote';
 
-export interface LucroMensal {
-  chave: string; // YYYY-MM
-  label: string; // mm/aa
+export interface PontoMensal {
+  /** YYYY-MM */
+  chave: string;
+  /** Ex.: "mar" */
+  label: string;
   lucro: number;
-  faturamento: number;
   vendas: number;
 }
 
-/** Lucro dos últimos `n` meses (inclui meses sem vendas), do mais antigo ao atual. */
-export function lucroPorMes(vendas: Venda[], n = 6, agora: Date = new Date()): LucroMensal[] {
-  const meses: LucroMensal[] = [];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/** Lucro e quantidade de vendas agrupados pelos últimos `n` meses (inclui meses zerados). */
+export function lucroPorMes(
+  vendas: Venda[],
+  n = 6,
+  agora: Date = new Date()
+): PontoMensal[] {
+  const mapa = new Map<string, PontoMensal>();
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    meses.push({
-      chave: `${d.getFullYear()}-${mm}`,
-      label: `${mm}/${String(d.getFullYear()).slice(2)}`,
-      lucro: 0,
-      faturamento: 0,
-      vendas: 0,
-    });
+    const chave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    mapa.set(chave, { chave, label: MESES[d.getMonth()], lucro: 0, vendas: 0 });
   }
   for (const v of vendas) {
     const chave = `${v.dataVenda.getFullYear()}-${String(v.dataVenda.getMonth() + 1).padStart(2, '0')}`;
-    const m = meses.find((x) => x.chave === chave);
-    if (m) {
-      m.lucro += v.lucroReais;
-      m.faturamento += v.valorVenda;
-      m.vendas += 1;
+    const ponto = mapa.get(chave);
+    if (ponto) {
+      ponto.lucro += v.lucroReais;
+      ponto.vendas += 1;
     }
   }
-  return meses;
+  return Array.from(mapa.values());
 }
 
-export interface ProdutoRanking {
+export interface ItemRanking {
   id: string;
   nome: string;
-  valorVenda: number;
   lucro: number;
   margem: number;
+  valorVenda: number;
 }
 
-/** Vendas com maior lucro. */
-export function topProdutos(compras: Compra[], vendas: Venda[], n = 5): ProdutoRanking[] {
-  return vendas
+/** Top N vendas por lucro líquido. */
+export function topProdutos(compras: Compra[], vendas: Venda[], n = 5): ItemRanking[] {
+  return [...vendas]
+    .sort((a, b) => b.lucroReais - a.lucroReais)
+    .slice(0, n)
     .map((v) => ({
       id: v.id,
       nome: formatarTituloVenda(v, compras),
-      valorVenda: v.valorVenda,
       lucro: v.lucroReais,
       margem: v.margemLucroPorcentagem,
+      valorVenda: v.valorVenda,
+    }));
+}
+
+export interface CategoriaResumo {
+  nome: string;
+  vendas: number;
+  faturamento: number;
+  lucro: number;
+  margemMedia: number;
+}
+
+/** Agrupa lucro, faturamento e margem média por categoria (ou tipo do item se sem categoria). */
+export function lucroPorCategoria(
+  compras: Compra[],
+  vendas: Venda[],
+  meses = 6,
+  agora: Date = new Date()
+): CategoriaResumo[] {
+  const inicio = new Date(agora.getFullYear(), agora.getMonth() - (meses - 1), 1, 0, 0, 0, 0);
+  const mapa = new Map<string, { vendas: number; faturamento: number; lucro: number; somaMargem: number }>();
+
+  for (const v of vendas) {
+    if (v.dataVenda < inicio) continue;
+    const itens = obterComprasDaVenda(v, compras);
+    const principal = itens[0];
+    const chave =
+      principal?.categoria?.trim() || (principal ? infoTipoItem(principal).label : 'Outro');
+
+    const atual = mapa.get(chave) ?? { vendas: 0, faturamento: 0, lucro: 0, somaMargem: 0 };
+    atual.vendas += 1;
+    atual.faturamento += v.valorVenda;
+    atual.lucro += v.lucroReais;
+    atual.somaMargem += v.margemLucroPorcentagem;
+    mapa.set(chave, atual);
+  }
+
+  return Array.from(mapa.entries())
+    .map(([nome, d]) => ({
+      nome,
+      vendas: d.vendas,
+      faturamento: d.faturamento,
+      lucro: d.lucro,
+      margemMedia: d.vendas > 0 ? d.somaMargem / d.vendas : 0,
     }))
-    .sort((a, b) => b.lucro - a.lucro)
-    .slice(0, n);
+    .sort((a, b) => b.lucro - a.lucro);
 }
 
 export interface IndicadoresPeriodo {
@@ -72,18 +124,16 @@ export interface IndicadoresPeriodo {
   tempoMedioGiroDias: number | null;
 }
 
-/** Calcula KPIs consolidados para os últimos `meses` meses (ou todas as vendas se `meses <= 0`). */
+/** Indicadores financeiros consolidados dentro da janela de `meses`. */
 export function calcularIndicadoresPeriodo(
   compras: Compra[],
   vendas: Venda[],
   meses = 6,
   agora: Date = new Date()
 ): IndicadoresPeriodo {
-  const limite =
-    meses > 0 ? new Date(agora.getFullYear(), agora.getMonth() - (meses - 1), 1) : null;
-
-  const filtradas = limite ? vendas.filter((v) => v.dataVenda >= limite) : vendas;
-  const totalVendas = filtradas.length;
+  const inicio = new Date(agora.getFullYear(), agora.getMonth() - (meses - 1), 1, 0, 0, 0, 0);
+  const vendasPeriodo = vendas.filter((v) => v.dataVenda >= inicio);
+  const totalVendas = vendasPeriodo.length;
 
   if (totalVendas === 0) {
     return {
@@ -96,20 +146,20 @@ export function calcularIndicadoresPeriodo(
     };
   }
 
+  const mapaCompras = new Map(compras.map((c) => [c.id, c]));
   let faturamento = 0;
   let lucroLiquido = 0;
   let somaMargem = 0;
   let somaDiasGiro = 0;
   let qtdComGiro = 0;
 
-  for (const v of filtradas) {
+  for (const v of vendasPeriodo) {
     faturamento += v.valorVenda;
     lucroLiquido += v.lucroReais;
     somaMargem += v.margemLucroPorcentagem;
-
-    const compraOrigem = compras.find((c) => c.id === v.compraId);
-    if (compraOrigem) {
-      somaDiasGiro += calcularDiasEntre(compraOrigem.dataCompra, v.dataVenda);
+    const compra = mapaCompras.get(v.compraId);
+    if (compra) {
+      somaDiasGiro += calcularDiasEntre(compra.dataCompra, v.dataVenda);
       qtdComGiro += 1;
     }
   }
@@ -129,14 +179,14 @@ export interface ItemEstoqueParado {
   diasEmEstoque: number;
 }
 
-/** Retorna itens disponíveis ordenados pelos mais antigos em estoque. */
+/** Retorna itens ativos em estoque ordenados pelos mais antigos. */
 export function itensEstoqueParado(
   compras: Compra[],
   n = 5,
   agora: Date = new Date()
 ): ItemEstoqueParado[] {
   return compras
-    .filter((c) => c.status === 'disponível')
+    .filter(itemEmEstoque)
     .map((compra) => ({
       compra,
       diasEmEstoque: calcularDiasEntre(compra.dataCompra, agora),
@@ -153,11 +203,11 @@ export function gerarResumoTexto(
   agora: Date = new Date()
 ): string {
   const kpis = calcularIndicadoresPeriodo(compras, vendas, meses, agora);
-  const disponiveis = compras.filter((c) => c.status === 'disponível');
-  const capitalEstoque = disponiveis.reduce((acc, c) => acc + c.valorCompra, 0);
+  const emEstoque = compras.filter(itemEmEstoque);
+  const capitalEstoque = emEstoque.reduce((acc, c) => acc + c.valorCompra, 0);
 
   const linhas = [
-    `Lucrando — Resumo dos últimos ${meses} meses`,
+    `LootLedger — Resumo dos últimos ${meses} meses`,
     `Gerado em: ${agora.toLocaleDateString('pt-BR')}`,
     '',
     `Faturamento: ${formatarMoeda(kpis.faturamento)}`,
@@ -169,7 +219,7 @@ export function gerarResumoTexto(
       ? [`Giro médio de estoque: ${kpis.tempoMedioGiroDias} dias`]
       : []),
     '',
-    `Estoque atual: ${disponiveis.length} ${disponiveis.length === 1 ? 'item' : 'itens'} (${formatarMoeda(capitalEstoque)})`,
+    `Estoque atual: ${emEstoque.length} ${emEstoque.length === 1 ? 'item' : 'itens'} (${formatarMoeda(capitalEstoque)})`,
   ];
 
   return linhas.join('\n');
@@ -181,7 +231,6 @@ const PREFIXO_FORMULA = /^[=+\-@\t\r]/;
 
 function celula(v: string | number, ehNumerico = false): string {
   let s = String(v);
-  // Neutraliza injeção de fórmulas (=CMD, +..., @..., -...) em campos textuais
   if (!ehNumerico && PREFIXO_FORMULA.test(s)) {
     s = `'${s}`;
   }
@@ -195,13 +244,18 @@ const data = (d: Date) => d.toLocaleDateString('pt-BR');
 export function gerarCsv(compras: Compra[], vendas: Venda[]): string {
   const cabecalho = [
     'Produto',
+    'Tipo',
+    'Categoria',
     'Data compra',
     'Custo',
+    'Preço anunciado',
     'Status',
     'Data venda',
     'Valor venda',
+    'Custos venda',
     'Lucro',
     'Margem %',
+    'Canal',
     'Comprador',
     'Forma pagamento',
   ];
@@ -211,13 +265,18 @@ export function gerarCsv(compras: Compra[], vendas: Venda[]): string {
     const v = vendas.find((x) => obterCompraIdsDaVenda(x).includes(c.id));
     const linha = [
       celula(c.nomeProduto),
+      celula(infoTipoItem(c).label),
+      celula(c.categoria ?? ''),
       celula(data(c.dataCompra)),
       celula(num(c.valorCompra), true),
-      celula(c.status),
+      celula(c.precoAnunciado != null ? num(c.precoAnunciado) : '', true),
+      celula(labelStatusItem(c.status)),
       celula(v ? data(v.dataVenda) : ''),
       celula(v ? num(v.valorVenda) : '', true),
+      celula(v && v.custosVenda ? num(v.custosVenda) : '', true),
       celula(v ? num(v.lucroReais) : '', true),
       celula(v ? num(v.margemLucroPorcentagem) : '', true),
+      celula(v ? labelCanalVenda(v.canalVenda) : ''),
       celula(v?.compradorNome ?? ''),
       celula(v?.observacaoVenda ?? ''),
     ];

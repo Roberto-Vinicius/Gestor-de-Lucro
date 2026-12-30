@@ -55,7 +55,7 @@ interface EstoqueState {
   adicionarLote: (itens: NovaCompra[]) => Promise<{ offline: boolean; loteId: string }>;
   editarCompra: (
     id: string,
-    dados: Partial<Omit<NovaCompra, 'status'>>
+    dados: Partial<NovaCompra>
   ) => Promise<{ offline: boolean }>;
   excluirCompra: (id: string) => Promise<{ offline: boolean }>;
   registrarVenda: (dados: NovaVenda) => Promise<{ offline: boolean; venda: Venda }>;
@@ -88,7 +88,11 @@ function compraParaJson(dados: NovaCompra): CompraJson {
     detalhes: dados.detalhes,
     observacao: dados.observacao,
     dataCompra: dados.dataCompra.toISOString(),
-    tipo: dados.tipo ?? 'produto',
+    status: dados.status ?? 'disponível',
+    tipo: dados.tipo ?? 'outro',
+    categoria: dados.categoria ?? '',
+    precoAnunciado: dados.precoAnunciado ?? null,
+    fotoUrl: dados.fotoUrl ?? '',
     loteId: dados.loteId ?? null,
     loteNome: dados.loteNome ?? '',
   };
@@ -256,8 +260,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       const nova: Compra = {
         ...dados,
         id,
-        status: 'disponível',
-        tipo: dados.tipo ?? 'produto',
+        status: dados.status ?? 'disponível',
+        tipo: dados.tipo ?? 'outro',
+        categoria: dados.categoria ?? '',
+        precoAnunciado: dados.precoAnunciado ?? null,
+        fotoUrl: dados.fotoUrl ?? '',
         loteId: dados.loteId ?? null,
         loteNome: dados.loteNome ?? '',
       };
@@ -285,8 +292,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       const novasCompras: Compra[] = itens.map((item) => ({
         ...item,
         id: novoId(),
-        status: 'disponível',
-        tipo: item.tipo ?? 'produto',
+        status: item.status ?? 'disponível',
+        tipo: item.tipo ?? 'outro',
+        categoria: item.categoria ?? '',
+        precoAnunciado: item.precoAnunciado ?? null,
+        fotoUrl: item.fotoUrl ?? '',
         loteId,
         loteNome: item.loteNome ?? '',
       }));
@@ -318,7 +328,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       if (dados.detalhes !== undefined) dadosJson.detalhes = dados.detalhes;
       if (dados.observacao !== undefined) dadosJson.observacao = dados.observacao;
       if (dados.dataCompra !== undefined) dadosJson.dataCompra = dados.dataCompra.toISOString();
+      if (dados.status !== undefined) dadosJson.status = dados.status;
       if (dados.tipo !== undefined) dadosJson.tipo = dados.tipo;
+      if (dados.categoria !== undefined) dadosJson.categoria = dados.categoria;
+      if (dados.precoAnunciado !== undefined) dadosJson.precoAnunciado = dados.precoAnunciado;
+      if (dados.fotoUrl !== undefined) dadosJson.fotoUrl = dados.fotoUrl;
       if (dados.loteNome !== undefined) dadosJson.loteNome = dados.loteNome;
 
       return enfileirarESincronizar(uid, [
@@ -358,7 +372,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       for (const cid of ids) {
         const compra = mapa.get(cid);
         if (!compra) throw new Error('Um dos produtos selecionados não foi encontrado.');
-        if (compra.status !== 'disponível') {
+        if (compra.status === 'vendido') {
           throw new Error(`"${compra.nomeProduto}" já foi vendido.`);
         }
         itensSelecionados.push(compra);
@@ -366,13 +380,16 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       const id = novoId();
       const custoTotal = somarCustoCompras(itensSelecionados);
-      const { lucro, margem } = calcularLucro(custoTotal, dados.valorVenda);
+      const custosExtras = dados.custosVenda ?? 0;
+      const { lucro, margem } = calcularLucro(custoTotal, dados.valorVenda, custosExtras);
 
       const novaVenda: Venda = {
         ...dados,
         id,
         compraId: ids[0],
         compraIds: ids,
+        custosVenda: custosExtras,
+        canalVenda: dados.canalVenda ?? '',
         lucroReais: Math.round(lucro * 100) / 100,
         margemLucroPorcentagem: Math.round(margem * 100) / 100,
       };
@@ -396,6 +413,8 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
             compraId: ids[0],
             compraIds: ids,
             valorVenda: dados.valorVenda,
+            custosVenda: custosExtras,
+            canalVenda: dados.canalVenda ?? '',
             compradorNome: dados.compradorNome,
             compradorTelefone: dados.compradorTelefone,
             observacaoVenda: dados.observacaoVenda,
@@ -412,7 +431,8 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       const vendaAtual = get().vendas.find((v) => v.id === id);
       const itensOrigem = vendaAtual ? obterComprasDaVenda(vendaAtual, get().compras) : [];
       const custo = somarCustoCompras(itensOrigem);
-      const { lucro, margem } = calcularLucro(custo, dados.valorVenda);
+      const custosExtras = dados.custosVenda ?? vendaAtual?.custosVenda ?? 0;
+      const { lucro, margem } = calcularLucro(custo, dados.valorVenda, custosExtras);
 
       aplicar(
         get().compras,

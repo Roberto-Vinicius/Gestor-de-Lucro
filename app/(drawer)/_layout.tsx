@@ -13,8 +13,9 @@ import {
   type DrawerContentComponentProps,
 } from 'expo-router/drawer';
 import React from 'react';
-import { Image, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BrandLogo } from '../../src/components/BrandLogo';
+import { ESPACAMENTO, MARCA, RAIO, RECURSOS } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import {
@@ -22,8 +23,6 @@ import {
   useTheme,
   type ModoTema,
 } from '../../src/store/useThemeStore';
-
-const LOGO_ROLO = require('../../assets/logo-rolo.png');
 
 const OPCOES_TEMA: {
   valor: ModoTema;
@@ -118,24 +117,12 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         {...props}
         contentContainerStyle={styles.drawerScrollContent}
       >
-        {/* Marca */}
+        {/* Marca LootLedger */}
         <View style={styles.drawerHeader}>
-          <View style={[styles.logoBadge, { backgroundColor: cores.primaria }]}>
-            <Image
-              source={LOGO_ROLO}
-              style={styles.logoImg}
-              resizeMode="contain"
-              accessibilityIgnoresInvertColors
-            />
-          </View>
-          <View style={styles.marcaTextos}>
-            <Text style={[styles.drawerHeaderTitulo, { color: cores.texto }]}>
-              Lucrando
-            </Text>
-            <Text style={[styles.drawerHeaderSubtitulo, { color: cores.textoSecundario }]}>
-              Compra, venda e lucro
-            </Text>
-          </View>
+          <BrandLogo tamanho="md" />
+          <Text style={[styles.drawerHeaderSubtitulo, { color: cores.textoSecundario }]}>
+            {MARCA.slogan}
+          </Text>
         </View>
 
         <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
@@ -287,46 +274,62 @@ export default function DrawerLayout() {
         options={{
           title: 'Início',
           drawerLabel: 'Início',
-          drawerIcon: ({ color, size }) => (
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="grid-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'Lucrando',
+          headerTitle: () => <BrandLogo tamanho="sm" mostrarIcone={false} />,
+        }}
+      />
+
+      <Drawer.Screen
+        name="estoque"
+        options={{
+          title: 'Estoque',
+          drawerLabel: 'Estoque',
+          drawerIcon: ({ color }) => (
+            <Ionicons
+              name="cube-outline"
+              size={20}
+              color={typeof color === 'string' ? color : undefined}
+            />
+          ),
+          headerTitle: 'Estoque',
         }}
       />
 
       <Drawer.Screen
         name="compra/novo"
         options={{
-          title: 'Nova Compra',
-          drawerLabel: 'Nova Compra',
-          drawerIcon: ({ color, size }) => (
+          title: 'Compras',
+          drawerLabel: 'Compras',
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="bag-add-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'Nova Compra',
+          headerTitle: 'Nova compra',
         }}
       />
 
       <Drawer.Screen
         name="venda/nova"
         options={{
-          title: 'Nova Venda',
-          drawerLabel: 'Nova Venda',
-          drawerIcon: ({ color, size }) => (
+          title: 'Vendas',
+          drawerLabel: 'Vendas',
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="cash-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'Nova Venda',
+          headerTitle: 'Registrar venda',
         }}
       />
 
@@ -335,10 +338,10 @@ export default function DrawerLayout() {
         options={{
           title: 'Histórico',
           drawerLabel: 'Histórico',
-          drawerIcon: ({ color, size }) => (
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="receipt-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
@@ -351,10 +354,10 @@ export default function DrawerLayout() {
         options={{
           title: 'Relatórios',
           drawerLabel: 'Relatórios',
-          drawerIcon: ({ color, size }) => (
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="bar-chart-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
@@ -365,8 +368,8 @@ export default function DrawerLayout() {
       <Drawer.Screen
         name="assistente"
         options={{
-          title: 'Assistente Muse',
-          drawerLabel: 'Assistente Muse',
+          title: 'Assistente',
+          drawerLabel: 'Assistente',
           drawerItemStyle: RECURSOS.assistenteIA
             ? {
                 borderRadius: RAIO.md,
@@ -374,30 +377,30 @@ export default function DrawerLayout() {
                 marginVertical: 2,
               }
             : { display: 'none' },
-          drawerIcon: ({ color, size }) => (
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="hardware-chip-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'Assistente Muse',
+          headerTitle: 'Assistente',
         }}
       />
 
       <Drawer.Screen
         name="configuracoes"
         options={{
-          title: 'Configurações',
-          drawerLabel: 'Configurações',
-          drawerIcon: ({ color, size }) => (
+          title: 'Ajustes',
+          drawerLabel: 'Ajustes',
+          drawerIcon: ({ color }) => (
             <Ionicons
               name="settings-outline"
-              size={size - 3}
+              size={20}
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'Configurações',
+          headerTitle: 'Ajustes',
         }}
       />
     </Drawer>
@@ -413,35 +416,13 @@ const styles = StyleSheet.create({
     paddingBottom: ESPACAMENTO.md,
   },
   drawerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: ESPACAMENTO.lg,
+    paddingHorizontal: ESPACAMENTO.md,
     paddingBottom: ESPACAMENTO.md,
-    gap: 12,
-  },
-  logoBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: RAIO.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoImg: {
-    width: 24,
-    height: 24,
-  },
-  marcaTextos: {
-    flex: 1,
-    gap: 1,
-  },
-  drawerHeaderTitulo: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    gap: 6,
   },
   drawerHeaderSubtitulo: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   divisor: {
     height: 1,

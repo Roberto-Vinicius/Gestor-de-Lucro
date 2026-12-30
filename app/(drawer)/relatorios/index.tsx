@@ -27,7 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -42,6 +42,7 @@ import {
   gerarCsv,
   gerarResumoTexto,
   itensEstoqueParado,
+  lucroPorCategoria,
   lucroPorMes,
   topProdutos,
 } from '../../../src/utils/relatorios';
@@ -103,6 +104,10 @@ export default function RelatoriosScreen() {
     [compras, vendas, periodo]
   );
   const ranking = useMemo(() => topProdutos(compras, vendas, 5), [compras, vendas]);
+  const categorias = useMemo(
+    () => lucroPorCategoria(compras, vendas, periodo),
+    [compras, vendas, periodo]
+  );
   const parados = useMemo(() => itensEstoqueParado(compras, 5), [compras]);
 
   const maxAbs = Math.max(1, ...meses.map((m) => Math.abs(m.lucro)));
@@ -118,12 +123,12 @@ export default function RelatoriosScreen() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `lucrando-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `lootledger-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         mostrarSnackbar('Arquivo CSV baixado.', 'sucesso');
       } else {
-        await Share.share({ title: 'Lucrando (CSV)', message: csv });
+        await Share.share({ title: 'LootLedger (CSV)', message: csv });
       }
     } catch {
       mostrarSnackbar('Não foi possível exportar o CSV.', 'erro');
@@ -137,7 +142,7 @@ export default function RelatoriosScreen() {
         await navigator.clipboard.writeText(texto);
         mostrarSnackbar('Resumo copiado para a área de transferência.', 'sucesso');
       } else {
-        await Share.share({ title: 'Resumo Lucrando', message: texto });
+        await Share.share({ title: 'Resumo LootLedger', message: texto });
       }
     } catch {
       mostrarSnackbar('Não foi possível compartilhar o resumo.', 'erro');
@@ -359,10 +364,64 @@ export default function RelatoriosScreen() {
             </ScrollView>
           </View>
 
+          {/* Lucro por categoria / tipo */}
+          {categorias.length > 0 && (
+            <View
+              style={[
+                styles.secaoCard,
+                SOMBRA_CARD,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <View style={styles.cardTopo}>
+                <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                  Lucro por categoria
+                </Text>
+                <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
+                  Últimos {periodo} meses
+                </Text>
+              </View>
+
+              {categorias.map((cat, idx) => (
+                <View
+                  key={cat.nome}
+                  style={[
+                    styles.linhaLista,
+                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                  ]}
+                >
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.nomeItem, { color: cores.texto }]} numberOfLines={1}>
+                      {cat.nome}
+                    </Text>
+                    <Text style={[styles.metaItem, { color: cores.textoSecundario }]}>
+                      {cat.vendas} {cat.vendas === 1 ? 'venda' : 'vendas'} · Faturado{' '}
+                      {formatarMoeda(cat.faturamento)}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                    <Text
+                      style={[
+                        styles.valorDestaque,
+                        { color: cat.lucro >= 0 ? cores.sucesso : cores.erro },
+                      ]}
+                    >
+                      {formatarMoeda(cat.lucro)}
+                    </Text>
+                    <Text style={[styles.metaItem, { color: cores.textoSecundario }]}>
+                      {cat.margemMedia.toFixed(1)}%
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
           {/* Melhores vendas */}
           <View
             style={[
               styles.secaoCard,
+              SOMBRA_CARD,
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >

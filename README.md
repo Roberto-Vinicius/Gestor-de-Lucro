@@ -1,6 +1,8 @@
-# Lucrando
+# LootLedger
 
-App Expo (SDK 58) / React Native para controlar estoque, compra, venda, lotes desmembrados, combos, comprovante/nota de venda e margem de lucro — com tema Claro/Escuro em base azul, transições animadas e suporte offline-first. Backend: **Supabase** (Postgres + Auth + RLS + RPCs transacionais).
+*Comprou, registrou, lucrou.*
+
+App Expo (SDK 58) / React Native para organizar compras, estoque e vendas (consoles, jogos, acessórios, eletrônicos, veículos e qualquer item de revenda), com foco em custo, preço anunciado, canal, custos extras e lucro — tema Claro/Escuro em base azul (`#2563EB`), fonte **Sora** e suporte offline-first. Backend: **Supabase** (Postgres + Auth + RLS + RPCs transacionais).
 
 ---
 
@@ -31,7 +33,8 @@ No **SQL Editor** do projeto Supabase (`xaxlonddtvqokunprnso`), as migrations fi
 3. `0003_grants.sql` *(já executada)*
 4. `0004_lotes_e_combos.sql` *(já executada)*
 5. `0005_margem_custo_zero.sql` *(englobada pela 0006)*
-6. **`0006_security_hardening.sql`** ← **Execute esta no SQL Editor** para aplicar o hardening de segurança (`search_path`, revogação de `anon`/`public` em tabelas e RPCs) + regra de `100%` de lucro quando o custo for `R$ 0,00`.
+6. `0006_security_hardening.sql` *(hardening de segurança + margem 100% para custo zero)*
+7. **`0007_lootledger.sql`** ← **Execute a 0006 e a 0007 no SQL Editor** para habilitar os novos campos do LootLedger (6 tipos de item, categoria, preço anunciado, foto, status `Em estoque/Anunciado/Reservado/Vendido`, canal de venda e custos extras).
 
 ### 3. Gerar APK Android (EAS Build)
 O projeto já está vinculado ao EAS (`@robertovinicius0/estoque-app`, `projectId: ce5a4cc2-3ef7-4fb3-89b0-150b00bd61ce`) com o perfil `preview` configurado para gerar `.apk` em `eas.json`:

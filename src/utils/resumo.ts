@@ -1,9 +1,10 @@
 /**
  * @file resumo.ts
- * @description Cálculo puro do resumo financeiro (testável).
+ * @description Cálculo puro do resumo financeiro e lucro/margem (venda - compra - custos).
  */
 
 import type { Compra, ResumoEstoque, Venda } from '../types';
+import { itemEmEstoque } from './lote';
 
 export function calcularResumo(
   compras: Compra[],
@@ -14,7 +15,7 @@ export function calcularResumo(
   const anoAtual = agora.getFullYear();
 
   const valorInvestido = compras
-    .filter((c) => c.status === 'disponível')
+    .filter(itemEmEstoque)
     .reduce((acc, c) => acc + c.valorCompra, 0);
 
   let lucroMes = 0;
@@ -38,11 +39,13 @@ export function calcularResumo(
 }
 
 /**
- * Lucro e margem (%) de uma venda, dado custo e preço.
- * Quando o custo é 0 e há valor de venda (> 0), o lucro é 100%.
+ * Lucro e margem (%) de uma venda, dado custo do(s) item(ns), preço de venda e custos extras.
+ * Fórmula: lucro = venda - custo - custosExtras.
+ * Quando o custo total (custo + custosExtras) é 0 e há venda > 0, o lucro é 100%.
  */
-export function calcularLucro(custo: number, venda: number) {
-  const lucro = venda - custo;
-  const margem = custo > 0 ? (lucro / custo) * 100 : venda > 0 ? 100 : 0;
+export function calcularLucro(custo: number, venda: number, custosExtras = 0) {
+  const baseCusto = Math.max(0, custo) + Math.max(0, custosExtras);
+  const lucro = venda - baseCusto;
+  const margem = baseCusto > 0 ? (lucro / baseCusto) * 100 : venda > 0 ? 100 : 0;
   return { lucro, margem };
 }

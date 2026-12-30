@@ -1,22 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1D4ED8"/>
-  <!-- Folha desenrolando para a direita -->
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#2563EB"/>
+  <!-- Caixa de estoque aberta (branca, flat e geométrica) -->
+  <!-- Aba esquerda aberta -->
+  <path d="M11 23 L17.5 14 H30 L26.5 23 Z" fill="#FFFFFF"/>
+  <!-- Aba direita aberta -->
+  <path d="M53 23 L46.5 14 H34 L37.5 23 Z" fill="#FFFFFF"/>
+  <!-- Corpo externo da caixa -->
   <path
-    d="M34 27.5 C40 24.5 46.5 21.5 51.5 21.2 C52.9 21.1 54 22.2 54 23.6 V42.2 C54 43.6 52.9 44.7 51.5 44.8 C45 45.3 36 50.8 25 53.5 L34 39 Z"
-    fill="#93C5FD"
-  />
-  <!-- Recorte entre cilindro e folha -->
-  <path
-    d="M11 21.5 C11 14 17 8 24.5 8 C32 8 38 14 38 21.5 V43 C38 50.5 32 56.5 24.5 56.5 C17 56.5 11 50.5 11 43 Z"
-    fill="#1D4ED8"
-  />
-  <!-- Corpo do rolo (cilindro vertical) -->
-  <path
-    d="M13.5 21.5 C13.5 15.4 18.4 10.5 24.5 10.5 C30.6 10.5 35.5 15.4 35.5 21.5 V43 C35.5 49.1 30.6 54 24.5 54 C18.4 54 13.5 49.1 13.5 43 Z"
+    d="M14 25.5 H50 V48 C50 50.2 48.2 52 46 52 H18 C15.8 52 14 50.2 14 48 Z"
     fill="#FFFFFF"
   />
-  <!-- Face circular frontal do rolo -->
-  <circle cx="24.5" cy="43" r="11" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2.6"/>
-  <!-- Miolo central do rolo -->
-  <circle cx="24.5" cy="43" r="3.4" fill="#1D4ED8"/>
+  <!-- Recorte interno da caixa para destacar a seta -->
+  <rect x="19" y="29" width="26" height="18" rx="3" fill="#2563EB"/>
+  <!-- Seta de gráfico subindo (azul claro #60A5FA) -->
+  <path
+    d="M22.5 43.5 L29.5 36.5 L34 40.5 L42.5 31.5"
+    fill="none"
+    stroke="#60A5FA"
+    stroke-width="3.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M36.5 31.5 H42.5 V37.5"
+    fill="none"
+    stroke="#60A5FA"
+    stroke-width="3.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>

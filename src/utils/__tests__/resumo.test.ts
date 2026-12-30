@@ -61,6 +61,9 @@ describe('calcularLucro', () => {
   it('suporta prejuízo', () => {
     expect(calcularLucro(100, 80).lucro).toBe(-20);
   });
+  it('desconta custos extras da venda (lucro = venda - compra - custos)', () => {
+    expect(calcularLucro(100, 180, 20)).toEqual({ lucro: 60, margem: 50 });
+  });
   it('considera 100% de lucro quando o custo é zero e há venda', () => {
     expect(calcularLucro(0, 10)).toEqual({ lucro: 10, margem: 100 });
     expect(calcularLucro(0, 0)).toEqual({ lucro: 0, margem: 0 });
