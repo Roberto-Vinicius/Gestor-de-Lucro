@@ -307,9 +307,11 @@ export function NotaVendaModal({
                   <Text style={[styles.totalLabel, { color: cores.primariaTexto }]}>
                     Valor total pago
                   </Text>
-                  <Text style={[styles.totalSub, { color: cores.textoSecundario }]}>
-                    Situação: Pago
-                  </Text>
+                  {venda.observacaoVenda.trim() ? (
+                    <Text style={[styles.totalSub, { color: cores.textoSecundario }]}>
+                      Via {venda.observacaoVenda.trim()}
+                    </Text>
+                  ) : null}
                 </View>
                 <Text style={[styles.totalValor, { color: cores.primaria }]}>
                   {formatarMoeda(venda.valorVenda)}

@@ -22,6 +22,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
 import { CardCompra } from '../../src/components/CardCompra';
+import {
+  BotaoFiltros,
+  FiltrosEstoqueModal,
+  type FiltroStatusEstoque,
+  type FiltroTipoEstoque,
+  type OrdenacaoEstoque,
+} from '../../src/components/FiltrosEstoqueModal';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../src/constants';
@@ -43,14 +50,8 @@ import {
   itemEmEstoque,
   STATUS_ESTOQUE_ATIVOS,
   tipoCanonicoDoItem,
-  TIPOS_ITEM,
-  type TipoItemCanonico,
 } from '../../src/utils/lote';
 import { calcularLucro } from '../../src/utils/resumo';
-
-type OrdenacaoEstoque = 'recentes' | 'antigos' | 'maior_valor';
-type FiltroTipo = 'todos' | TipoItemCanonico;
-type FiltroStatus = 'todos' | Exclude<StatusItemEstoque, 'vendido'>;
 
 const MARGENS_SIMULACAO = [20, 35, 50];
 
@@ -63,11 +64,26 @@ export default function EstoqueScreen() {
 
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState('');
-  const [filtroTipo, setFiltroTipo] = useState<FiltroTipo>('todos');
-  const [filtroStatus, setFiltroStatus] = useState<FiltroStatus>('todos');
+  const [filtroTipo, setFiltroTipo] = useState<FiltroTipoEstoque>('todos');
+  const [filtroStatus, setFiltroStatus] = useState<FiltroStatusEstoque>('todos');
   const [ordenacao, setOrdenacao] = useState<OrdenacaoEstoque>('recentes');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [itemDetalheId, setItemDetalheId] = useState<string | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
+
+  const qtdFiltrosAtivos =
+    (filtroTipo !== 'todos' ? 1 : 0) +
+    (filtroStatus !== 'todos' ? 1 : 0) +
+    (ordenacao !== 'recentes' ? 1 : 0);
+
+  const temFiltroOuBusca = busca.trim().length > 0 || qtdFiltrosAtivos > 0;
+
+  const limparFiltros = useCallback(() => {
+    setBusca('');
+    setFiltroTipo('todos');
+    setFiltroStatus('todos');
+    setOrdenacao('recentes');
+  }, []);
 
   const itemDetalhe = useMemo(
     () => (itemDetalheId ? compras.find((c) => c.id === itemDetalheId) ?? null : null),
@@ -139,7 +155,10 @@ export default function EstoqueScreen() {
   const abrirEdicao = useCallback(
     (compra: Compra) => {
       setModalAberto(false);
-      router.push({ pathname: '/(drawer)/compra/novo', params: { id: compra.id } });
+      router.push({
+        pathname: '/(drawer)/compra/novo',
+        params: { id: compra.id, origem: 'estoque' },
+      });
     },
     [router]
   );
@@ -251,164 +270,34 @@ export default function EstoqueScreen() {
                 </Pressable>
               </View>
 
-              {/* Busca */}
-              <View
-                style={[
-                  styles.buscaBox,
-                  SOMBRA_CARD,
-                  { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-                ]}
-              >
-                <Ionicons name="search-outline" size={20} color={cores.textoSecundario} />
-                <TextInput
-                  style={[styles.buscaInput, { color: cores.texto }]}
-                  placeholder="Buscar por nome, categoria ou lote"
-                  placeholderTextColor={cores.textoSecundario}
-                  value={busca}
-                  onChangeText={setBusca}
-                />
-                {busca.length > 0 && (
-                  <Pressable onPress={() => setBusca('')} hitSlop={8}>
-                    <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
-                  </Pressable>
-                )}
-              </View>
-
-              {/* Filtro por tipo de item */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipsRow}
-              >
-                <Pressable
+              {/* Busca + botão Filtros que abre a lista de filtros */}
+              <View style={styles.buscaFiltroRow}>
+                <View
                   style={[
-                    styles.chip,
-                    {
-                      backgroundColor: filtroTipo === 'todos' ? cores.primariaSuave : cores.fundoCard,
-                      borderColor: filtroTipo === 'todos' ? cores.primaria : cores.borda,
-                    },
+                    styles.buscaBox,
+                    SOMBRA_CARD,
+                    { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
-                  onPress={() => setFiltroTipo('todos')}
                 >
-                  <Text
-                    style={[
-                      styles.chipTexto,
-                      {
-                        color:
-                          filtroTipo === 'todos' ? cores.primariaTexto : cores.textoSecundario,
-                      },
-                    ]}
-                  >
-                    Todos os tipos
-                  </Text>
-                </Pressable>
-
-                {TIPOS_ITEM.map((t) => {
-                  const ativo = filtroTipo === t.valor;
-                  return (
-                    <Pressable
-                      key={t.valor}
-                      style={[
-                        styles.chip,
-                        {
-                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
-                          borderColor: ativo ? cores.primaria : cores.borda,
-                        },
-                      ]}
-                      onPress={() => setFiltroTipo(t.valor)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipTexto,
-                          { color: ativo ? cores.primariaTexto : cores.textoSecundario },
-                        ]}
-                      >
-                        {t.label}
-                      </Text>
+                  <Ionicons name="search-outline" size={20} color={cores.textoSecundario} />
+                  <TextInput
+                    style={[styles.buscaInput, { color: cores.texto }]}
+                    placeholder="Buscar por nome, categoria ou lote"
+                    placeholderTextColor={cores.textoSecundario}
+                    value={busca}
+                    onChangeText={setBusca}
+                  />
+                  {busca.length > 0 && (
+                    <Pressable onPress={() => setBusca('')} hitSlop={8}>
+                      <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
                     </Pressable>
-                  );
-                })}
-              </ScrollView>
+                  )}
+                </View>
 
-              {/* Filtro por status + ordenação */}
-              <View style={styles.filtrosLinha}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsRow}
-                >
-                  {(
-                    [
-                      { valor: 'todos', label: 'Todos status' },
-                      ...STATUS_ESTOQUE_ATIVOS,
-                    ] as const
-                  ).map((st) => {
-                    const ativo = filtroStatus === st.valor;
-                    return (
-                      <Pressable
-                        key={st.valor}
-                        style={[
-                          styles.chipStatus,
-                          {
-                            backgroundColor: ativo ? cores.primaria : cores.fundoCard,
-                            borderColor: ativo ? cores.primaria : cores.borda,
-                          },
-                        ]}
-                        onPress={() => setFiltroStatus(st.valor)}
-                      >
-                        <Text
-                          style={[
-                            styles.chipTexto,
-                            {
-                              color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario,
-                            },
-                          ]}
-                        >
-                          {st.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-
-              <View
-                style={[
-                  styles.sortBar,
-                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                ]}
-              >
-                {(
-                  [
-                    { id: 'recentes', label: 'Mais recentes' },
-                    { id: 'antigos', label: 'Mais antigos' },
-                    { id: 'maior_valor', label: 'Maior custo' },
-                  ] as const
-                ).map((op) => {
-                  const ativo = ordenacao === op.id;
-                  return (
-                    <Pressable
-                      key={op.id}
-                      style={[
-                        styles.sortBtn,
-                        ativo && { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-                      ]}
-                      onPress={() => setOrdenacao(op.id)}
-                    >
-                      <Text
-                        style={[
-                          styles.sortTexto,
-                          {
-                            color: ativo ? cores.primaria : cores.textoSecundario,
-                            fontWeight: ativo ? '600' : '400',
-                          },
-                        ]}
-                      >
-                        {op.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                <BotaoFiltros
+                  ativos={qtdFiltrosAtivos}
+                  onPress={() => setFiltrosAbertos(true)}
+                />
               </View>
             </View>
           }
@@ -421,18 +310,52 @@ export default function EstoqueScreen() {
                   { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                 ]}
               >
-                <Ionicons name="cube-outline" size={28} color={cores.textoSecundario} />
+                <Ionicons
+                  name={temFiltroOuBusca ? 'options-outline' : 'cube-outline'}
+                  size={28}
+                  color={cores.textoSecundario}
+                />
                 <Text style={[styles.emptyTitulo, { color: cores.texto }]}>
-                  Nenhum item encontrado
+                  {temFiltroOuBusca ? 'Nenhum item neste filtro' : 'Nenhum item em estoque'}
                 </Text>
                 <Text style={[styles.emptySub, { color: cores.textoSecundario }]}>
-                  Ajuste os filtros ou cadastre uma nova compra no estoque.
+                  {temFiltroOuBusca
+                    ? 'Nenhum item corresponde aos filtros selecionados.'
+                    : 'Cadastre uma nova compra para começar a controlar seu estoque.'}
                 </Text>
+                {temFiltroOuBusca && (
+                  <Pressable
+                    style={[
+                      styles.btnLimparVazio,
+                      { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
+                    ]}
+                    onPress={limparFiltros}
+                  >
+                    <Text style={[styles.btnLimparVazioTxt, { color: cores.primariaTexto }]}>
+                      Limpar filtros
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             </View>
           }
         />
       </ScreenTransition>
+
+      <FiltrosEstoqueModal
+        visible={filtrosAbertos}
+        onClose={() => setFiltrosAbertos(false)}
+        filtroTipo={filtroTipo}
+        onChangeTipo={setFiltroTipo}
+        filtroStatus={filtroStatus}
+        onChangeStatus={setFiltroStatus}
+        ordenacao={ordenacao}
+        onChangeOrdenacao={setOrdenacao}
+        onLimpar={() => {
+          limparFiltros();
+          setFiltrosAbertos(false);
+        }}
+      />
 
       {/* Detalhes do item + troca rápida de status */}
       <AnimatedSheetModal visible={modalAberto} onClose={() => setModalAberto(false)}>
@@ -708,6 +631,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  buscaFiltroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   buscaBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -722,49 +650,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 10,
   },
-  chipsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  filtrosLinha: {
-    flexDirection: 'row',
-  },
-  chip: {
-    minHeight: 34,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
+  btnLimparVazio: {
+    marginTop: 6,
+    minHeight: 38,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,
-  },
-  chipStatus: {
-    minHeight: 32,
-    paddingHorizontal: 12,
     justifyContent: 'center',
-    borderRadius: RAIO.md,
-    borderWidth: 1,
   },
-  chipTexto: {
-    fontSize: 12,
+  btnLimparVazioTxt: {
+    fontSize: 13,
     fontWeight: '600',
-  },
-  sortBar: {
-    flexDirection: 'row',
-    borderRadius: RAIO.md,
-    borderWidth: 1,
-    padding: 3,
-    gap: 3,
-  },
-  sortBtn: {
-    flex: 1,
-    minHeight: 34,
-    borderRadius: RAIO.sm,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sortTexto: {
-    fontSize: 12,
   },
   emptyCard: {
     borderRadius: RAIO.lg,

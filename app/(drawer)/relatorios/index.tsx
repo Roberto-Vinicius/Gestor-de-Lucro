@@ -309,19 +309,21 @@ export default function RelatoriosScreen() {
                     >
                       {m.lucro >= 0 && (
                         <>
-                          <Text
-                            style={[
-                              styles.valorBarra,
-                              {
-                                color: selecionado
-                                  ? cores.texto
-                                  : cores.textoSecundario,
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {formatarMoedaCompacta(m.lucro)}
-                          </Text>
+                          {m.lucro > 0 && (
+                            <Text
+                              style={[
+                                styles.valorBarra,
+                                {
+                                  color: selecionado
+                                    ? cores.texto
+                                    : cores.textoSecundario,
+                                },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {formatarMoedaCompacta(m.lucro)}
+                            </Text>
+                          )}
                           <BarraAnimada altura={altura} cor={corBarra} />
                         </>
                       )}

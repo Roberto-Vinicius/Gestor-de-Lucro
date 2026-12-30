@@ -76,10 +76,11 @@ export function montarTextoNotaVenda({
 
   linhas.push('');
   if (venda.observacaoVenda.trim()) {
-    linhas.push(`Forma de pagamento: ${venda.observacaoVenda.trim()}`);
+    linhas.push(`Pagamento: ${venda.observacaoVenda.trim()}`);
+  } else {
+    linhas.push(`Situação: Pago`);
   }
   linhas.push(`*Valor total: ${formatarMoeda(venda.valorVenda)}*`);
-  linhas.push(`Situação: Pago`);
   linhas.push(`────────────────────`);
   linhas.push(`Emitido em ${formatarDataHoraBr(emitidoEm)}`);
   linhas.push(`Comprovante de venda · Sem valor fiscal · LootLedger`);
@@ -269,8 +270,8 @@ export function montarHtmlNotaVenda({
           <div class="meta-value">${dataVenda}</div>
         </div>
         <div>
-          <div class="meta-label">Situação</div>
-          <div class="meta-value">Pago${formaPag ? ` · ${formaPag}` : ''}</div>
+          <div class="meta-label">Pagamento</div>
+          <div class="meta-value">${formaPag || 'Pago'}</div>
         </div>
         ${
           compradorNome

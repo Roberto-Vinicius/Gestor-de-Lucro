@@ -8,13 +8,21 @@ import { useNavigation } from 'expo-router';
 import {
   Drawer,
   DrawerContentScrollView,
-  DrawerItemList,
   useDrawerStatus,
   type DrawerContentComponentProps,
 } from 'expo-router/drawer';
 import React from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { BrandLogo } from '../../src/components/BrandLogo';
+import { MobileBottomBar } from '../../src/components/MobileBottomBar';
 import { ESPACAMENTO, MARCA, RAIO, RECURSOS } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -73,6 +81,10 @@ function renderHeaderLeft() {
   return <BotaoMenuHeader />;
 }
 
+function renderEmptyHeaderLeft() {
+  return null;
+}
+
 function BotaoTemaHeader() {
   const { cores, isDark, alternarTema } = useTheme();
 
@@ -128,7 +140,52 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
 
         <View style={styles.menuLista}>
-          <DrawerItemList {...props} />
+          {props.state.routes.map((route, idx) => {
+            if (route.name === 'assistente' && !RECURSOS.assistenteIA) return null;
+            const descriptor = props.descriptors[route.key];
+            const options = descriptor?.options ?? {};
+            const focado = props.state.index === idx;
+            const label =
+              typeof options.drawerLabel === 'string'
+                ? options.drawerLabel
+                : options.title ?? route.name;
+            const corItem = focado ? cores.primariaTexto : cores.textoSecundario;
+
+            return (
+              <Pressable
+                key={route.key}
+                style={({ pressed }) => [
+                  styles.menuItemBtn,
+                  focado && { backgroundColor: cores.primariaSuave },
+                  pressed && !focado && { backgroundColor: cores.fundoSutil },
+                ]}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  if (!focado) {
+                    props.navigation.navigate(route.name as never);
+                  }
+                  props.navigation.closeDrawer();
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: focado }}
+              >
+                {options.drawerIcon?.({
+                  focused: focado,
+                  color: corItem,
+                  size: 20,
+                })}
+                <Text
+                  style={[
+                    styles.menuItemTexto,
+                    { color: corItem, fontWeight: focado ? '700' : '500' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </DrawerContentScrollView>
 
@@ -183,7 +240,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               <View
                 style={[
                   styles.statusPonto,
-                  { backgroundColor: online ? cores.sucesso : cores.aviso },
+                  { backgroundColor: online ? cores.primaria : cores.aviso },
                 ]}
               />
               <Text style={[styles.statusTexto, { color: cores.textoSecundario }]}>
@@ -225,14 +282,17 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 
 export default function DrawerLayout() {
   const { cores } = useTheme();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 1024;
 
   return (
-    <Drawer
-      drawerContent={renderDrawerContent}
+    <View style={{ flex: 1 }}>
+      <Drawer
+        drawerContent={renderDrawerContent}
       screenOptions={{
-        drawerType: Platform.OS === 'web' ? 'front' : 'slide',
+        drawerType: isDesktop ? 'permanent' : Platform.OS === 'web' ? 'front' : 'slide',
         overlayColor: cores.overlay,
-        swipeEnabled: Platform.OS !== 'web',
+        swipeEnabled: !isDesktop && Platform.OS !== 'web',
         swipeEdgeWidth: 20,
         keyboardDismissMode: 'on-drag',
         sceneStyle: {
@@ -246,7 +306,7 @@ export default function DrawerLayout() {
         headerTintColor: cores.texto,
         headerTitleStyle: { fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
         headerShadowVisible: false,
-        headerLeft: renderHeaderLeft,
+        headerLeft: isDesktop ? renderEmptyHeaderLeft : renderHeaderLeft,
         headerRight: renderHeaderRight,
         drawerStyle: {
           backgroundColor: cores.fundoSecundario,
@@ -304,8 +364,8 @@ export default function DrawerLayout() {
       <Drawer.Screen
         name="compra/novo"
         options={{
-          title: 'Compras',
-          drawerLabel: 'Compras',
+          title: 'Nova compra',
+          drawerLabel: 'Nova compra',
           drawerIcon: ({ color }) => (
             <Ionicons
               name="bag-add-outline"
@@ -320,8 +380,8 @@ export default function DrawerLayout() {
       <Drawer.Screen
         name="venda/nova"
         options={{
-          title: 'Vendas',
-          drawerLabel: 'Vendas',
+          title: 'Registrar venda',
+          drawerLabel: 'Registrar venda',
           drawerIcon: ({ color }) => (
             <Ionicons
               name="cash-outline"
@@ -403,7 +463,9 @@ export default function DrawerLayout() {
           headerTitle: 'Ajustes',
         }}
       />
-    </Drawer>
+      </Drawer>
+      <MobileBottomBar />
+    </View>
   );
 }
 
@@ -431,6 +493,18 @@ const styles = StyleSheet.create({
   },
   menuLista: {
     gap: 2,
+    paddingHorizontal: ESPACAMENTO.sm,
+  },
+  menuItemBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+  },
+  menuItemTexto: {
+    fontSize: 14,
   },
   drawerRodape: {
     borderTopWidth: 1,

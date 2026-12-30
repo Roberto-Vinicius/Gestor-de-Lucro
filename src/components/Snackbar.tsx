@@ -1,51 +1,73 @@
 /**
  * @file components/Snackbar.tsx
- * @description Notificação flutuante sólida com alto contraste e animação limpa.
+ * @description Toast flutuante de alto contraste no topo (nunca cobre botões inferiores, fecha no clique e desmonta ao sumir).
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, StyleSheet, Text } from 'react-native';
-import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../constants';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore } from '../store/useUIStore';
 
 export function Snackbar() {
-  const { snackbarVisivel, snackbarMensagem, snackbarTipo } = useUIStore();
+  const { snackbarVisivel, snackbarMensagem, snackbarTipo, esconderSnackbar } = useUIStore();
   const { cores } = useTheme();
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(20)).current;
+  const insets = useSafeAreaInsets();
+  const reduzirMovimento = useReducedMotion();
+
+  const [montado, setMontado] = useState(snackbarVisivel);
+  if (snackbarVisivel && !montado) {
+    setMontado(true);
+  }
+
+  const opacity = useSharedValue(snackbarVisivel ? 1 : 0);
+  const translateY = useSharedValue(snackbarVisivel ? 0 : -16);
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(opacity, {
-        toValue: snackbarVisivel ? 1 : 0,
-        duration: snackbarVisivel ? 200 : 150,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-      Animated.timing(translateY, {
-        toValue: snackbarVisivel ? 0 : 20,
-        duration: snackbarVisivel ? 200 : 150,
-        useNativeDriver: Platform.OS !== 'web',
-      }),
-    ]).start();
-  }, [snackbarVisivel, opacity, translateY]);
+    if (snackbarVisivel) {
+      if (reduzirMovimento) {
+        opacity.value = 1;
+        translateY.value = 0;
+        return;
+      }
+      opacity.value = withTiming(1, { duration: 180, easing: Easing.out(Easing.cubic) });
+      translateY.value = withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) });
+    } else if (montado) {
+      if (reduzirMovimento) {
+        opacity.value = 0;
+        translateY.value = -16;
+        return;
+      }
+      opacity.value = withTiming(
+        0,
+        { duration: 150, easing: Easing.in(Easing.quad) },
+        (finished) => {
+          if (finished) runOnJS(setMontado)(false);
+        }
+      );
+      translateY.value = withTiming(-14, { duration: 150, easing: Easing.in(Easing.quad) });
+    }
+  }, [snackbarVisivel, montado, reduzirMovimento, opacity, translateY]);
 
-  const corFundo =
-    snackbarTipo === 'erro'
-      ? cores.erroSuave
-      : snackbarTipo === 'aviso'
-        ? cores.avisoSuave
-        : cores.sucessoSuave;
+  const estiloAnimado = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
 
-  const corBorda =
-    snackbarTipo === 'erro'
-      ? cores.erroBorda
-      : snackbarTipo === 'aviso'
-        ? cores.avisoBorda
-        : cores.sucessoBorda;
+  const exibir = snackbarVisivel || (montado && !reduzirMovimento);
+  if (!exibir || !snackbarMensagem) return null;
 
-  const corConteudo =
+  const corAcento =
     snackbarTipo === 'erro'
       ? cores.erro
       : snackbarTipo === 'aviso'
@@ -60,53 +82,79 @@ export function Snackbar() {
         : 'checkmark-circle';
 
   return (
-    <Animated.View
-      style={[
-        styles.wrapper,
-        {
-          opacity,
-          transform: [{ translateY }],
-        },
-      ]}
-    >
+    <View style={[styles.wrapper, { top: Math.max(insets.top, 12) + 52 }]}>
       <Animated.View
         style={[
           styles.container,
-          { backgroundColor: corFundo, borderColor: corBorda },
+          SOMBRA_CARD,
+          {
+            backgroundColor: cores.fundoCard,
+            borderColor: corAcento,
+          },
+          estiloAnimado,
         ]}
       >
-        <Ionicons name={icone} size={18} color={corConteudo} />
-        <Text style={[styles.texto, { color: corConteudo }]}>{snackbarMensagem}</Text>
+        <View style={[styles.faixa, { backgroundColor: corAcento }]} />
+        <View style={styles.corpo}>
+          <Ionicons name={icone} size={20} color={corAcento} />
+          <Text style={[styles.texto, { color: cores.texto }]} numberOfLines={3}>
+            {snackbarMensagem}
+          </Text>
+          <Pressable
+            onPress={esconderSnackbar}
+            hitSlop={10}
+            style={styles.btnFechar}
+            accessibilityRole="button"
+            accessibilityLabel="Fechar aviso"
+          >
+            <Ionicons name="close" size={18} color={cores.textoSecundario} />
+          </Pressable>
+        </View>
       </Animated.View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    bottom: ESPACAMENTO.xl,
     left: ESPACAMENTO.md,
     right: ESPACAMENTO.md,
     alignItems: 'center',
     zIndex: 9999,
-    pointerEvents: 'none',
+    pointerEvents: 'box-none',
   },
   container: {
     width: '100%',
     maxWidth: LARGURA_MAXIMA.formulario,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: ESPACAMENTO.md,
-    paddingVertical: 12,
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.lg,
     borderWidth: 1,
+    overflow: 'hidden',
+    pointerEvents: 'auto',
+  },
+  faixa: {
+    width: 4,
+  },
+  corpo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   texto: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: 13,
     fontWeight: '600',
-    flexShrink: 1,
+    fontFamily: FONTES.sans,
+    lineHeight: 18,
+  },
+  btnFechar: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

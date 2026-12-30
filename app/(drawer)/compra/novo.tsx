@@ -4,8 +4,8 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -16,6 +16,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Animated, {
@@ -43,7 +44,7 @@ import {
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
-import type { Compra, NovaCompra, StatusItemEstoque } from '../../../src/types';
+import type { Compra, NovaCompra } from '../../../src/types';
 import { formatarDataBr, formatarMoeda } from '../../../src/utils/format';
 import { escolherImagemParaMuse } from '../../../src/utils/imagem';
 import {
@@ -103,11 +104,24 @@ interface FormProps {
   onConcluirEdicao: () => void;
 }
 
+const CATEGORIAS_SUGERIDAS = ['PS4', 'PS5', 'Xbox', 'Nintendo', 'Apple', 'PC'];
+
 function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
-  const { adicionarCompra, adicionarLote, editarCompra, online } = useEstoqueStore();
+  const { compras, adicionarCompra, adicionarLote, editarCompra, online } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
   const reduzirMovimento = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const ehMobile = width < 480;
+
+  const sugestoesCategoria = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of compras) {
+      if (c.categoria?.trim()) set.add(c.categoria.trim());
+    }
+    for (const p of CATEGORIAS_SUGERIDAS) set.add(p);
+    return Array.from(set).slice(0, 10);
+  }, [compras]);
 
   const [modo, setModo] = useState<ModoCadastro>('unico');
 
@@ -119,8 +133,8 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
     emEdicao ? tipoCanonicoDoItem(emEdicao) : 'console'
   );
   const [categoria, setCategoria] = useState(() => emEdicao?.categoria ?? '');
-  const [statusItem, setStatusItem] = useState<Exclude<StatusItemEstoque, 'vendido'>>(() =>
-    emEdicao && emEdicao.status !== 'vendido' ? emEdicao.status : 'disponível'
+  const [statusItem, setStatusItem] = useState<'disponível' | 'anunciado'>(() =>
+    emEdicao?.status === 'anunciado' ? 'anunciado' : 'disponível'
   );
   const [nomeProduto, setNomeProduto] = useState(() => emEdicao?.nomeProduto ?? '');
   const [valorCompraStr, setValorCompraStr] = useState(() =>
@@ -442,10 +456,12 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled"
-    >
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
       <View style={styles.formWrapper}>
         <View style={styles.cabecalho}>
           <Text style={[styles.titulo, { color: cores.texto }]}>
@@ -626,172 +642,228 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
           </View>
         )}
 
-        {/* ─── FORMULÁRIO: ITEM ÚNICO / EDIÇÃO ─────────────────────────── */}
+        {/* ─── FORMULÁRIO: ITEM ÚNICO / EDIÇÃO (4 SEÇÕES) ──────────────── */}
         {(emEdicao || modo === 'unico') && (
           <Animated.View
             key="modo-unico"
             entering={reduzirMovimento ? undefined : FadeIn.duration(200)}
-            style={[
-              styles.card,
-              SOMBRA_CARD,
-              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-            ]}
+            style={styles.loteContainer}
           >
-            {/* Tipo do item (6 tipos LootLedger) */}
-            <View style={styles.formGroup}>
-              <Text style={[styles.label, { color: cores.texto }]}>Tipo</Text>
-              <View style={styles.tiposGrid}>
-                {TIPOS_ITEM.map((op) => {
-                  const ativo = tipoUnico === op.valor;
+            {/* Card 1: Dados do item */}
+            <View
+              style={[
+                styles.card,
+                SOMBRA_CARD,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                1. Dados do item
+              </Text>
+
+              <View style={styles.formGroup}>
+                <Text style={[styles.label, { color: cores.texto }]}>Tipo</Text>
+                <View style={styles.tiposGrid}>
+                  {TIPOS_ITEM.map((op) => {
+                    const ativo = tipoUnico === op.valor;
+                    return (
+                      <Pressable
+                        key={op.valor}
+                        style={[
+                          styles.tipoChipItem,
+                          {
+                            backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
+                            borderColor: ativo ? cores.primaria : cores.bordaForte,
+                          },
+                        ]}
+                        onPress={() => setTipoUnico(op.valor)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: ativo }}
+                      >
+                        <Text
+                          style={[
+                            styles.tipoChipTexto,
+                            { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                          ]}
+                        >
+                          {op.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
+                <View style={[styles.formGroup, !ehMobile && { flex: 1.3 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>Nome</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="Ex: PS4 Pro 1TB"
+                    placeholderTextColor={cores.textoTerciario}
+                    value={nomeProduto}
+                    onChangeText={setNomeProduto}
+                  />
+                </View>
+
+                <View style={[styles.formGroup, !ehMobile && { flex: 0.9 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>
+                    Categoria (opcional)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="Ex: PS4"
+                    placeholderTextColor={cores.textoTerciario}
+                    value={categoria}
+                    onChangeText={setCategoria}
+                  />
+                </View>
+              </View>
+
+              {/* Sugestões rápidas de categoria (evita fragmentação de nomes) */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.atalhosRow}
+              >
+                {sugestoesCategoria.map((cat) => {
+                  const ativo = categoria.trim().toLowerCase() === cat.toLowerCase();
                   return (
                     <Pressable
-                      key={op.valor}
+                      key={cat}
                       style={[
-                        styles.tipoChipItem,
+                        styles.atalhoChip,
                         {
-                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
-                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
+                          borderColor: ativo ? cores.primariaBorda : cores.borda,
                         },
                       ]}
-                      onPress={() => setTipoUnico(op.valor)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: ativo }}
+                      onPress={() => setCategoria(ativo ? '' : cat)}
                     >
                       <Text
                         style={[
-                          styles.tipoChipTexto,
+                          styles.atalhoTexto,
                           { color: ativo ? cores.primariaTexto : cores.textoSecundario },
                         ]}
                       >
-                        {op.label}
+                        {cat}
                       </Text>
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
             </View>
 
-            <View style={styles.rowDupla}>
-              <View style={[styles.formGroup, { flex: 1.3 }]}>
-                <Text style={[styles.label, { color: cores.texto }]}>Nome</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: cores.fundoInput,
-                      borderColor: cores.bordaForte,
-                      color: cores.texto,
-                    },
-                  ]}
-                  placeholder="Ex: PS4 Pro 1TB"
-                  placeholderTextColor={cores.textoTerciario}
-                  value={nomeProduto}
-                  onChangeText={setNomeProduto}
-                />
-              </View>
+            {/* Card 2: Valores, data e status */}
+            <View
+              style={[
+                styles.card,
+                SOMBRA_CARD,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                2. Valores e status
+              </Text>
 
-              <View style={[styles.formGroup, { flex: 0.9 }]}>
-                <Text style={[styles.label, { color: cores.texto }]}>Categoria (opcional)</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: cores.fundoInput,
-                      borderColor: cores.bordaForte,
-                      color: cores.texto,
-                    },
-                  ]}
-                  placeholder="Ex: PlayStation"
-                  placeholderTextColor={cores.textoTerciario}
-                  value={categoria}
-                  onChangeText={setCategoria}
-                />
-              </View>
-            </View>
-
-            <View style={styles.rowDupla}>
-              <View style={[styles.formGroup, { flex: 1 }]}>
-                <Text style={[styles.label, { color: cores.texto }]}>Valor de compra (R$)</Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    styles.inputNumero,
-                    {
-                      backgroundColor: cores.fundoInput,
-                      borderColor: cores.bordaForte,
-                      color: cores.texto,
-                    },
-                  ]}
-                  placeholder="0,00"
-                  placeholderTextColor={cores.textoTerciario}
-                  keyboardType="number-pad"
-                  value={valorCompraStr}
-                  onChangeText={(txt) => setValorCompraStr(maskMoeda(txt))}
-                />
-              </View>
-
-              <View style={[styles.formGroup, { flex: 1 }]}>
-                <Text style={[styles.label, { color: cores.texto }]}>
-                  Preço anunciado (R$)
-                </Text>
-                <TextInput
-                  style={[
-                    styles.input,
-                    styles.inputNumero,
-                    {
-                      backgroundColor: cores.fundoInput,
-                      borderColor: cores.bordaForte,
-                      color: cores.texto,
-                    },
-                  ]}
-                  placeholder="Opcional"
-                  placeholderTextColor={cores.textoTerciario}
-                  keyboardType="number-pad"
-                  value={precoAnunciadoStr}
-                  onChangeText={(txt) => setPrecoAnunciadoStr(maskMoeda(txt))}
-                />
-              </View>
-            </View>
-
-            {precoAnunciadoStr.trim().length > 0 && (() => {
-              const custoNum = desmaskMoeda(valorCompraStr);
-              const anuncioNum = desmaskMoeda(precoAnunciadoStr);
-              if (anuncioNum <= 0) return null;
-              const proj = calcularLucro(custoNum, anuncioNum);
-              return (
-                <View
-                  style={[
-                    styles.projecaoBar,
-                    {
-                      backgroundColor:
-                        proj.lucro >= 0 ? cores.sucessoSuave : cores.erroSuave,
-                      borderColor:
-                        proj.lucro >= 0 ? cores.sucessoBorda : cores.erroBorda,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.projecaoLabel,
-                      { color: proj.lucro >= 0 ? cores.sucesso : cores.erro },
-                    ]}
-                  >
-                    Lucro projetado no anúncio
+              <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
+                <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>
+                    Valor de compra (R$)
                   </Text>
-                  <Text
+                  <TextInput
                     style={[
-                      styles.projecaoValor,
-                      { color: proj.lucro >= 0 ? cores.sucesso : cores.erro },
+                      styles.input,
+                      styles.inputNumero,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
                     ]}
-                  >
-                    {formatarMoeda(proj.lucro)} ({proj.margem.toFixed(1)}%)
-                  </Text>
+                    placeholder="0,00"
+                    placeholderTextColor={cores.textoTerciario}
+                    keyboardType="number-pad"
+                    value={valorCompraStr}
+                    onChangeText={(txt) => setValorCompraStr(maskMoeda(txt))}
+                  />
                 </View>
-              );
-            })()}
 
-            <View style={styles.rowDupla}>
-              <View style={[styles.formGroup, { flex: 1 }]}>
+                <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
+                  <Text style={[styles.label, { color: cores.texto }]}>
+                    Preço anunciado (R$)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      styles.inputNumero,
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        color: cores.texto,
+                      },
+                    ]}
+                    placeholder="Opcional"
+                    placeholderTextColor={cores.textoTerciario}
+                    keyboardType="number-pad"
+                    value={precoAnunciadoStr}
+                    onChangeText={(txt) => setPrecoAnunciadoStr(maskMoeda(txt))}
+                  />
+                </View>
+              </View>
+
+              {precoAnunciadoStr.trim().length > 0 && (() => {
+                const custoNum = desmaskMoeda(valorCompraStr);
+                const anuncioNum = desmaskMoeda(precoAnunciadoStr);
+                if (anuncioNum <= 0) return null;
+                const proj = calcularLucro(custoNum, anuncioNum);
+                const negativo = proj.lucro < 0;
+                return (
+                  <View
+                    style={[
+                      styles.projecaoBar,
+                      {
+                        backgroundColor: negativo ? cores.erroSuave : cores.primariaSuave,
+                        borderColor: negativo ? cores.erroBorda : cores.primariaBorda,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.projecaoLabel,
+                        { color: negativo ? cores.erro : cores.primariaTexto },
+                      ]}
+                    >
+                      Potencial no anúncio
+                    </Text>
+                    <Text
+                      style={[
+                        styles.projecaoValor,
+                        { color: negativo ? cores.erro : cores.primariaTexto },
+                      ]}
+                    >
+                      {formatarMoeda(proj.lucro)}
+                      {custoNum > 0 ? ` (${proj.margem.toFixed(1)}%)` : ' · custo zero'}
+                    </Text>
+                  </View>
+                );
+              })()}
+
+              <View style={styles.formGroup}>
                 <Text style={[styles.label, { color: cores.texto }]}>Data de compra</Text>
                 <TextInput
                   style={[
@@ -809,9 +881,42 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   value={dataStr}
                   onChangeText={(txt) => setDataStr(maskData(txt))}
                 />
+                <View style={[styles.atalhosRow, { marginTop: 4 }]}>
+                  {[
+                    { label: 'Hoje', dias: 0 },
+                    { label: 'Ontem', dias: 1 },
+                  ].map((at) => {
+                    const valorAlvo = dataComOffset(at.dias);
+                    const ativo = dataStr === valorAlvo;
+                    return (
+                      <Pressable
+                        key={at.label}
+                        style={[
+                          styles.atalhoChip,
+                          {
+                            backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
+                            borderColor: ativo ? cores.primariaBorda : cores.borda,
+                          },
+                        ]}
+                        onPress={() => setDataStr(valorAlvo)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: ativo }}
+                      >
+                        <Text
+                          style={[
+                            styles.atalhoTexto,
+                            { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                          ]}
+                        >
+                          {at.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
 
-              <View style={[styles.formGroup, { flex: 1 }]}>
+              <View style={styles.formGroup}>
                 <Text style={[styles.label, { color: cores.texto }]}>Status</Text>
                 <View style={styles.statusInlineRow}>
                   {STATUS_ESTOQUE_ATIVOS.map((st) => {
@@ -844,9 +949,18 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               </View>
             </View>
 
-            {/* Foto real do item (opcional) */}
-            <View style={styles.formGroup}>
-              <Text style={[styles.label, { color: cores.texto }]}>Foto do item (opcional)</Text>
+            {/* Card 3: Foto do item (opcional) */}
+            <View
+              style={[
+                styles.card,
+                SOMBRA_CARD,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                3. Foto do item (opcional)
+              </Text>
+
               {fotoUrl ? (
                 <View
                   style={[
@@ -903,86 +1017,65 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               )}
             </View>
 
-            <View style={styles.atalhosRow}>
-              {[
-                { label: 'Hoje', dias: 0 },
-                { label: 'Ontem', dias: 1 },
-              ].map((at) => {
-                const valorAlvo = dataComOffset(at.dias);
-                const ativo = dataStr === valorAlvo;
-                return (
-                  <Pressable
-                    key={at.label}
-                    style={[
-                      styles.atalhoChip,
-                      {
-                        backgroundColor: ativo ? cores.primariaSuave : cores.fundoSutil,
-                        borderColor: ativo ? cores.primariaBorda : cores.borda,
-                      },
-                    ]}
-                    onPress={() => setDataStr(valorAlvo)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: ativo }}
-                  >
-                    <Text
-                      style={[
-                        styles.atalhoTexto,
-                        { color: ativo ? cores.primariaTexto : cores.textoSecundario },
-                      ]}
-                    >
-                      {at.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.formGroup}>
-              <Text style={[styles.label, { color: cores.texto }]}>
-                Detalhes do item (opcional)
+            {/* Card 4: Extras (detalhes e observação) */}
+            <View
+              style={[
+                styles.card,
+                SOMBRA_CARD,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Text style={[styles.secaoCardTitulo, { color: cores.texto }]}>
+                4. Extras (opcional)
               </Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.textArea,
-                  {
-                    backgroundColor: cores.fundoInput,
-                    borderColor: cores.bordaForte,
-                    color: cores.texto,
-                  },
-                ]}
-                placeholder="Ex: Com caixa original, sem arranhões, cabos originais"
-                placeholderTextColor={cores.textoTerciario}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-                value={detalhes}
-                onChangeText={setDetalhes}
-              />
-            </View>
 
-            <View style={styles.formGroup}>
-              <Text style={[styles.label, { color: cores.texto }]}>
-                Observação interna (opcional)
-              </Text>
-              <TextInput
-                style={[
-                  styles.input,
-                  styles.textArea,
-                  {
-                    backgroundColor: cores.fundoInput,
-                    borderColor: cores.bordaForte,
-                    color: cores.texto,
-                  },
-                ]}
-                placeholder="Ex: Fornecedor, forma de pagamento, garantia"
-                placeholderTextColor={cores.textoTerciario}
-                multiline
-                numberOfLines={2}
-                textAlignVertical="top"
-                value={observacao}
-                onChangeText={setObservacao}
-              />
+              <View style={styles.formGroup}>
+                <Text style={[styles.label, { color: cores.texto }]}>
+                  Detalhes do item
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.textArea,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="Ex: Com caixa original, sem arranhões, cabos originais"
+                  placeholderTextColor={cores.textoTerciario}
+                  multiline
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                  value={detalhes}
+                  onChangeText={setDetalhes}
+                />
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={[styles.label, { color: cores.texto }]}>
+                  Observação interna
+                </Text>
+                <TextInput
+                  style={[
+                    styles.input,
+                    styles.textArea,
+                    {
+                      backgroundColor: cores.fundoInput,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="Ex: Fornecedor, forma de pagamento, garantia"
+                  placeholderTextColor={cores.textoTerciario}
+                  multiline
+                  numberOfLines={2}
+                  textAlignVertical="top"
+                  value={observacao}
+                  onChangeText={setObservacao}
+                />
+              </View>
             </View>
           </Animated.View>
         )}
@@ -1390,7 +1483,17 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
           </Animated.View>
         )}
 
-        <View style={styles.botoesAcao}>
+      </View>
+      </ScrollView>
+
+      {/* Rodapé fixo (sticky) para o botão principal ficar sempre acessível */}
+      <View
+        style={[
+          styles.stickyFooter,
+          { backgroundColor: cores.fundoSecundario, borderTopColor: cores.borda },
+        ]}
+      >
+        <View style={styles.stickyFooterInner}>
           <Pressable
             style={({ pressed }) => [
               styles.btnSalvar,
@@ -1409,7 +1512,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               <>
                 <Ionicons
                   name={emEdicao ? 'checkmark-circle-outline' : 'bag-check-outline'}
-                  size={18}
+                  size={20}
                   color={cores.textoSobrePrimaria}
                 />
                 <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
@@ -1443,21 +1546,34 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
           )}
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 export default function NovaCompraScreen() {
   const { compras } = useEstoqueStore();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, origem } = useLocalSearchParams<{ id?: string; origem?: string }>();
   const router = useRouter();
+  const navigation = useNavigation();
   const { cores } = useTheme();
 
   const emEdicao = id ? compras.find((c) => c.id === id) : undefined;
 
+  useEffect(() => {
+    navigation.setOptions({
+      headerTitle: emEdicao ? 'Editar item' : 'Nova compra',
+    });
+  }, [navigation, emEdicao]);
+
   const concluirEdicao = () => {
-    router.setParams({ id: undefined });
-    router.replace('/(drawer)/historico');
+    router.setParams({ id: undefined, origem: undefined });
+    if (origem === 'estoque') {
+      router.replace('/(drawer)/estoque');
+    } else if (origem === 'inicio') {
+      router.replace('/(drawer)');
+    } else {
+      router.replace('/(drawer)/historico');
+    }
   };
 
   return (
@@ -1516,7 +1632,7 @@ const styles = StyleSheet.create({
   },
   statusInlineRow: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 6,
     minHeight: 46,
   },
   statusInlineBtn: {
@@ -1525,11 +1641,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 8,
   },
   statusInlineTxt: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '600',
+  },
+  colMobile: {
+    flexDirection: 'column',
+  },
+  stickyFooter: {
+    borderTopWidth: 1,
+    paddingHorizontal: ESPACAMENTO.md,
+    paddingVertical: 12,
+  },
+  stickyFooterInner: {
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.formulario,
+    alignSelf: 'center',
+    gap: 8,
   },
   fotoPreviewRow: {
     flexDirection: 'row',
@@ -1660,7 +1790,7 @@ const styles = StyleSheet.create({
     borderRadius: RAIO.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 16,
     minHeight: 46,
   },
   inputCompacto: {
@@ -1800,7 +1930,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderRadius: RAIO.md,
-    minHeight: 48,
+    minHeight: 52,
   },
   btnSalvarTexto: {
     fontSize: 15,

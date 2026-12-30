@@ -20,6 +20,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
 import { CardCompra } from '../../src/components/CardCompra';
+import {
+  BotaoFiltros,
+  FiltrosEstoqueModal,
+  type FiltroStatusEstoque,
+  type FiltroTipoEstoque,
+  type OrdenacaoEstoque,
+} from '../../src/components/FiltrosEstoqueModal';
 import { LoadingOverlay } from '../../src/components/LoadingOverlay';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
@@ -44,16 +51,11 @@ import {
   itemEmEstoque,
   STATUS_ESTOQUE_ATIVOS,
   tipoCanonicoDoItem,
-  TIPOS_ITEM,
-  type TipoItemCanonico,
 } from '../../src/utils/lote';
 import {
   montarContextoFinanceiro,
   type SugestaoPrecoMuse,
 } from '../../src/utils/museContexto';
-
-type OrdenacaoEstoque = 'recentes' | 'antigos' | 'maior_valor';
-type FiltroTipoEstoque = 'todos' | TipoItemCanonico;
 
 const MARGENS_SIMULACAO = [20, 35, 50];
 
@@ -69,7 +71,9 @@ export default function DashboardScreen() {
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState('');
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoEstoque>('todos');
+  const [filtroStatus, setFiltroStatus] = useState<FiltroStatusEstoque>('todos');
   const [ordenacao, setOrdenacao] = useState<OrdenacaoEstoque>('recentes');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [itemDetalhe, setItemDetalhe] = useState<Compra | null>(null);
   const [modalDetalheAberto, setModalDetalheAberto] = useState(false);
   const [sugestaoMuse, setSugestaoMuse] = useState<SugestaoPrecoMuse | null>(null);
@@ -145,6 +149,7 @@ export default function DashboardScreen() {
     const filtradas = compras.filter((c) => {
       if (!itemEmEstoque(c)) return false;
       if (filtroTipo !== 'todos' && tipoCanonicoDoItem(c) !== filtroTipo) return false;
+      if (filtroStatus !== 'todos' && c.status !== filtroStatus) return false;
       if (!termo) return true;
       return (
         c.nomeProduto.toLowerCase().includes(termo) ||
@@ -159,7 +164,21 @@ export default function DashboardScreen() {
       if (ordenacao === 'maior_valor') return b.valorCompra - a.valorCompra;
       return b.dataCompra.getTime() - a.dataCompra.getTime();
     });
-  }, [compras, busca, filtroTipo, ordenacao]);
+  }, [compras, busca, filtroTipo, filtroStatus, ordenacao]);
+
+  const qtdFiltrosAtivos =
+    (filtroTipo !== 'todos' ? 1 : 0) +
+    (filtroStatus !== 'todos' ? 1 : 0) +
+    (ordenacao !== 'recentes' ? 1 : 0);
+
+  const temFiltroOuBusca = busca.trim().length > 0 || qtdFiltrosAtivos > 0;
+
+  const limparFiltros = useCallback(() => {
+    setBusca('');
+    setFiltroTipo('todos');
+    setFiltroStatus('todos');
+    setOrdenacao('recentes');
+  }, []);
 
   const irmaosLoteDisponiveis = useMemo(() => {
     if (!itemDetalhe?.loteId) return 0;
@@ -231,7 +250,10 @@ export default function DashboardScreen() {
   const abrirEdicao = useCallback(
     (compra: Compra) => {
       setModalDetalheAberto(false);
-      router.push({ pathname: '/(drawer)/compra/novo', params: { id: compra.id } });
+      router.push({
+        pathname: '/(drawer)/compra/novo',
+        params: { id: compra.id, origem: 'inicio' },
+      });
     },
     [router]
   );
@@ -502,17 +524,17 @@ export default function DashboardScreen() {
             </View>
 
             {totalDisponiveis > 0 && (
-              <View style={styles.controlesLista}>
+              <View style={styles.buscaFiltroRow}>
                 <View
                   style={[
                     styles.buscaBox,
-                    { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                    { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
                   ]}
                 >
-                  <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
+                  <Ionicons name="search-outline" size={18} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
-                    placeholder="Buscar produto, acessório ou lote"
+                    placeholder="Buscar produto, categoria ou lote"
                     placeholderTextColor={cores.textoTerciario}
                     value={busca}
                     onChangeText={setBusca}
@@ -530,112 +552,10 @@ export default function DashboardScreen() {
                   )}
                 </View>
 
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.tipoFiltroRow}
-                >
-                  <Pressable
-                    style={[
-                      styles.tipoFiltroChip,
-                      {
-                        backgroundColor:
-                          filtroTipo === 'todos' ? cores.primariaSuave : cores.fundoCard,
-                        borderColor:
-                          filtroTipo === 'todos' ? cores.primariaBorda : cores.borda,
-                      },
-                    ]}
-                    onPress={() => setFiltroTipo('todos')}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: filtroTipo === 'todos' }}
-                  >
-                    <Text
-                      style={[
-                        styles.tipoFiltroTexto,
-                        {
-                          color:
-                            filtroTipo === 'todos'
-                              ? cores.primariaTexto
-                              : cores.textoSecundario,
-                        },
-                      ]}
-                    >
-                      Todos
-                    </Text>
-                  </Pressable>
-
-                  {TIPOS_ITEM.map((op) => {
-                    const ativo = filtroTipo === op.valor;
-                    return (
-                      <Pressable
-                        key={op.valor}
-                        style={[
-                          styles.tipoFiltroChip,
-                          {
-                            backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
-                            borderColor: ativo ? cores.primariaBorda : cores.borda,
-                          },
-                        ]}
-                        onPress={() => setFiltroTipo(op.valor)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: ativo }}
-                      >
-                        <Text
-                          style={[
-                            styles.tipoFiltroTexto,
-                            { color: ativo ? cores.primariaTexto : cores.textoSecundario },
-                          ]}
-                        >
-                          {op.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-
-                <View
-                  style={[
-                    styles.sortBar,
-                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                  ]}
-                >
-                  {(
-                    [
-                      { id: 'recentes', label: 'Mais recentes' },
-                      { id: 'antigos', label: 'Mais antigos' },
-                      { id: 'maior_valor', label: 'Maior custo' },
-                    ] as const
-                  ).map((op) => {
-                    const ativo = ordenacao === op.id;
-                    return (
-                      <Pressable
-                        key={op.id}
-                        style={[
-                          styles.sortBtn,
-                          ativo && {
-                            backgroundColor: cores.fundoCard,
-                            borderColor: cores.borda,
-                          },
-                        ]}
-                        onPress={() => setOrdenacao(op.id)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: ativo }}
-                      >
-                        <Text
-                          style={[
-                            styles.sortTexto,
-                            {
-                              color: ativo ? cores.primaria : cores.textoSecundario,
-                              fontWeight: ativo ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {op.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                <BotaoFiltros
+                  ativos={qtdFiltrosAtivos}
+                  onPress={() => setFiltrosAbertos(true)}
+                />
               </View>
             )}
           </View>
@@ -645,6 +565,7 @@ export default function DashboardScreen() {
             <View
               style={[
                 styles.emptyCard,
+                SOMBRA_CARD,
                 { backgroundColor: cores.fundoCard, borderColor: cores.borda },
               ]}
             >
@@ -655,20 +576,20 @@ export default function DashboardScreen() {
                 ]}
               >
                 <Ionicons
-                  name={busca ? 'search-outline' : 'cube-outline'}
+                  name={temFiltroOuBusca ? 'options-outline' : 'cube-outline'}
                   size={24}
                   color={cores.primaria}
                 />
               </View>
               <Text style={[styles.emptyTitulo, { color: cores.texto }]}>
-                {busca ? 'Nenhum produto encontrado' : 'Nenhum item em estoque'}
+                {temFiltroOuBusca ? 'Nenhum item neste filtro' : 'Nenhum item em estoque'}
               </Text>
               <Text style={[styles.emptySubtitulo, { color: cores.textoSecundario }]}>
-                {busca
-                  ? 'Limpe a busca ou tente outro termo para listar o estoque.'
+                {temFiltroOuBusca
+                  ? 'Nenhum item corresponde aos filtros ou à busca atual.'
                   : 'Registre sua primeira compra para acompanhar capital investido e lucros.'}
               </Text>
-              {busca ? (
+              {temFiltroOuBusca ? (
                 <Pressable
                   style={({ pressed }) => [
                     styles.emptyBtn,
@@ -678,11 +599,11 @@ export default function DashboardScreen() {
                       borderWidth: 1,
                     },
                   ]}
-                  onPress={() => setBusca('')}
+                  onPress={limparFiltros}
                   accessibilityRole="button"
                 >
                   <Text style={[styles.emptyBtnTexto, { color: cores.primariaTexto }]}>
-                    Limpar busca
+                    Limpar filtros
                   </Text>
                 </Pressable>
               ) : (
@@ -704,6 +625,21 @@ export default function DashboardScreen() {
         }
       />
       </ScreenTransition>
+
+      <FiltrosEstoqueModal
+        visible={filtrosAbertos}
+        onClose={() => setFiltrosAbertos(false)}
+        filtroTipo={filtroTipo}
+        onChangeTipo={setFiltroTipo}
+        filtroStatus={filtroStatus}
+        onChangeStatus={setFiltroStatus}
+        ordenacao={ordenacao}
+        onChangeOrdenacao={setOrdenacao}
+        onLimpar={() => {
+          limparFiltros();
+          setFiltrosAbertos(false);
+        }}
+      />
 
       {/* Painel de Detalhes do Produto */}
       <AnimatedSheetModal visible={modalDetalheAberto} onClose={fecharDetalhe}>
@@ -1037,6 +973,11 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  buscaFiltroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   listContent: { paddingBottom: ESPACAMENTO.xxl },
   headerWrapper: {
     width: '100%',

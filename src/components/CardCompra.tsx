@@ -108,7 +108,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
           <View style={styles.tituloArea}>
             <Text
               style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {compra.nomeProduto}
             </Text>
@@ -136,12 +136,15 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
               <Text
                 style={[
                   styles.lucroInline,
-                  { color: projecao.lucro >= 0 ? cores.sucesso : cores.erro },
+                  { color: projecao.lucro < 0 ? cores.erro : cores.primariaTexto },
                 ]}
                 numberOfLines={1}
               >
                 {projecao.lucro >= 0 ? '+' : ''}
-                {formatarMoeda(projecao.lucro)} ({projecao.margem.toFixed(0)}%)
+                {formatarMoeda(projecao.lucro)}
+                {compra.valorCompra > 0
+                  ? ` (${projecao.margem.toFixed(0)}%)`
+                  : ' · custo zero'}
               </Text>
             ) : (
               <Text style={[styles.dataTexto, { color: cores.textoSecundario }]}>
@@ -189,35 +192,40 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
 
           {!isVendido && onVender ? (
             <Pressable
-              style={({ pressed }) => [
-                styles.btnVender,
-                {
-                  backgroundColor: pressed ? cores.primaria : cores.primariaSuave,
-                  borderColor: cores.primariaBorda,
-                },
-              ]}
+              style={(state) => {
+                const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
+                const ativo = pressed || hovered;
+                return [
+                  styles.btnVender,
+                  {
+                    backgroundColor: pressed
+                      ? cores.primariaEscura
+                      : hovered
+                        ? cores.primaria
+                        : cores.primariaSuave,
+                    borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                  },
+                ];
+              }}
               onPress={() => onVender(compra)}
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Registrar venda de ${compra.nomeProduto}`}
             >
-              {({ pressed }) => (
-                <>
+              {(state) => {
+                const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
+                const ativo = pressed || hovered;
+                return (
                   <Text
                     style={[
                       styles.btnVenderTexto,
-                      { color: pressed ? cores.textoSobrePrimaria : cores.primariaTexto },
+                      { color: ativo ? cores.textoSobrePrimaria : cores.primariaTexto },
                     ]}
                   >
                     Vender
                   </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={14}
-                    color={pressed ? cores.textoSobrePrimaria : cores.primariaTexto}
-                  />
-                </>
-              )}
+                );
+              }}
             </Pressable>
           ) : (
             <Pressable
@@ -257,15 +265,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   thumbImg: {
-    width: 48,
-    height: 48,
+    width: 56,
+    height: 56,
     borderRadius: RAIO.md,
     borderWidth: 1,
     flexShrink: 0,
   },
   monogramaBox: {
-    width: 48,
-    height: 48,
+    width: 56,
+    height: 56,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -348,16 +356,17 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   btnVender: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: 12,
+    justifyContent: 'center',
+    minHeight: 38,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
   btnVenderTexto: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: FONTES.sans,
+    letterSpacing: 0.1,
   },
 });

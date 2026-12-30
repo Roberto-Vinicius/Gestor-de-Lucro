@@ -4,8 +4,8 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,6 +16,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Animated, {
@@ -121,6 +122,8 @@ function FormularioVenda({
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
   const reduzirMovimento = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const ehMobile = width < 480;
 
   const comprasDisponiveis = useMemo(
     () => compras.filter(itemEmEstoque),
@@ -335,8 +338,9 @@ function FormularioVenda({
   };
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
@@ -482,8 +486,8 @@ function FormularioVenda({
 
             {itensSelecionados.length > 0 && (
               <>
-                <View style={styles.rowDupla}>
-                  <View style={[styles.formGroup, { flex: 1 }]}>
+                <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
+                  <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
                     <Text style={[styles.label, { color: cores.texto }]}>
                       Valor total da venda (R$)
                     </Text>
@@ -505,7 +509,7 @@ function FormularioVenda({
                     />
                   </View>
 
-                  <View style={[styles.formGroup, { flex: 1 }]}>
+                  <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
                     <Text style={[styles.label, { color: cores.texto }]}>Data da venda</Text>
                     <TextInput
                       style={[
@@ -676,8 +680,8 @@ function FormularioVenda({
                   </View>
                 </View>
 
-                <View style={styles.rowDupla}>
-                  <View style={[styles.formGroup, { flex: 1 }]}>
+                <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
+                  <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
                     <Text style={[styles.label, { color: cores.texto }]}>
                       Comprador (opcional)
                     </Text>
@@ -697,7 +701,7 @@ function FormularioVenda({
                     />
                   </View>
 
-                  <View style={[styles.formGroup, { flex: 1 }]}>
+                  <View style={[styles.formGroup, !ehMobile && { flex: 1 }]}>
                     <Text style={[styles.label, { color: cores.texto }]}>
                       Telefone (opcional)
                     </Text>
@@ -830,62 +834,70 @@ function FormularioVenda({
             )}
           </View>
 
-          {itensSelecionados.length > 0 && (
-            <View style={styles.botoesAcao}>
+        </View>
+      </ScrollView>
+
+      {itensSelecionados.length > 0 && (
+        <View
+          style={[
+            styles.stickyFooter,
+            { backgroundColor: cores.fundoSecundario, borderTopColor: cores.borda },
+          ]}
+        >
+          <View style={styles.stickyFooterInner}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.btnSalvar,
+                {
+                  backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
+                  opacity: salvando ? 0.7 : 1,
+                },
+              ]}
+              onPress={() => void handleSalvar()}
+              disabled={salvando}
+              accessibilityRole="button"
+            >
+              {salvando ? (
+                <ActivityIndicator color={cores.textoSobrePrimaria} />
+              ) : (
+                <>
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={20}
+                    color={cores.textoSobrePrimaria}
+                  />
+                  <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
+                    {vendaEmEdicao
+                      ? 'Salvar alterações'
+                      : itensSelecionados.length > 1
+                        ? `Confirmar combo (${itensSelecionados.length} itens)`
+                        : 'Confirmar venda'}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+
+            {vendaEmEdicao && (
               <Pressable
                 style={({ pressed }) => [
-                  styles.btnSalvar,
+                  styles.btnCancelar,
                   {
-                    backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                    opacity: salvando ? 0.7 : 1,
+                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                    borderColor: cores.bordaForte,
                   },
                 ]}
-                onPress={() => void handleSalvar()}
+                onPress={onConcluirEdicao}
                 disabled={salvando}
                 accessibilityRole="button"
               >
-                {salvando ? (
-                  <ActivityIndicator color={cores.textoSobrePrimaria} />
-                ) : (
-                  <>
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={18}
-                      color={cores.textoSobrePrimaria}
-                    />
-                    <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
-                      {vendaEmEdicao
-                        ? 'Salvar alterações'
-                        : itensSelecionados.length > 1
-                          ? `Confirmar combo (${itensSelecionados.length} itens)`
-                          : 'Confirmar venda'}
-                    </Text>
-                  </>
-                )}
+                <Text style={[styles.btnCancelarTexto, { color: cores.textoSecundario }]}>
+                  Cancelar edição
+                </Text>
               </Pressable>
-
-              {vendaEmEdicao && (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.btnCancelar,
-                    {
-                      backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                      borderColor: cores.bordaForte,
-                    },
-                  ]}
-                  onPress={onConcluirEdicao}
-                  disabled={salvando}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.btnCancelarTexto, { color: cores.textoSecundario }]}>
-                    Cancelar edição
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+            )}
+          </View>
         </View>
-      </ScrollView>
+      )}
 
       {/* Modal multisseleção de itens/acessórios do estoque */}
       <AnimatedSheetModal
@@ -1086,7 +1098,7 @@ function FormularioVenda({
               </Text>
             </Pressable>
       </AnimatedSheetModal>
-    </>
+    </View>
   );
 }
 
@@ -1098,6 +1110,7 @@ export default function NovaVendaScreen() {
     precoSugerido?: string;
   }>();
   const router = useRouter();
+  const navigation = useNavigation();
   const { cores } = useTheme();
   const [notaEmitida, setNotaEmitida] = useState<{ venda: Venda; itens: Compra[] } | null>(
     null
@@ -1105,6 +1118,12 @@ export default function NovaVendaScreen() {
   const [notaModalAberta, setNotaModalAberta] = useState(false);
 
   const vendaEmEdicao = vendaId ? vendas.find((v) => v.id === vendaId) : undefined;
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerTitle: vendaEmEdicao ? 'Editar venda' : 'Registrar venda',
+    });
+  }, [navigation, vendaEmEdicao]);
   const itensIniciais = useMemo(() => {
     if (vendaEmEdicao) return obterComprasDaVenda(vendaEmEdicao, compras);
     if (compraId) {
@@ -1257,6 +1276,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: ESPACAMENTO.sm,
   },
+  colMobile: {
+    flexDirection: 'column',
+  },
+  stickyFooter: {
+    borderTopWidth: 1,
+    paddingHorizontal: ESPACAMENTO.md,
+    paddingVertical: 12,
+  },
+  stickyFooterInner: {
+    width: '100%',
+    maxWidth: LARGURA_MAXIMA.formulario,
+    alignSelf: 'center',
+    gap: 8,
+  },
   label: {
     fontSize: 13,
     fontWeight: '600',
@@ -1266,7 +1299,7 @@ const styles = StyleSheet.create({
     borderRadius: RAIO.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 16,
     minHeight: 46,
   },
   inputNumero: {
@@ -1371,7 +1404,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderRadius: RAIO.md,
-    minHeight: 48,
+    minHeight: 52,
   },
   btnSalvarTexto: {
     fontSize: 15,

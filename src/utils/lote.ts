@@ -29,12 +29,11 @@ export const TIPOS_ITEM: InfoTipoItem[] = [
 ];
 
 export const STATUS_ESTOQUE_ATIVOS: {
-  valor: Exclude<StatusItemEstoque, 'vendido'>;
+  valor: Exclude<StatusItemEstoque, 'vendido' | 'reservado'>;
   label: string;
 }[] = [
   { valor: 'disponível', label: 'Em estoque' },
   { valor: 'anunciado', label: 'Anunciado' },
-  { valor: 'reservado', label: 'Reservado' },
 ];
 
 export const CANAIS_VENDA: { valor: CanalVenda; label: string }[] = [

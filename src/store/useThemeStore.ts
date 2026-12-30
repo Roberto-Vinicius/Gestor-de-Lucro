@@ -112,7 +112,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  modo: 'sistema',
+  modo: 'claro',
   carregado: false,
   transicaoAtiva: null,
 
@@ -125,10 +125,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         return;
       }
     } catch {
-      // Fallback silencioso para 'sistema'
+      // Fallback silencioso para 'claro' (identidade padrão LootLedger)
     }
-    aplicarTemaNoDocumentoWeb(resolverTemaEfetivo('sistema'));
-    set({ carregado: true });
+    aplicarTemaNoDocumentoWeb('claro');
+    set({ modo: 'claro', carregado: true });
   },
 
   limparTransicao: (id) => {

@@ -81,53 +81,53 @@ export const CORES_CLARO: TemaCores = {
   divisor: '#E2E8F0',
 };
 
-/** Paleta Escuro — Slate fosco profundo coerente com LootLedger */
+/** Paleta Escuro — Slate fosco com bordas legíveis e alto contraste WCAG AA+ */
 export const CORES_ESCURO: TemaCores = {
-  fundo: '#0B0F17',
-  fundoSecundario: '#111827',
-  fundoCard: '#151D2C',
-  fundoSutil: '#1C2638',
-  fundoPressionado: '#243149',
-  fundoInput: '#0F1521',
+  fundo: '#0F172A',
+  fundoSecundario: '#111C33',
+  fundoCard: '#17233B',
+  fundoSutil: '#1E2D4A',
+  fundoPressionado: '#273A5E',
+  fundoInput: '#111C33',
   overlay: 'rgba(2, 6, 14, 0.72)',
 
   primaria: '#2563EB',
   primariaClara: '#60A5FA',
   primariaEscura: '#1E40AF',
-  primariaSuave: '#172540',
-  primariaBorda: '#294375',
-  primariaTexto: '#60A5FA',
+  primariaSuave: '#1A2D52',
+  primariaBorda: '#35599C',
+  primariaTexto: '#93C5FD',
   textoSobrePrimaria: '#FFFFFF',
 
-  sucesso: '#22C55E',
-  sucessoSuave: '#10291D',
-  sucessoBorda: '#1E4D36',
-  aviso: '#F59E0B',
-  avisoSuave: '#2B200D',
-  avisoBorda: '#543E18',
-  erro: '#EF4444',
-  erroSuave: '#2E1418',
-  erroBorda: '#5C262E',
+  sucesso: '#4ADE80',
+  sucessoSuave: '#122E21',
+  sucessoBorda: '#23593E',
+  aviso: '#FBBF24',
+  avisoSuave: '#2F230E',
+  avisoBorda: '#61481B',
+  erro: '#F87171',
+  erroSuave: '#33171C',
+  erroBorda: '#692C36',
 
   texto: '#F8FAFC',
-  textoSecundario: '#94A3B8',
-  textoTerciario: '#64748B',
-  borda: '#243044',
-  bordaForte: '#334461',
-  divisor: '#1F2A3D',
+  textoSecundario: '#CBD5E1',
+  textoTerciario: '#94A3B8',
+  borda: '#2D3F61',
+  bordaForte: '#3E557F',
+  divisor: '#263654',
 };
 
 /** Fallback estático */
 export const CORES = CORES_ESCURO;
 
-/** Tipografia LootLedger: Sora (Google Fonts na Web) + tabular-nums nos valores */
+/** Tipografia: Plus Jakarta Sans na Web + tabular-nums nos valores */
 export const FONTES = {
   sans: Platform.select({
-    web: "'Sora', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
     default: undefined,
   }),
   mono: Platform.select({
-    web: "'Sora', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
     default: undefined,
   }),
 } as const;

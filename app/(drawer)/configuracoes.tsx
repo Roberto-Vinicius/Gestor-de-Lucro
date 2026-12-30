@@ -192,7 +192,7 @@ export default function ConfiguracoesScreen() {
                       color: cores.texto,
                     },
                   ]}
-                  placeholder="Ex: 5.000,00 (0 para ocultar)"
+                  placeholder="Ex: 5.000,00"
                   placeholderTextColor={cores.textoTerciario}
                   keyboardType="number-pad"
                   value={metaStr}
@@ -211,6 +211,9 @@ export default function ConfiguracoesScreen() {
                   </Text>
                 </Pressable>
               </View>
+              <Text style={[styles.secaoSub, { color: cores.textoTerciario }]}>
+                Informe 0 para ocultar a barra de meta no Início.
+              </Text>
             </View>
 
             <View style={styles.campo}>
@@ -454,7 +457,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     minHeight: 46,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },

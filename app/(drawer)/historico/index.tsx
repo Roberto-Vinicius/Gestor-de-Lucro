@@ -18,13 +18,12 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  Easing,
   FadeIn,
-  FadeInDown,
-  FadeOutUp,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
+import { BotaoFiltros } from '../../../src/components/FiltrosEstoqueModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
@@ -63,12 +62,19 @@ export default function HistoricoScreen() {
   const [periodo, setPeriodo] = useState<FiltroPeriodo>('tudo');
   const [dataInicioStr, setDataInicioStr] = useState('');
   const [dataFimStr, setDataFimStr] = useState('');
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [notaSelecionada, setNotaSelecionada] = useState<{
     venda: Venda;
     itens: Compra[];
   } | null>(null);
   const [notaAberta, setNotaAberta] = useState(false);
+  const [acaoMenu, setAcaoMenu] = useState<
+    | { tipo: 'compra'; compra: Compra }
+    | { tipo: 'venda'; venda: Venda; itens: Compra[]; titulo: string }
+    | null
+  >(null);
+  const [acaoMenuAberto, setAcaoMenuAberto] = useState(false);
 
   const onRefresh = useCallback(async () => {
     setAtualizando(true);
@@ -274,144 +280,43 @@ export default function HistoricoScreen() {
           </Pressable>
         </View>
 
-        <View
-          style={[
-            styles.buscaBox,
-            { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
-          ]}
-        >
-          <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
-          <TextInput
-            style={[styles.buscaInput, { color: cores.texto }]}
-            placeholder={
-              abaAtiva === 'compras'
-                ? 'Buscar por produto ou detalhe'
-                : 'Buscar por produto, comprador ou pagamento'
-            }
-            placeholderTextColor={cores.textoTerciario}
-            value={busca}
-            onChangeText={setBusca}
-            accessibilityLabel="Buscar no histórico"
-          />
-          {busca.length > 0 && (
-            <Pressable
-              onPress={() => setBusca('')}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Limpar busca"
-            >
-              <Ionicons name="close-circle" size={17} color={cores.textoTerciario} />
-            </Pressable>
-          )}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-        >
-          {(
-            [
-              { id: 'tudo', label: 'Tudo' },
-              { id: '7d', label: '7 dias' },
-              { id: '30d', label: '30 dias' },
-              { id: 'mes', label: 'Este mês' },
-              { id: 'personalizado', label: 'Período' },
-            ] as const
-          ).map((op) => {
-            const ativo = periodo === op.id;
-            return (
-              <Pressable
-                key={op.id}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
-                    borderColor: ativo ? cores.primariaBorda : cores.borda,
-                  },
-                ]}
-                onPress={() => setPeriodo(op.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: ativo }}
-              >
-                <Text
-                  style={[
-                    styles.chipTexto,
-                    { color: ativo ? cores.primariaTexto : cores.textoSecundario },
-                  ]}
-                >
-                  {op.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-
-          {temFiltrosAtivos && (
-            <Pressable
-              style={[
-                styles.chip,
-                { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
-              ]}
-              onPress={limparFiltros}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.chipTexto, { color: cores.erro }]}>Limpar</Text>
-            </Pressable>
-          )}
-        </ScrollView>
-
-        {periodo === 'personalizado' && (
-          <Animated.View
-            entering={
-              reduzirMovimento
-                ? undefined
-                : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
-            }
-            exiting={reduzirMovimento ? undefined : FadeOutUp.duration(140)}
-            style={styles.filterContainer}
+        <View style={styles.buscaFiltroRow}>
+          <View
+            style={[
+              styles.buscaBox,
+              { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+            ]}
           >
-            <View style={styles.filterGroup}>
-              <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
-                Data inicial
-              </Text>
-              <TextInput
-                style={[
-                  styles.filterInput,
-                  {
-                    backgroundColor: cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                    color: cores.texto,
-                  },
-                ]}
-                placeholder="DD/MM/AAAA"
-                placeholderTextColor={cores.textoTerciario}
-                keyboardType="number-pad"
-                value={dataInicioStr}
-                onChangeText={(txt) => setDataInicioStr(maskData(txt))}
-              />
-            </View>
-            <View style={styles.filterGroup}>
-              <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
-                Data final
-              </Text>
-              <TextInput
-                style={[
-                  styles.filterInput,
-                  {
-                    backgroundColor: cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                    color: cores.texto,
-                  },
-                ]}
-                placeholder="DD/MM/AAAA"
-                placeholderTextColor={cores.textoTerciario}
-                keyboardType="number-pad"
-                value={dataFimStr}
-                onChangeText={(txt) => setDataFimStr(maskData(txt))}
-              />
-            </View>
-          </Animated.View>
-        )}
+            <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
+            <TextInput
+              style={[styles.buscaInput, { color: cores.texto }]}
+              placeholder={
+                abaAtiva === 'compras'
+                  ? 'Buscar por produto ou detalhe'
+                  : 'Buscar por produto, comprador ou pagamento'
+              }
+              placeholderTextColor={cores.textoTerciario}
+              value={busca}
+              onChangeText={setBusca}
+              accessibilityLabel="Buscar no histórico"
+            />
+            {busca.length > 0 && (
+              <Pressable
+                onPress={() => setBusca('')}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Limpar busca"
+              >
+                <Ionicons name="close-circle" size={17} color={cores.textoTerciario} />
+              </Pressable>
+            )}
+          </View>
+
+          <BotaoFiltros
+            ativos={periodo !== 'tudo' ? 1 : 0}
+            onPress={() => setFiltrosAbertos(true)}
+          />
+        </View>
 
         <View
           style={[
@@ -550,7 +455,24 @@ export default function HistoricoScreen() {
                     {disponivel && (
                       <View style={styles.acoesRow}>
                         <Pressable
-                          style={styles.acaoBtn}
+                          style={(state) => {
+                            const { pressed, hovered } = state as {
+                              pressed: boolean;
+                              hovered?: boolean;
+                            };
+                            const ativo = pressed || hovered;
+                            return [
+                              styles.acaoPillPrimaria,
+                              {
+                                backgroundColor: pressed
+                                  ? cores.primariaEscura
+                                  : hovered
+                                    ? cores.primaria
+                                    : cores.primariaSuave,
+                                borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                              },
+                            ];
+                          }}
                           onPress={() =>
                             router.push({
                               pathname: '/(drawer)/venda/nova',
@@ -559,48 +481,49 @@ export default function HistoricoScreen() {
                           }
                           accessibilityRole="button"
                         >
-                          <Ionicons name="cash-outline" size={14} color={cores.sucesso} />
-                          <Text style={[styles.acaoTexto, { color: cores.sucesso }]}>
-                            Vender
-                          </Text>
+                          {(state) => {
+                            const { pressed, hovered } = state as {
+                              pressed: boolean;
+                              hovered?: boolean;
+                            };
+                            const ativo = pressed || hovered;
+                            return (
+                              <Text
+                                style={[
+                                  styles.acaoTexto,
+                                  {
+                                    color: ativo
+                                      ? cores.textoSobrePrimaria
+                                      : cores.primariaTexto,
+                                  },
+                                ]}
+                              >
+                                Vender
+                              </Text>
+                            );
+                          }}
                         </Pressable>
 
                         <Pressable
-                          style={styles.acaoBtn}
-                          onPress={() =>
-                            router.push({
-                              pathname: '/(drawer)/compra/novo',
-                              params: { id: item.id },
-                            })
-                          }
+                          style={({ pressed }) => [
+                            styles.btnMais,
+                            {
+                              backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+                              borderColor: cores.borda,
+                            },
+                          ]}
+                          onPress={() => {
+                            setAcaoMenu({ tipo: 'compra', compra: item });
+                            setAcaoMenuAberto(true);
+                          }}
                           accessibilityRole="button"
+                          accessibilityLabel={`Mais ações para ${item.nomeProduto}`}
                         >
-                          <Ionicons name="create-outline" size={14} color={cores.primaria} />
-                          <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
-                            Editar
-                          </Text>
-                        </Pressable>
-
-                        <Pressable
-                          style={styles.acaoBtn}
-                          onPress={() =>
-                            confirmar(
-                              'Excluir compra',
-                              `Excluir "${item.nomeProduto}"?`,
-                              () =>
-                                void executar(
-                                  () => excluirCompra(item.id),
-                                  'Compra excluída.'
-                                ),
-                              'Excluir'
-                            )
-                          }
-                          accessibilityRole="button"
-                        >
-                          <Ionicons name="trash-outline" size={14} color={cores.erro} />
-                          <Text style={[styles.acaoTexto, { color: cores.erro }]}>
-                            Excluir
-                          </Text>
+                          <Ionicons
+                            name="ellipsis-horizontal"
+                            size={18}
+                            color={cores.texto}
+                          />
                         </Pressable>
                       </View>
                     )}
@@ -780,76 +703,102 @@ export default function HistoricoScreen() {
                   <View style={[styles.cardFooter, { borderTopColor: cores.divisor }]}>
                     <View style={styles.acoesRow}>
                       <Pressable
-                        style={styles.acaoBtn}
+                        style={(state) => {
+                          const { pressed, hovered } = state as {
+                            pressed: boolean;
+                            hovered?: boolean;
+                          };
+                          const ativo = pressed || hovered;
+                          return [
+                            styles.acaoPillPrimaria,
+                            {
+                              backgroundColor: pressed
+                                ? cores.primariaEscura
+                                : hovered
+                                  ? cores.primaria
+                                  : cores.primariaSuave,
+                              borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                            },
+                          ];
+                        }}
                         onPress={() => {
                           setNotaSelecionada({ venda: item, itens: itensDaVenda });
                           setNotaAberta(true);
                         }}
                         accessibilityRole="button"
                       >
-                        <Ionicons
-                          name="document-text-outline"
-                          size={14}
-                          color={cores.primaria}
-                        />
-                        <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
-                          Nota
-                        </Text>
+                        {(state) => {
+                          const { pressed, hovered } = state as {
+                            pressed: boolean;
+                            hovered?: boolean;
+                          };
+                          const ativo = pressed || hovered;
+                          return (
+                            <>
+                              <Ionicons
+                                name="document-text-outline"
+                                size={15}
+                                color={ativo ? cores.textoSobrePrimaria : cores.primariaTexto}
+                              />
+                              <Text
+                                style={[
+                                  styles.acaoTexto,
+                                  {
+                                    color: ativo
+                                      ? cores.textoSobrePrimaria
+                                      : cores.primariaTexto,
+                                  },
+                                ]}
+                              >
+                                Nota
+                              </Text>
+                            </>
+                          );
+                        }}
                       </Pressable>
 
                       {temWhats && (
                         <Pressable
-                          style={styles.acaoBtn}
+                          style={({ pressed }) => [
+                            styles.acaoPillNeutra,
+                            {
+                              backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+                              borderColor: cores.borda,
+                            },
+                          ]}
                           onPress={() =>
                             void abrirWhatsApp(item.compradorTelefone, nomeProduto)
                           }
                           accessibilityRole="button"
                         >
-                          <Ionicons name="logo-whatsapp" size={14} color={cores.sucesso} />
-                          <Text style={[styles.acaoTexto, { color: cores.sucesso }]}>
+                          <Ionicons name="logo-whatsapp" size={15} color={cores.texto} />
+                          <Text style={[styles.acaoTexto, { color: cores.texto }]}>
                             WhatsApp
                           </Text>
                         </Pressable>
                       )}
 
                       <Pressable
-                        style={styles.acaoBtn}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/(drawer)/venda/nova',
-                            params: { vendaId: item.id },
-                          })
-                        }
+                        style={({ pressed }) => [
+                          styles.btnMais,
+                          {
+                            backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+                            borderColor: cores.borda,
+                          },
+                        ]}
+                        onPress={() => {
+                          setAcaoMenu({
+                            tipo: 'venda',
+                            venda: item,
+                            itens: itensDaVenda,
+                            titulo: nomeProduto,
+                          });
+                          setAcaoMenuAberto(true);
+                        }}
                         accessibilityRole="button"
+                        accessibilityLabel={`Mais ações para venda de ${nomeProduto}`}
                       >
-                        <Ionicons name="create-outline" size={14} color={cores.primaria} />
-                        <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
-                          Editar
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        style={styles.acaoBtn}
-                        onPress={() =>
-                          confirmar(
-                            'Estornar venda',
-                            ehCombo
-                              ? `Desfazer esta venda combo ("${nomeProduto}")? Todos os ${itensDaVenda.length} itens voltarão ao estoque disponível.`
-                              : `Desfazer a venda de "${nomeProduto}"? O item voltará ao estoque disponível.`,
-                            () =>
-                              void executar(
-                                () => estornarVenda(item.id),
-                                'Venda estornada.'
-                              ),
-                            'Estornar'
-                          )
-                        }
-                        accessibilityRole="button"
-                      >
-                        <Ionicons name="return-up-back-outline" size={14} color={cores.erro} />
-                        <Text style={[styles.acaoTexto, { color: cores.erro }]}>
-                          Estornar
-                        </Text>
+                        <Ionicons name="ellipsis-horizontal" size={18} color={cores.texto} />
                       </Pressable>
                     </View>
                   </View>
@@ -867,12 +816,322 @@ export default function HistoricoScreen() {
         itens={notaSelecionada?.itens ?? []}
         onClose={() => setNotaAberta(false)}
       />
+
+      {/* Menu "•••" de ações secundárias e destrutivas separadas */}
+      <AnimatedSheetModal
+        visible={acaoMenuAberto}
+        onClose={() => setAcaoMenuAberto(false)}
+      >
+        {acaoMenu && (
+          <View style={styles.filtroSheet}>
+            <View style={styles.filtroSheetHeader}>
+              <Text
+                style={[styles.filtroSheetTitulo, { color: cores.texto, flex: 1 }]}
+                numberOfLines={1}
+              >
+                {acaoMenu.tipo === 'compra' ? acaoMenu.compra.nomeProduto : acaoMenu.titulo}
+              </Text>
+              <Pressable
+                style={[
+                  styles.filtroSheetClose,
+                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                ]}
+                onPress={() => setAcaoMenuAberto(false)}
+              >
+                <Ionicons name="close" size={20} color={cores.texto} />
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.filtroLista,
+                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+              ]}
+            >
+              <Pressable
+                style={styles.menuAcaoRow}
+                onPress={() => {
+                  setAcaoMenuAberto(false);
+                  if (acaoMenu.tipo === 'compra') {
+                    router.push({
+                      pathname: '/(drawer)/compra/novo',
+                      params: { id: acaoMenu.compra.id, origem: 'historico' },
+                    });
+                  } else {
+                    router.push({
+                      pathname: '/(drawer)/venda/nova',
+                      params: { vendaId: acaoMenu.venda.id },
+                    });
+                  }
+                }}
+              >
+                <Ionicons name="create-outline" size={20} color={cores.primaria} />
+                <Text style={[styles.menuAcaoTxt, { color: cores.texto }]}>
+                  {acaoMenu.tipo === 'compra' ? 'Editar item' : 'Editar venda'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.menuAcaoRow,
+                  { borderTopWidth: 1, borderTopColor: cores.divisor },
+                ]}
+                onPress={() => {
+                  setAcaoMenuAberto(false);
+                  if (acaoMenu.tipo === 'compra') {
+                    const c = acaoMenu.compra;
+                    confirmar(
+                      'Excluir compra',
+                      `Remover "${c.nomeProduto}" do estoque?`,
+                      () => void executar(() => excluirCompra(c.id), 'Compra excluída.'),
+                      'Excluir'
+                    );
+                  } else {
+                    const v = acaoMenu.venda;
+                    const ehCombo = acaoMenu.itens.length > 1;
+                    confirmar(
+                      'Estornar venda',
+                      ehCombo
+                        ? `Desfazer esta venda combo ("${acaoMenu.titulo}")? Todos os ${acaoMenu.itens.length} itens voltarão ao estoque.`
+                        : `Desfazer a venda de "${acaoMenu.titulo}"? O item voltará ao estoque.`,
+                      () => void executar(() => estornarVenda(v.id), 'Venda estornada.'),
+                      'Estornar'
+                    );
+                  }
+                }}
+              >
+                <Ionicons
+                  name={
+                    acaoMenu.tipo === 'compra'
+                      ? 'trash-outline'
+                      : 'return-up-back-outline'
+                  }
+                  size={20}
+                  color={cores.erro}
+                />
+                <Text style={[styles.menuAcaoTxt, { color: cores.erro }]}>
+                  {acaoMenu.tipo === 'compra' ? 'Excluir compra' : 'Estornar venda'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </AnimatedSheetModal>
+
+      {/* Gaveta de filtros do Histórico */}
+      <AnimatedSheetModal
+        visible={filtrosAbertos}
+        onClose={() => setFiltrosAbertos(false)}
+      >
+        <ScrollView contentContainerStyle={styles.filtroSheet}>
+          <View style={styles.filtroSheetHeader}>
+            <Text style={[styles.filtroSheetTitulo, { color: cores.texto }]}>
+              Filtrar histórico
+            </Text>
+            <Pressable
+              style={[
+                styles.filtroSheetClose,
+                { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+              ]}
+              onPress={() => setFiltrosAbertos(false)}
+            >
+              <Ionicons name="close" size={20} color={cores.texto} />
+            </Pressable>
+          </View>
+
+          <View
+            style={[
+              styles.filtroLista,
+              { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+            ]}
+          >
+            {(
+              [
+                { id: 'tudo', label: 'Todo o período' },
+                { id: '7d', label: 'Últimos 7 dias' },
+                { id: '30d', label: 'Últimos 30 dias' },
+                { id: 'mes', label: 'Este mês' },
+                { id: 'personalizado', label: 'Período personalizado' },
+              ] as const
+            ).map((op, idx) => {
+              const ativo = periodo === op.id;
+              return (
+                <Pressable
+                  key={op.id}
+                  style={[
+                    styles.filtroListaRow,
+                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                    ativo && { backgroundColor: cores.primariaSuave },
+                  ]}
+                  onPress={() => setPeriodo(op.id)}
+                >
+                  <Text
+                    style={[
+                      styles.filtroListaTxt,
+                      {
+                        color: ativo ? cores.primariaTexto : cores.texto,
+                        fontWeight: ativo ? '600' : '400',
+                      },
+                    ]}
+                  >
+                    {op.label}
+                  </Text>
+                  <Ionicons
+                    name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={20}
+                    color={ativo ? cores.primaria : cores.bordaForte}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {periodo === 'personalizado' && (
+            <View style={styles.filterContainer}>
+              <View style={styles.filterGroup}>
+                <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
+                  Data inicial
+                </Text>
+                <TextInput
+                  style={[
+                    styles.filterInput,
+                    {
+                      backgroundColor: cores.fundoCard,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="DD/MM/AAAA"
+                  placeholderTextColor={cores.textoTerciario}
+                  keyboardType="number-pad"
+                  value={dataInicioStr}
+                  onChangeText={(txt) => setDataInicioStr(maskData(txt))}
+                />
+              </View>
+              <View style={styles.filterGroup}>
+                <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
+                  Data final
+                </Text>
+                <TextInput
+                  style={[
+                    styles.filterInput,
+                    {
+                      backgroundColor: cores.fundoCard,
+                      borderColor: cores.bordaForte,
+                      color: cores.texto,
+                    },
+                  ]}
+                  placeholder="DD/MM/AAAA"
+                  placeholderTextColor={cores.textoTerciario}
+                  keyboardType="number-pad"
+                  value={dataFimStr}
+                  onChangeText={(txt) => setDataFimStr(maskData(txt))}
+                />
+              </View>
+            </View>
+          )}
+
+          <View style={styles.filtroRodape}>
+            {temFiltrosAtivos && (
+              <Pressable
+                style={[
+                  styles.filtroBtnSec,
+                  { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                ]}
+                onPress={() => {
+                  limparFiltros();
+                  setFiltrosAbertos(false);
+                }}
+              >
+                <Text style={[styles.filtroBtnSecTxt, { color: cores.texto }]}>Limpar</Text>
+              </Pressable>
+            )}
+            <Pressable
+              style={[styles.filtroBtnPrim, { backgroundColor: cores.primaria }]}
+              onPress={() => setFiltrosAbertos(false)}
+            >
+              <Text style={[styles.filtroBtnPrimTxt, { color: cores.textoSobrePrimaria }]}>
+                Aplicar
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </AnimatedSheetModal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  buscaFiltroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  filtroSheet: {
+    padding: ESPACAMENTO.lg,
+    paddingTop: ESPACAMENTO.sm,
+    gap: ESPACAMENTO.md,
+  },
+  filtroSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  filtroSheetTitulo: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  filtroSheetClose: {
+    width: 38,
+    height: 38,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filtroLista: {
+    borderRadius: RAIO.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  filtroListaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 46,
+    paddingHorizontal: 14,
+  },
+  filtroListaTxt: {
+    fontSize: 14,
+  },
+  filtroRodape: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  filtroBtnSec: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filtroBtnSecTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  filtroBtnPrim: {
+    flex: 1.4,
+    minHeight: 44,
+    borderRadius: RAIO.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filtroBtnPrimTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
   topoWrapper: {
     width: '100%',
     maxWidth: LARGURA_MAXIMA.conteudo,
@@ -1078,15 +1337,47 @@ const styles = StyleSheet.create({
   acoesRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 8,
     marginLeft: 'auto',
   },
-  acaoBtn: {
+  acaoPillPrimaria: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minHeight: 32,
-    paddingHorizontal: 2,
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  acaoPillNeutra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnMais: {
+    width: 40,
+    height: 40,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuAcaoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+  },
+  menuAcaoTxt: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   acaoTexto: {
     fontSize: 13,
