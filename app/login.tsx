@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,18 +17,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { useTheme } from '../src/store/useThemeStore';
+import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
 
 type Modo = 'entrar' | 'cadastrar';
+
+const LOGO_ROLO = require('../assets/logo-rolo.png');
 
 export default function LoginScreen() {
   const { entrar, cadastrar, recuperarSenha } = useAuthStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores, isDark, alternarTema } = useTheme();
+  const reduzirMovimento = useReducedMotion();
 
   const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
@@ -83,7 +88,7 @@ export default function LoginScreen() {
               borderColor: cores.borda,
             },
           ]}
-          onPress={() => void alternarTema()}
+          onPress={(e) => void alternarTema(extrairOrigemEvento(e))}
           accessibilityRole="button"
           accessibilityLabel={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
         >
@@ -106,13 +111,25 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.cardWrapper}>
+          <Animated.View
+            entering={
+              reduzirMovimento
+                ? undefined
+                : FadeInDown.duration(260).easing(Easing.out(Easing.cubic))
+            }
+            style={styles.cardWrapper}
+          >
             {/* Marca */}
             <View style={styles.brand}>
               <View style={[styles.logoBox, { backgroundColor: cores.primaria }]}>
-                <Ionicons name="stats-chart" size={24} color={cores.textoSobrePrimaria} />
+                <Image
+                  source={LOGO_ROLO}
+                  style={styles.logoImg}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
               </View>
-              <Text style={[styles.titulo, { color: cores.texto }]}>GestorLucro</Text>
+              <Text style={[styles.titulo, { color: cores.texto }]}>Lucrando</Text>
               <Text style={[styles.subtitulo, { color: cores.textoSecundario }]}>
                 Estoque, vendas e margem líquida sem planilhas.
               </Text>
@@ -268,7 +285,7 @@ export default function LoginScreen() {
                 )}
               </Pressable>
             </View>
-          </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -318,6 +335,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
+  },
+  logoImg: {
+    width: 30,
+    height: 30,
   },
   titulo: {
     fontSize: 26,

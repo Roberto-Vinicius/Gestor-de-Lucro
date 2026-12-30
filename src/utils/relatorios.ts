@@ -157,7 +157,7 @@ export function gerarResumoTexto(
   const capitalEstoque = disponiveis.reduce((acc, c) => acc + c.valorCompra, 0);
 
   const linhas = [
-    `GestorLucro — Resumo dos últimos ${meses} meses`,
+    `Lucrando — Resumo dos últimos ${meses} meses`,
     `Gerado em: ${agora.toLocaleDateString('pt-BR')}`,
     '',
     `Faturamento: ${formatarMoeda(kpis.faturamento)}`,
@@ -175,44 +175,53 @@ export function gerarResumoTexto(
   return linhas.join('\n');
 }
 
-// ─── CSV ─────────────────────────────────────────────────────────────────────
+// ─── CSV (com proteção contra Formula Injection em Excel/LibreOffice) ────────
 
-function celula(v: string | number): string {
-  const s = String(v);
+const PREFIXO_FORMULA = /^[=+\-@\t\r]/;
+
+function celula(v: string | number, ehNumerico = false): string {
+  let s = String(v);
+  // Neutraliza injeção de fórmulas (=CMD, +..., @..., -...) em campos textuais
+  if (!ehNumerico && PREFIXO_FORMULA.test(s)) {
+    s = `'${s}`;
+  }
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 const num = (n: number) => n.toFixed(2).replace('.', ',');
 const data = (d: Date) => d.toLocaleDateString('pt-BR');
 
-/** CSV com separador ";" (padrão do Excel em pt-BR). */
+/** CSV com separador ";" (padrão do Excel em pt-BR) e proteção contra formula injection. */
 export function gerarCsv(compras: Compra[], vendas: Venda[]): string {
-  const linhas: (string | number)[][] = [
-    [
-      'Produto',
-      'Data compra',
-      'Custo',
-      'Status',
-      'Data venda',
-      'Valor venda',
-      'Lucro',
-      'Margem %',
-      'Comprador',
-    ],
+  const cabecalho = [
+    'Produto',
+    'Data compra',
+    'Custo',
+    'Status',
+    'Data venda',
+    'Valor venda',
+    'Lucro',
+    'Margem %',
+    'Comprador',
+    'Forma pagamento',
   ];
+  const linhas: string[] = [cabecalho.map((h) => celula(h)).join(';')];
+
   for (const c of compras) {
     const v = vendas.find((x) => obterCompraIdsDaVenda(x).includes(c.id));
-    linhas.push([
-      c.nomeProduto,
-      data(c.dataCompra),
-      num(c.valorCompra),
-      c.status,
-      v ? data(v.dataVenda) : '',
-      v ? num(v.valorVenda) : '',
-      v ? num(v.lucroReais) : '',
-      v ? num(v.margemLucroPorcentagem) : '',
-      v?.compradorNome ?? '',
-    ]);
+    const linha = [
+      celula(c.nomeProduto),
+      celula(data(c.dataCompra)),
+      celula(num(c.valorCompra), true),
+      celula(c.status),
+      celula(v ? data(v.dataVenda) : ''),
+      celula(v ? num(v.valorVenda) : '', true),
+      celula(v ? num(v.lucroReais) : '', true),
+      celula(v ? num(v.margemLucroPorcentagem) : '', true),
+      celula(v?.compradorNome ?? ''),
+      celula(v?.observacaoVenda ?? ''),
+    ];
+    linhas.push(linha.join(';'));
   }
-  return linhas.map((l) => l.map(celula).join(';')).join('\r\n');
+  return linhas.join('\r\n');
 }

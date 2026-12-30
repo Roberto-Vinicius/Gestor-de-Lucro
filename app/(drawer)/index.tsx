@@ -9,7 +9,6 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,9 +18,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
 import { CardCompra } from '../../src/components/CardCompra';
 import { LoadingOverlay } from '../../src/components/LoadingOverlay';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, RECURSOS } from '../../src/constants';
 import { sugerirPrecoComMuse } from '../../src/services/museService';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -63,12 +64,18 @@ export default function DashboardScreen() {
   const [filtroTipo, setFiltroTipo] = useState<FiltroTipoEstoque>('todos');
   const [ordenacao, setOrdenacao] = useState<OrdenacaoEstoque>('recentes');
   const [itemDetalhe, setItemDetalhe] = useState<Compra | null>(null);
+  const [modalDetalheAberto, setModalDetalheAberto] = useState(false);
   const [sugestaoMuse, setSugestaoMuse] = useState<SugestaoPrecoMuse | null>(null);
   const [carregandoMuse, setCarregandoMuse] = useState(false);
 
   const abrirDetalhe = useCallback((compra: Compra) => {
     setSugestaoMuse(null);
     setItemDetalhe(compra);
+    setModalDetalheAberto(true);
+  }, []);
+
+  const fecharDetalhe = useCallback(() => {
+    setModalDetalheAberto(false);
   }, []);
 
   const pedirSugestaoMuse = useCallback(async () => {
@@ -181,7 +188,7 @@ export default function DashboardScreen() {
 
   const abrirVenda = useCallback(
     (compra: Compra, precoSugerido?: number) => {
-      setItemDetalhe(null);
+      setModalDetalheAberto(false);
       setSugestaoMuse(null);
       router.push({
         pathname: '/(drawer)/venda/nova',
@@ -198,7 +205,7 @@ export default function DashboardScreen() {
 
   const abrirEdicao = useCallback(
     (compra: Compra) => {
-      setItemDetalhe(null);
+      setModalDetalheAberto(false);
       router.push({ pathname: '/(drawer)/compra/novo', params: { id: compra.id } });
     },
     [router]
@@ -206,13 +213,13 @@ export default function DashboardScreen() {
 
   const confirmarExclusao = useCallback(
     (compra: Compra) => {
+      setModalDetalheAberto(false);
       confirmar(
         'Excluir produto',
         `Remover "${compra.nomeProduto}" do estoque?`,
         async () => {
           try {
             const { offline } = await excluirCompra(compra.id);
-            setItemDetalhe(null);
             mostrarSnackbar(
               offline ? 'Exclusão salva offline.' : 'Produto removido do estoque.',
               'sucesso'
@@ -252,10 +259,12 @@ export default function DashboardScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
 
-      <FlashList
-        data={comprasDisponiveis}
-        renderItem={renderCompra}
-        keyExtractor={(item) => item.id}
+      <ScreenTransition>
+        <FlashList
+          data={comprasDisponiveis}
+          renderItem={renderCompra}
+          keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
         ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
         refreshControl={
           <RefreshControl
@@ -643,23 +652,12 @@ export default function DashboardScreen() {
           </View>
         }
       />
+      </ScreenTransition>
 
       {/* Painel de Detalhes do Produto */}
-      <Modal
-        visible={itemDetalhe !== null}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setItemDetalhe(null)}
-      >
-        <View style={[styles.modalOverlay, { backgroundColor: cores.overlay }]}>
-          <View
-            style={[
-              styles.modalSheet,
-              { backgroundColor: cores.fundoSecundario, borderColor: cores.borda },
-            ]}
-          >
-            {itemDetalhe && (
-              <ScrollView contentContainerStyle={styles.modalScroll}>
+      <AnimatedSheetModal visible={modalDetalheAberto} onClose={fecharDetalhe}>
+        {itemDetalhe && (
+          <ScrollView contentContainerStyle={styles.modalScroll}>
                 <View style={styles.modalHeader}>
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={[styles.modalTitulo, { color: cores.texto }]}>
@@ -678,7 +676,7 @@ export default function DashboardScreen() {
                         borderColor: cores.borda,
                       },
                     ]}
-                    onPress={() => setItemDetalhe(null)}
+                    onPress={fecharDetalhe}
                     accessibilityRole="button"
                     accessibilityLabel="Fechar detalhes"
                   >
@@ -923,11 +921,9 @@ export default function DashboardScreen() {
                     <Text style={[styles.modalBtnSecTexto, { color: cores.erro }]}>Excluir</Text>
                   </Pressable>
                 </View>
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
+          </ScrollView>
+        )}
+      </AnimatedSheetModal>
     </SafeAreaView>
   );
 }
@@ -1210,22 +1206,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    width: '100%',
-    maxWidth: LARGURA_MAXIMA.formulario,
-    alignSelf: 'center',
-    borderTopLeftRadius: RAIO.xl,
-    borderTopRightRadius: RAIO.xl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    maxHeight: '85%',
-  },
   modalScroll: {
     padding: ESPACAMENTO.lg,
+    paddingTop: ESPACAMENTO.sm,
     gap: ESPACAMENTO.md,
   },
   modalHeader: {

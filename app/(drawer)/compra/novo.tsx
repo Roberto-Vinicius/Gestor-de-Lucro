@@ -17,8 +17,16 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, RECURSOS } from '../../../src/constants';
 import {
   extrairCompraComMuse,
@@ -87,6 +95,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   const { adicionarCompra, adicionarLote, editarCompra, online } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const reduzirMovimento = useReducedMotion();
 
   const [modo, setModo] = useState<ModoCadastro>('unico');
 
@@ -339,7 +348,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
     }
 
     const valor = desmaskMoeda(valorCompraStr);
-    if (valor < 0 || (tipoUnico === 'produto' && valor <= 0)) {
+    if (valor < 0) {
       mostrarSnackbar('Informe um valor de compra válido.', 'aviso');
       return;
     }
@@ -489,7 +498,14 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
             </Pressable>
 
             {museAberto && (
-              <View style={[styles.museBody, { borderTopColor: cores.divisor }]}>
+              <Animated.View
+                entering={
+                  reduzirMovimento
+                    ? undefined
+                    : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
+                }
+                style={[styles.museBody, { borderTopColor: cores.divisor }]}
+              >
                 <Text style={[styles.museHint, { color: cores.textoSecundario }]}>
                   Cole uma mensagem ou descreva a compra (ex: &quot;iPhone 13 128GB azul 2350 ontem no pix do Carlos&quot;).
                 </Text>
@@ -556,14 +572,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     <Text style={[styles.btnMuseTexto, { color: cores.texto }]}>Usar foto</Text>
                   </Pressable>
                 </View>
-              </View>
+              </Animated.View>
             )}
           </View>
         )}
 
         {/* ─── FORMULÁRIO: ITEM ÚNICO / EDIÇÃO ─────────────────────────── */}
         {(emEdicao || modo === 'unico') && (
-          <View
+          <Animated.View
+            key="modo-unico"
+            entering={reduzirMovimento ? undefined : FadeIn.duration(200)}
             style={[
               styles.card,
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
@@ -755,12 +773,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 onChangeText={setObservacao}
               />
             </View>
-          </View>
+          </Animated.View>
         )}
 
         {/* ─── FORMULÁRIO: DESMEMBRAR LOTE ─────────────────────────────── */}
         {!emEdicao && modo === 'lote' && (
-          <>
+          <Animated.View
+            key="modo-lote"
+            entering={reduzirMovimento ? undefined : FadeIn.duration(200)}
+            style={styles.loteContainer}
+          >
             {/* Bloco 1: Cabeçalho do lote */}
             <View
               style={[
@@ -906,8 +928,14 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               </View>
 
               {itensLote.map((item, idx) => (
-                <View
+                <Animated.View
                   key={item.chave}
+                  entering={
+                    reduzirMovimento
+                      ? undefined
+                      : FadeInDown.duration(190).easing(Easing.out(Easing.cubic))
+                  }
+                  layout={reduzirMovimento ? undefined : LinearTransition.duration(180)}
                   style={[
                     styles.itemLoteCard,
                     { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
@@ -1043,7 +1071,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     value={item.detalhes}
                     onChangeText={(txt) => atualizarItemLote(item.chave, { detalhes: txt })}
                   />
-                </View>
+                </Animated.View>
               ))}
 
               {/* Atalhos rápidos para adicionar acessórios */}
@@ -1167,7 +1195,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 )}
               </View>
             </View>
-          </>
+          </Animated.View>
         )}
 
         <View style={styles.botoesAcao}>
@@ -1243,22 +1271,25 @@ export default function NovaCompraScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <FormularioCompra
-          key={emEdicao?.id ?? 'nova-compra'}
-          emEdicao={emEdicao}
-          onConcluirEdicao={concluirEdicao}
-        />
-      </KeyboardAvoidingView>
+      <ScreenTransition>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <FormularioCompra
+            key={emEdicao?.id ?? 'nova-compra'}
+            emEdicao={emEdicao}
+            onConcluirEdicao={concluirEdicao}
+          />
+        </KeyboardAvoidingView>
+      </ScreenTransition>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  loteContainer: { gap: ESPACAMENTO.md },
   scrollContent: {
     padding: ESPACAMENTO.md,
     paddingBottom: ESPACAMENTO.xxl,

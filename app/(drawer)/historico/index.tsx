@@ -17,12 +17,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOutUp,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
+import type { Compra, Venda } from '../../../src/types';
 import { confirmar } from '../../../src/utils/alert';
 import {
   formatarDataBr,
@@ -43,6 +53,7 @@ export default function HistoricoScreen() {
   const router = useRouter();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const reduzirMovimento = useReducedMotion();
 
   const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
   const [busca, setBusca] = useState('');
@@ -50,6 +61,11 @@ export default function HistoricoScreen() {
   const [dataInicioStr, setDataInicioStr] = useState('');
   const [dataFimStr, setDataFimStr] = useState('');
   const [atualizando, setAtualizando] = useState(false);
+  const [notaSelecionada, setNotaSelecionada] = useState<{
+    venda: Venda;
+    itens: Compra[];
+  } | null>(null);
+  const [notaAberta, setNotaAberta] = useState(false);
 
   const onRefresh = useCallback(async () => {
     setAtualizando(true);
@@ -149,7 +165,8 @@ export default function HistoricoScreen() {
           const achou =
             nomes.includes(termo) ||
             v.compradorNome.toLowerCase().includes(termo) ||
-            v.compradorTelefone.toLowerCase().includes(termo);
+            v.compradorTelefone.toLowerCase().includes(termo) ||
+            v.observacaoVenda.toLowerCase().includes(termo);
           if (!achou) return false;
         }
         if (intervaloDatas.inicio && v.dataVenda < intervaloDatas.inicio) return false;
@@ -196,7 +213,8 @@ export default function HistoricoScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
 
-      <View style={styles.topoWrapper}>
+      <ScreenTransition>
+        <View style={styles.topoWrapper}>
         <View
           style={[
             styles.tabsContainer,
@@ -264,7 +282,7 @@ export default function HistoricoScreen() {
             placeholder={
               abaAtiva === 'compras'
                 ? 'Buscar por produto ou detalhe'
-                : 'Buscar por produto ou comprador'
+                : 'Buscar por produto, comprador ou pagamento'
             }
             placeholderTextColor={cores.textoTerciario}
             value={busca}
@@ -339,7 +357,15 @@ export default function HistoricoScreen() {
         </ScrollView>
 
         {periodo === 'personalizado' && (
-          <View style={styles.filterContainer}>
+          <Animated.View
+            entering={
+              reduzirMovimento
+                ? undefined
+                : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
+            }
+            exiting={reduzirMovimento ? undefined : FadeOutUp.duration(140)}
+            style={styles.filterContainer}
+          >
             <View style={styles.filterGroup}>
               <Text style={[styles.filterLabel, { color: cores.textoSecundario }]}>
                 Data inicial
@@ -380,7 +406,7 @@ export default function HistoricoScreen() {
                 onChangeText={(txt) => setDataFimStr(maskData(txt))}
               />
             </View>
-          </View>
+          </Animated.View>
         )}
 
         <View
@@ -427,11 +453,16 @@ export default function HistoricoScreen() {
         </View>
       </View>
 
-      <View style={styles.listContainer}>
+      <Animated.View
+        key={abaAtiva}
+        entering={reduzirMovimento ? undefined : FadeIn.duration(180)}
+        style={styles.listContainer}
+      >
         {abaAtiva === 'compras' ? (
           <FlatList
             data={comprasFiltradas}
             keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.flatlistContent}
             refreshControl={
               <RefreshControl
@@ -575,6 +606,7 @@ export default function HistoricoScreen() {
           <FlatList
             data={vendasFiltradas}
             keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.flatlistContent}
             refreshControl={
               <RefreshControl
@@ -643,15 +675,6 @@ export default function HistoricoScreen() {
                     </View>
                   )}
 
-                  {item.observacaoVenda ? (
-                    <Text
-                      style={[styles.cardInfoSecundaria, { color: cores.textoSecundario }]}
-                      numberOfLines={2}
-                    >
-                      {item.observacaoVenda}
-                    </Text>
-                  ) : null}
-
                   <View style={styles.badgeRow}>
                     <View
                       style={[
@@ -672,10 +695,55 @@ export default function HistoricoScreen() {
                         {item.margemLucroPorcentagem.toFixed(1)}%)
                       </Text>
                     </View>
+
+                    {item.observacaoVenda ? (
+                      <View
+                        style={[
+                          styles.badgePagamento,
+                          {
+                            backgroundColor: cores.primariaSuave,
+                            borderColor: cores.primariaBorda,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="wallet-outline"
+                          size={12}
+                          color={cores.primariaTexto}
+                        />
+                        <Text
+                          style={[
+                            styles.badgePagamentoText,
+                            { color: cores.primariaTexto },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {item.observacaoVenda}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
 
                   <View style={[styles.cardFooter, { borderTopColor: cores.divisor }]}>
                     <View style={styles.acoesRow}>
+                      <Pressable
+                        style={styles.acaoBtn}
+                        onPress={() => {
+                          setNotaSelecionada({ venda: item, itens: itensDaVenda });
+                          setNotaAberta(true);
+                        }}
+                        accessibilityRole="button"
+                      >
+                        <Ionicons
+                          name="document-text-outline"
+                          size={14}
+                          color={cores.primaria}
+                        />
+                        <Text style={[styles.acaoTexto, { color: cores.primaria }]}>
+                          Nota
+                        </Text>
+                      </Pressable>
+
                       {temWhats && (
                         <Pressable
                           style={styles.acaoBtn}
@@ -737,7 +805,15 @@ export default function HistoricoScreen() {
             }}
           />
         )}
-      </View>
+      </Animated.View>
+      </ScreenTransition>
+
+      <NotaVendaModal
+        visible={notaAberta}
+        venda={notaSelecionada?.venda ?? null}
+        itens={notaSelecionada?.itens ?? []}
+        onClose={() => setNotaAberta(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -907,6 +983,8 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   badge: {
     paddingHorizontal: 9,
@@ -919,6 +997,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
+  },
+  badgePagamento: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+    maxWidth: '100%',
+  },
+  badgePagamentoText: {
+    fontSize: 12,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   cardFooter: {
     flexDirection: 'row',

@@ -61,7 +61,9 @@ async function invocarMuse<T>(body: Record<string, unknown>): Promise<T> {
       // mantém error.message padrão
     }
 
-    console.error('[Muse]', { status, code, msg });
+    if (__DEV__) {
+      console.error('[Muse]', { status, code, msg });
+    }
 
     if (status === 404 || /not found|failed to send a request/i.test(msg)) {
       throw new MuseConfigError(

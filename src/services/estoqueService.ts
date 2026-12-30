@@ -34,18 +34,26 @@ export function mapVenda(r: any, compraIdsExtras?: string[]): Venda {
     compraIdsExtras && compraIdsExtras.length > 0
       ? Array.from(new Set(compraIdsExtras))
       : [r.compra_id];
+  const valorVenda = Number(r.valor_venda);
+  const lucroReais = Number(r.lucro_reais);
+  const margemBruta = Number(r.margem_lucro_porcentagem);
+  const margemLucroPorcentagem =
+    margemBruta === 0 && valorVenda > 0 && Math.abs(lucroReais - valorVenda) < 0.01
+      ? 100
+      : margemBruta;
+
   return {
     id: r.id,
     compraId: r.compra_id,
     compraIds: ids,
-    valorVenda: Number(r.valor_venda),
+    valorVenda,
     compradorNome: r.comprador_nome ?? '',
     compradorTelefone: r.comprador_telefone ?? '',
     observacaoVenda: r.observacao_venda ?? '',
     detalhesFinaisProduto: r.detalhes_finais_produto ?? '',
     dataVenda: new Date(r.data_venda),
-    lucroReais: Number(r.lucro_reais),
-    margemLucroPorcentagem: Number(r.margem_lucro_porcentagem),
+    lucroReais,
+    margemLucroPorcentagem,
   };
 }
 
@@ -66,7 +74,7 @@ function lancar(error: { message: string; code?: string } | null): void {
   if (!error) return;
   if (error.code === '42501' || /permission denied/i.test(error.message)) {
     throw new Error(
-      'Permissão negada no Supabase (403). Execute supabase/migrations/0003_grants.sql e 0004_lotes_e_combos.sql no SQL Editor.'
+      'Permissão negada no Supabase (403). Verifique as permissões e políticas RLS da conta.'
     );
   }
   if (
@@ -75,10 +83,25 @@ function lancar(error: { message: string; code?: string } | null): void {
     /registrar_venda_combo|venda_itens|lote_id|lote_nome|column .*tipo/i.test(error.message)
   ) {
     throw new Error(
-      'Banco ainda sem suporte a lotes/combos. Execute supabase/migrations/0004_lotes_e_combos.sql no SQL Editor do Supabase.'
+      'Banco de dados desatualizado. Execute as migrations pendentes no SQL Editor do Supabase.'
     );
   }
-  throw new Error(error.message);
+  // Preserva mensagens de negócio amigáveis das RPCs e oculta erros internos de SQL/schema
+  if (
+    error.code === 'P0001' ||
+    /não encontrad|já foram vendid|já foi vendid|selecione pelo menos|valor de venda/i.test(
+      error.message
+    )
+  ) {
+    throw new Error(error.message);
+  }
+  if (error.code === '23505') {
+    throw new Error('Registro duplicado: esta operação já foi registrada.');
+  }
+  if (error.code === '23514') {
+    throw new Error('Os dados informados não atendem às regras de validação.');
+  }
+  throw new Error('Não foi possível concluir a operação no servidor. Tente novamente.');
 }
 
 // ─── Compras ─────────────────────────────────────────────────────────────────

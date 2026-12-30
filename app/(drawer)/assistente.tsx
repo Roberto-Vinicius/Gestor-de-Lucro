@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, RECURSOS } from '../../src/constants';
 import {
   consultarMuse,
@@ -442,7 +443,8 @@ function AssistenteMuseConteudo() {
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
 
-      <KeyboardAvoidingView
+      <ScreenTransition>
+        <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
@@ -847,7 +849,8 @@ function AssistenteMuseConteudo() {
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </ScreenTransition>
     </SafeAreaView>
   );
 }

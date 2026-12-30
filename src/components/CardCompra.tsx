@@ -40,24 +40,26 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
       : cores.primaria;
 
   return (
-    <Pressable
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
         {
-          backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+          backgroundColor: cores.fundoCard,
           borderColor: paradoMuitoTempo ? cores.avisoBorda : cores.borda,
         },
         isVendido && styles.cardVendido,
       ]}
-      onPress={() => onPress?.(compra)}
-      accessibilityRole="button"
-      accessibilityLabel={`${compra.nomeProduto}, custo ${formatarMoeda(compra.valorCompra)}`}
     >
       {/* Indicador lateral sólido (3px) */}
       <View style={[styles.faixaLateral, { backgroundColor: corFaixa }]} />
 
       <View style={styles.conteudo}>
-        <View style={styles.linhaTopo}>
+        <Pressable
+          style={({ pressed }) => [styles.linhaTopo, pressed && styles.pressionado]}
+          onPress={() => onPress?.(compra)}
+          accessibilityRole="button"
+          accessibilityLabel={`${compra.nomeProduto}, custo ${formatarMoeda(compra.valorCompra)}`}
+        >
           <View style={styles.tituloArea}>
             <View style={styles.nomeRow}>
               <Text
@@ -99,10 +101,15 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
               {formatarDataBr(compra.dataCompra)}
             </Text>
           </View>
-        </View>
+        </Pressable>
 
         <View style={[styles.linhaRodape, { borderTopColor: cores.divisor }]}>
-          <View style={styles.statusMeta}>
+          <Pressable
+            style={({ pressed }) => [styles.statusMeta, pressed && styles.pressionado]}
+            onPress={() => onPress?.(compra)}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
+          >
             <View
               style={[
                 styles.statusPonto,
@@ -133,7 +140,7 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
                   ? `Parado ${formatarTempoEstoque(dias)}`
                   : `Em estoque · ${formatarTempoEstoque(dias)}`}
             </Text>
-          </View>
+          </Pressable>
 
           {!isVendido && onVender ? (
             <Pressable
@@ -168,11 +175,18 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
               )}
             </Pressable>
           ) : (
-            <Ionicons name="chevron-forward" size={16} color={cores.textoTerciario} />
+            <Pressable
+              onPress={() => onPress?.(compra)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir detalhes de ${compra.nomeProduto}`}
+            >
+              <Ionicons name="chevron-forward" size={16} color={cores.textoTerciario} />
+            </Pressable>
           )}
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -185,6 +199,9 @@ const styles = StyleSheet.create({
   },
   cardVendido: {
     opacity: 0.72,
+  },
+  pressionado: {
+    opacity: 0.78,
   },
   faixaLateral: {
     width: 3,

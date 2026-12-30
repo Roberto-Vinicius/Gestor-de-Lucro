@@ -8,9 +8,11 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ConfirmDialog } from '../src/components/ConfirmDialog';
 import { TelaErro } from '../src/components/ErrorBoundary';
 import { LoadingOverlay } from '../src/components/LoadingOverlay';
 import { Snackbar } from '../src/components/Snackbar';
+import { ThemeTransitionOverlay } from '../src/components/ThemeTransitionOverlay';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { useEstoqueStore } from '../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../src/store/usePreferenciasStore';
@@ -43,7 +45,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.title = 'GestorLucro — Controle de Estoque e Lucro';
+    document.title = 'Lucrando — Controle de Compra, Venda e Lucro';
 
     if (!document.getElementById('gestorlucro-favicon-svg')) {
       const icon = document.createElement('link');
@@ -62,6 +64,31 @@ export default function RootLayout() {
         'https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap';
       document.head.appendChild(font);
     }
+
+    if (!document.getElementById('gestorlucro-view-transition-css')) {
+      const style = document.createElement('style');
+      style.id = 'gestorlucro-view-transition-css';
+      style.textContent = `
+        ::view-transition-group(root) {
+          animation-duration: 0s;
+        }
+        ::view-transition-image-pair(root) {
+          isolation: auto;
+        }
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+          animation: none;
+          mix-blend-mode: normal;
+        }
+        ::view-transition-old(root) {
+          z-index: 1;
+        }
+        ::view-transition-new(root) {
+          z-index: 9999;
+        }
+      `;
+      document.head.appendChild(style);
+    }
   }, []);
 
   useEffect(() => {
@@ -75,6 +102,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {inicializando ? <LoadingOverlay mensagem="Carregando..." /> : <Slot />}
+      <ThemeTransitionOverlay />
+      <ConfirmDialog />
       <Snackbar />
     </GestureHandlerRootView>
   );

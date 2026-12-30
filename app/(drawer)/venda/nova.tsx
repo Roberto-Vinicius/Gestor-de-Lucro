@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -19,8 +18,18 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
+import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -47,6 +56,31 @@ import { calcularLucro } from '../../../src/utils/resumo';
 
 const ATALHOS_MARGEM = [20, 30, 50, 100];
 
+const FORMAS_PAGAMENTO: {
+  valor: string;
+  icone: React.ComponentProps<typeof Ionicons>['name'];
+}[] = [
+  { valor: 'PIX', icone: 'qr-code-outline' },
+  { valor: 'Dinheiro', icone: 'cash-outline' },
+  { valor: 'Cartão de Crédito', icone: 'card-outline' },
+  { valor: 'Cartão de Débito', icone: 'card-outline' },
+  { valor: 'Parcelado', icone: 'calendar-outline' },
+  { valor: 'Transferência', icone: 'swap-horizontal-outline' },
+  { valor: 'Outro', icone: 'ellipsis-horizontal-circle-outline' },
+];
+
+const FORMAS_FIXAS = new Set(
+  FORMAS_PAGAMENTO.filter((f) => f.valor !== 'Outro').map((f) => f.valor)
+);
+
+function decomporFormaInicial(valorSalvo?: string): { forma: string; outro: string } {
+  const limpo = (valorSalvo ?? '').trim();
+  if (!limpo) return { forma: '', outro: '' };
+  if (FORMAS_FIXAS.has(limpo)) return { forma: limpo, outro: '' };
+  if (limpo === 'Outro') return { forma: 'Outro', outro: '' };
+  return { forma: 'Outro', outro: limpo };
+}
+
 type FiltroTipoModal = 'todos' | TipoItemEstoque;
 
 function dataComOffset(diasAtras: number): string {
@@ -67,6 +101,7 @@ interface FormProps {
   precoInicial?: number;
   onConcluirEdicao: () => void;
   onLimparPreselecao: () => void;
+  onVendaRegistrada: (venda: Venda, itens: Compra[]) => void;
 }
 
 function FormularioVenda({
@@ -75,10 +110,12 @@ function FormularioVenda({
   precoInicial,
   onConcluirEdicao,
   onLimparPreselecao,
+  onVendaRegistrada,
 }: FormProps) {
   const { compras, registrarVenda, editarVenda } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const reduzirMovimento = useReducedMotion();
 
   const comprasDisponiveis = useMemo(
     () => compras.filter((c) => c.status === 'disponível'),
@@ -117,9 +154,9 @@ function FormularioVenda({
   const [compradorTelefone, setCompradorTelefone] = useState(
     () => vendaEmEdicao?.compradorTelefone ?? ''
   );
-  const [observacao, setObservacao] = useState(
-    () => vendaEmEdicao?.observacaoVenda ?? ''
-  );
+  const formaInicial = decomporFormaInicial(vendaEmEdicao?.observacaoVenda);
+  const [formaPagamento, setFormaPagamento] = useState(formaInicial.forma);
+  const [outraFormaPagamento, setOutraFormaPagamento] = useState(formaInicial.outro);
   const [salvando, setSalvando] = useState(false);
 
   const custoTotal = useMemo(
@@ -183,7 +220,8 @@ function FormularioVenda({
     setValorVendaStr('');
     setCompradorNome('');
     setCompradorTelefone('');
-    setObservacao('');
+    setFormaPagamento('');
+    setOutraFormaPagamento('');
     onLimparPreselecao();
   };
 
@@ -219,6 +257,11 @@ function FormularioVenda({
       dataObj = parsed;
     }
 
+    const formaPagamentoFinal =
+      formaPagamento === 'Outro'
+        ? outraFormaPagamento.trim() || 'Outro'
+        : formaPagamento;
+
     setSalvando(true);
     try {
       if (vendaEmEdicao) {
@@ -226,7 +269,7 @@ function FormularioVenda({
           valorVenda: valorVendaNum,
           compradorNome: compradorNome.trim(),
           compradorTelefone: compradorTelefone.trim(),
-          observacaoVenda: observacao.trim(),
+          observacaoVenda: formaPagamentoFinal,
           detalhesFinaisProduto: detalhesFinais.trim(),
         });
         mostrarSnackbar(
@@ -237,14 +280,15 @@ function FormularioVenda({
         return;
       }
 
-      const compraIds = itensSelecionados.map((c) => c.id);
-      const { offline } = await registrarVenda({
+      const itensVendidosSnapshot = [...itensSelecionados];
+      const compraIds = itensVendidosSnapshot.map((c) => c.id);
+      const { offline, venda } = await registrarVenda({
         compraId: compraIds[0],
         compraIds,
         valorVenda: valorVendaNum,
         compradorNome: compradorNome.trim(),
         compradorTelefone: compradorTelefone.trim(),
-        observacaoVenda: observacao.trim(),
+        observacaoVenda: formaPagamentoFinal,
         detalhesFinaisProduto: detalhesFinais.trim(),
         dataVenda: dataObj,
       });
@@ -257,6 +301,7 @@ function FormularioVenda({
             : 'Venda registrada e estoque atualizado.',
         'sucesso'
       );
+      onVendaRegistrada(venda, itensVendidosSnapshot);
       limparFormulario();
     } catch (e) {
       mostrarSnackbar(
@@ -312,8 +357,14 @@ function FormularioVenda({
                   {itensSelecionados.map((item) => {
                     const ehAces = tipoDoItem(item) === 'acessorio';
                     return (
-                      <View
+                      <Animated.View
                         key={item.id}
+                        entering={
+                          reduzirMovimento
+                            ? undefined
+                            : FadeInDown.duration(180).easing(Easing.out(Easing.cubic))
+                        }
+                        layout={reduzirMovimento ? undefined : LinearTransition.duration(180)}
                         style={[
                           styles.itemChipRow,
                           {
@@ -362,7 +413,7 @@ function FormularioVenda({
                             <Ionicons name="close-circle" size={20} color={cores.textoTerciario} />
                           </Pressable>
                         )}
-                      </View>
+                      </Animated.View>
                     );
                   })}
                 </View>
@@ -500,7 +551,8 @@ function FormularioVenda({
                 )}
 
                 {valorVendaStr.length > 0 && (
-                  <View
+                  <Animated.View
+                    entering={reduzirMovimento ? undefined : FadeIn.duration(180)}
                     style={[
                       styles.lucroBox,
                       {
@@ -533,9 +585,11 @@ function FormularioVenda({
                       ]}
                     >
                       {formatarMoeda(lucroReal)}
-                      {custoTotal > 0 ? ` (${margemLucro.toFixed(1)}%)` : ''}
+                      {custoTotal > 0 || valorVendaNum > 0
+                        ? ` (${margemLucro.toFixed(1)}%)`
+                        : ''}
                     </Text>
-                  </View>
+                  </Animated.View>
                 )}
 
                 <View style={styles.rowDupla}>
@@ -611,26 +665,82 @@ function FormularioVenda({
 
                 <View style={styles.formGroup}>
                   <Text style={[styles.label, { color: cores.texto }]}>
-                    Observação da venda (opcional)
+                    Forma de pagamento
                   </Text>
-                  <TextInput
-                    style={[
-                      styles.input,
-                      styles.textArea,
-                      {
-                        backgroundColor: cores.fundoInput,
-                        borderColor: cores.bordaForte,
-                        color: cores.texto,
-                      },
-                    ]}
-                    placeholder="Ex: Pago via PIX, garantia de 30 dias"
-                    placeholderTextColor={cores.textoTerciario}
-                    multiline
-                    numberOfLines={2}
-                    textAlignVertical="top"
-                    value={observacao}
-                    onChangeText={setObservacao}
-                  />
+                  <View style={styles.pagamentosGrid}>
+                    {FORMAS_PAGAMENTO.map((fp) => {
+                      const ativo = formaPagamento === fp.valor;
+                      return (
+                        <Pressable
+                          key={fp.valor}
+                          style={({ pressed }) => [
+                            styles.pagamentoChip,
+                            {
+                              backgroundColor: ativo
+                                ? cores.primaria
+                                : pressed
+                                  ? cores.fundoSutil
+                                  : cores.fundoInput,
+                              borderColor: ativo ? cores.primaria : cores.bordaForte,
+                            },
+                          ]}
+                          onPress={() =>
+                            setFormaPagamento((atual) =>
+                              atual === fp.valor ? '' : fp.valor
+                            )
+                          }
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: ativo }}
+                        >
+                          <Ionicons
+                            name={fp.icone}
+                            size={15}
+                            color={
+                              ativo ? cores.textoSobrePrimaria : cores.textoSecundario
+                            }
+                          />
+                          <Text
+                            style={[
+                              styles.pagamentoChipTexto,
+                              {
+                                color: ativo
+                                  ? cores.textoSobrePrimaria
+                                  : cores.texto,
+                              },
+                            ]}
+                          >
+                            {fp.valor}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+
+                  {formaPagamento === 'Outro' && (
+                    <Animated.View
+                      entering={
+                        reduzirMovimento
+                          ? undefined
+                          : FadeInDown.duration(160).easing(Easing.out(Easing.cubic))
+                      }
+                      style={{ marginTop: 6 }}
+                    >
+                      <TextInput
+                        style={[
+                          styles.input,
+                          {
+                            backgroundColor: cores.fundoInput,
+                            borderColor: cores.bordaForte,
+                            color: cores.texto,
+                          },
+                        ]}
+                        placeholder="Ex: Troca + R$ 400 no PIX"
+                        placeholderTextColor={cores.textoTerciario}
+                        value={outraFormaPagamento}
+                        onChangeText={setOutraFormaPagamento}
+                      />
+                    </Animated.View>
+                  )}
                 </View>
               </>
             )}
@@ -694,20 +804,12 @@ function FormularioVenda({
       </ScrollView>
 
       {/* Modal multisseleção de itens/acessórios do estoque */}
-      <Modal
+      <AnimatedSheetModal
         visible={modalVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setModalVisible(false)}
+        onClose={() => setModalVisible(false)}
+        sheetStyle={styles.modalBody}
       >
-        <View style={[styles.modalOverlay, { backgroundColor: cores.overlay }]}>
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: cores.fundoSecundario, borderColor: cores.borda },
-            ]}
-          >
-            <View style={styles.modalHeader}>
+        <View style={styles.modalHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: cores.texto }]}>
                   Selecionar itens da venda
@@ -880,9 +982,7 @@ function FormularioVenda({
                   : 'Fechar'}
               </Text>
             </Pressable>
-          </View>
-        </View>
-      </Modal>
+      </AnimatedSheetModal>
     </>
   );
 }
@@ -896,6 +996,10 @@ export default function NovaVendaScreen() {
   }>();
   const router = useRouter();
   const { cores } = useTheme();
+  const [notaEmitida, setNotaEmitida] = useState<{ venda: Venda; itens: Compra[] } | null>(
+    null
+  );
+  const [notaModalAberta, setNotaModalAberta] = useState(false);
 
   const vendaEmEdicao = vendaId ? vendas.find((v) => v.id === vendaId) : undefined;
   const itensIniciais = useMemo(() => {
@@ -920,30 +1024,44 @@ export default function NovaVendaScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <FormularioVenda
-          key={formKey}
-          vendaEmEdicao={vendaEmEdicao}
-          itensIniciais={itensIniciais}
-          precoInicial={precoInicial}
-          onConcluirEdicao={() => {
-            router.setParams({
-              vendaId: undefined,
-              compraId: undefined,
-              precoSugerido: undefined,
-            });
-            router.replace('/(drawer)/historico');
-          }}
-          onLimparPreselecao={() => {
-            if (compraId || precoSugerido) {
-              router.setParams({ compraId: undefined, precoSugerido: undefined });
-            }
-          }}
-        />
-      </KeyboardAvoidingView>
+      <ScreenTransition>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <FormularioVenda
+            key={formKey}
+            vendaEmEdicao={vendaEmEdicao}
+            itensIniciais={itensIniciais}
+            precoInicial={precoInicial}
+            onConcluirEdicao={() => {
+              router.setParams({
+                vendaId: undefined,
+                compraId: undefined,
+                precoSugerido: undefined,
+              });
+              router.replace('/(drawer)/historico');
+            }}
+            onLimparPreselecao={() => {
+              if (compraId || precoSugerido) {
+                router.setParams({ compraId: undefined, precoSugerido: undefined });
+              }
+            }}
+            onVendaRegistrada={(venda, itens) => {
+              setNotaEmitida({ venda, itens });
+              setNotaModalAberta(true);
+            }}
+          />
+        </KeyboardAvoidingView>
+      </ScreenTransition>
+
+      <NotaVendaModal
+        visible={notaModalAberta}
+        venda={notaEmitida?.venda ?? null}
+        itens={notaEmitida?.itens ?? []}
+        recemCriada
+        onClose={() => setNotaModalAberta(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -1098,6 +1216,24 @@ const styles = StyleSheet.create({
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
+  pagamentosGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  pagamentoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  pagamentoChipTexto: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
   lucroBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1149,20 +1285,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    width: '100%',
-    maxWidth: LARGURA_MAXIMA.formulario,
-    alignSelf: 'center',
-    borderTopLeftRadius: RAIO.xl,
-    borderTopRightRadius: RAIO.xl,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    maxHeight: '82%',
-    padding: ESPACAMENTO.lg,
+  modalBody: {
+    paddingHorizontal: ESPACAMENTO.lg,
+    paddingBottom: ESPACAMENTO.lg,
+    paddingTop: ESPACAMENTO.sm,
     gap: 12,
   },
   modalHeader: {

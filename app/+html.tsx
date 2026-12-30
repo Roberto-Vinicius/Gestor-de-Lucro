@@ -12,12 +12,13 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-        <title>GestorLucro — Controle de Estoque e Lucro</title>
+        <title>Lucrando — Controle de Compra, Venda e Lucro</title>
         <meta
           name="description"
           content="Controle de estoque, compras, vendas e margem de lucro."
         />
         <meta name="theme-color" content="#1D4ED8" />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
@@ -47,6 +48,23 @@ html, body, #root {
 *:focus-visible {
   outline: 2px solid #2563EB;
   outline-offset: 2px;
+}
+::view-transition-group(root) {
+  animation-duration: 0s;
+}
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

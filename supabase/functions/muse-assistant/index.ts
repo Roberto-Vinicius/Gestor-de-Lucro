@@ -20,11 +20,25 @@
 import { GoogleGenAI } from 'npm:@google/genai@^3.8.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN')?.trim() || '*';
+
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'X-Content-Type-Options': 'nosniff',
 };
+
+const MIME_IMAGENS_PERMITIDOS = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+const MAX_TEXTO_CHARS = 4000;
+const MAX_IMAGEM_DATAURL_CHARS = 8_000_000; // ~6 MB em base64
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -113,11 +127,18 @@ const SCHEMA_CONSULTA = {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function separarDataUrl(dataUrl: string): { mimeType: string; data: string } {
-  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s.exec(dataUrl);
+  if (dataUrl.length > MAX_IMAGEM_DATAURL_CHARS) {
+    throw new Error('Imagem muito grande. Envie uma imagem menor que 6 MB.');
+  }
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(dataUrl);
   if (!match) {
     throw new Error('Imagem inválida. Envie um data URL base64 válido.');
   }
-  return { mimeType: match[1], data: match[2] };
+  const mimeType = match[1].toLowerCase();
+  if (!MIME_IMAGENS_PERMITIDOS.has(mimeType)) {
+    throw new Error('Formato de imagem não suportado. Use JPG, PNG ou WebP.');
+  }
+  return { mimeType, data: match[2].replace(/\s+/g, '') };
 }
 
 function extrairBlocoJson(texto: string): Record<string, unknown> {
@@ -204,13 +225,11 @@ async function chamarMetaChat(params: {
 
   if (!res.ok) {
     const detalhe = await res.text().catch(() => '');
-    console.error('[muse-assistant] chat/completions falhou:', res.status, detalhe);
+    console.error('[muse-assistant] chat/completions falhou:', res.status, detalhe.slice(0, 300));
     if (params.expectJson && res.status === 400 && /response_format/i.test(detalhe)) {
       return chamarMetaChat({ ...params, expectJson: false });
     }
-    throw new Error(
-      `Meta Model API retornou ${res.status}${detalhe ? `: ${detalhe.slice(0, 300)}` : ''}`
-    );
+    throw new Error(`Falha ao consultar o provedor de IA (HTTP ${res.status}).`);
   }
 
   const data = (await res.json()) as {
@@ -350,7 +369,11 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  const baseUrl = Deno.env.get('MUSE_BASE_URL') ?? 'https://api.meta.ai/v1';
+  const baseUrlRaw = (Deno.env.get('MUSE_BASE_URL') ?? 'https://api.meta.ai/v1').trim();
+  if (!baseUrlRaw.startsWith('https://')) {
+    return jsonResponse({ error: 'Configuração de endpoint inválida.' }, 500);
+  }
+  const baseUrl = baseUrlRaw;
   const modelAnalise =
     Deno.env.get('MUSE_MODEL_ANALISE') ?? (usandoGemini ? 'gemini-helium' : 'muse-spark-1.3');
   const modelExtracao =
@@ -370,8 +393,11 @@ Deno.serve(async (req: Request) => {
     // ─── Ação 1: Extração estruturada de 1 compra por texto ────────────────
     if (payload.acao === 'extrair_compra') {
       const texto = payload.texto?.trim();
-      if (!texto) {
-        return jsonResponse({ error: 'Informe um texto para extrair os dados da compra.' }, 400);
+      if (!texto || texto.length > MAX_TEXTO_CHARS) {
+        return jsonResponse(
+          { error: `Informe um texto válido (até ${MAX_TEXTO_CHARS} caracteres).` },
+          400
+        );
       }
 
       const systemPrompt = [
@@ -409,16 +435,18 @@ Deno.serve(async (req: Request) => {
     // ─── Ação 2: Extração de 1 ou vários itens a partir de FOTO ────────────
     if (payload.acao === 'extrair_itens_foto') {
       const imagemDataUrl = payload.imagemDataUrl?.trim();
-      if (!imagemDataUrl || !imagemDataUrl.startsWith('data:image/')) {
+      if (!imagemDataUrl) {
         return jsonResponse({ error: 'Envie uma imagem válida em formato data URL.' }, 400);
       }
+      const { mimeType, data } = separarDataUrl(imagemDataUrl);
 
+      const textoLimpo = payload.texto?.trim().slice(0, MAX_TEXTO_CHARS);
       const instrucao =
-        payload.texto?.trim() ||
+        textoLimpo ||
         'Identifique todos os produtos e valores visíveis nesta imagem para cadastrar como compras no estoque.';
 
       const systemPrompt = [
-        'Você é o extrator visual do app GestorLucro (português do Brasil).',
+        'Você é o extrator visual do app Lucrando (português do Brasil).',
         `Data de referência de hoje: ${hojeBr}.`,
         'Analise a imagem enviada (foto de produto, print de anúncio, nota fiscal, cupom, recibo ou lista) junto da instrução do usuário.',
         'Extraia TODOS os itens compráveis/anunciados identificados:',
@@ -430,7 +458,6 @@ Deno.serve(async (req: Request) => {
 
       let resposta: string;
       if (usandoGemini) {
-        const { mimeType, data } = separarDataUrl(imagemDataUrl);
         resposta = await chamarGemini({
           apiKey: geminiKey!,
           model: modelAnalise,
@@ -448,7 +475,7 @@ Deno.serve(async (req: Request) => {
           model: modelAnalise,
           systemPrompt,
           textoUsuario: instrucao,
-          imagemDataUrl,
+          imagemDataUrl: `data:${mimeType};base64,${data}`,
         });
       }
 
@@ -496,12 +523,15 @@ Deno.serve(async (req: Request) => {
     // ─── Ação 4: Consultor financeiro conversacional + cadastro pelo chat ──
     if (payload.acao === 'consultar') {
       const mensagem = payload.mensagem?.trim();
-      if (!mensagem) {
-        return jsonResponse({ error: 'Digite uma pergunta para o assistente.' }, 400);
+      if (!mensagem || mensagem.length > MAX_TEXTO_CHARS) {
+        return jsonResponse(
+          { error: `Digite uma pergunta válida (até ${MAX_TEXTO_CHARS} caracteres).` },
+          400
+        );
       }
 
       const systemPrompt = [
-        'Você é o Assistente de IA do GestorLucro, consultor prático de estoque, precificação e lucro líquido (português do Brasil).',
+        'Você é o Assistente de IA do Lucrando, consultor prático de estoque, precificação e lucro líquido (português do Brasil).',
         `Data de referência de hoje: ${hojeBr}.`,
         'Quando preencher "itensSugeridos":',
         '- APENAS quando o usuário pedir explicitamente para adicionar/cadastrar/registrar compra(s) ou produto(s) no estoque (ex: "adicione o PS4 que comprei por 1450").',
@@ -512,7 +542,15 @@ Deno.serve(async (req: Request) => {
         JSON.stringify(payload.contexto ?? {}),
       ].join('\n');
 
-      const historicoRecente = (payload.historico ?? []).slice(-8);
+      const historicoRecente = (Array.isArray(payload.historico) ? payload.historico : [])
+        .filter(
+          (m): m is MensagemChat =>
+            Boolean(m) &&
+            (m.role === 'user' || m.role === 'assistant') &&
+            typeof m.content === 'string'
+        )
+        .slice(-8)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_TEXTO_CHARS) }));
 
       const bruto = usandoGemini
         ? await chamarGemini({
@@ -557,8 +595,17 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse({ error: 'Ação desconhecida.' }, 400);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : 'Erro interno ao consultar o modelo de IA.';
-    console.error('[muse-assistant] erro:', msg);
-    return jsonResponse({ error: msg }, 502);
+    const detalheInterno = e instanceof Error ? e.message : 'Erro desconhecido';
+    console.error('[muse-assistant] erro:', detalheInterno);
+    const ehErroValidacao =
+      /imagem inválida|imagem muito grande|formato de imagem/i.test(detalheInterno);
+    return jsonResponse(
+      {
+        error: ehErroValidacao
+          ? detalheInterno
+          : 'Não foi possível processar a solicitação no momento.',
+      },
+      ehErroValidacao ? 400 : 502
+    );
   }
 });

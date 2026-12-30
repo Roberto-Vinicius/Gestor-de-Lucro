@@ -34,9 +34,8 @@ yarn-error.*
 google-services.json
 GoogleService-Info.plist
 
-# local env files
+# local env overrides (mantém .env versionado neste repositório privado com apenas chaves EXPO_PUBLIC_*)
 .env*.local
-.env
 .env.local
 .env.development.local
 .env.production.local

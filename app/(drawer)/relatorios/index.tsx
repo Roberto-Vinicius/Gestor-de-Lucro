@@ -5,7 +5,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -15,9 +15,18 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
@@ -39,12 +48,51 @@ import {
 
 type PeriodoMeses = 3 | 6 | 12;
 
+function BarraAnimada({
+  altura,
+  cor,
+  negativa = false,
+}: {
+  altura: number;
+  cor: string;
+  negativa?: boolean;
+}) {
+  const reduzirMovimento = useReducedMotion();
+  const h = useSharedValue(reduzirMovimento ? altura : 0);
+
+  useEffect(() => {
+    if (reduzirMovimento) {
+      h.value = altura;
+      return;
+    }
+    h.value = withTiming(altura, {
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [altura, reduzirMovimento, h]);
+
+  const estilo = useAnimatedStyle(() => ({
+    height: h.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        negativa ? styles.barraNegativa : styles.barra,
+        { backgroundColor: cor },
+        estilo,
+      ]}
+    />
+  );
+}
+
 export default function RelatoriosScreen() {
   const { compras, vendas } = useEstoqueStore();
   const { alertaDiasEstoque } = usePreferenciasStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
   const router = useRouter();
+  const reduzirMovimento = useReducedMotion();
 
   const [periodo, setPeriodo] = useState<PeriodoMeses>(6);
   const [mesSelecionadoChave, setMesSelecionadoChave] = useState<string | null>(null);
@@ -70,12 +118,12 @@ export default function RelatoriosScreen() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `gestor-lucro-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `lucrando-${new Date().toISOString().slice(0, 10)}.csv`;
         a.click();
         URL.revokeObjectURL(url);
         mostrarSnackbar('Arquivo CSV baixado.', 'sucesso');
       } else {
-        await Share.share({ title: 'GestorLucro (CSV)', message: csv });
+        await Share.share({ title: 'Lucrando (CSV)', message: csv });
       }
     } catch {
       mostrarSnackbar('Não foi possível exportar o CSV.', 'erro');
@@ -89,7 +137,7 @@ export default function RelatoriosScreen() {
         await navigator.clipboard.writeText(texto);
         mostrarSnackbar('Resumo copiado para a área de transferência.', 'sucesso');
       } else {
-        await Share.share({ title: 'Resumo GestorLucro', message: texto });
+        await Share.share({ title: 'Resumo Lucrando', message: texto });
       }
     } catch {
       mostrarSnackbar('Não foi possível compartilhar o resumo.', 'erro');
@@ -99,7 +147,8 @@ export default function RelatoriosScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
       <OfflineBanner />
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScreenTransition>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.wrapper}>
           <View style={styles.headerRow}>
             <Text style={[styles.tituloPagina, { color: cores.texto }]}>Desempenho</Text>
@@ -194,7 +243,9 @@ export default function RelatoriosScreen() {
             </View>
 
             {mesAtivo && (
-              <View
+              <Animated.View
+                key={mesAtivo.chave}
+                entering={reduzirMovimento ? undefined : FadeIn.duration(160)}
                 style={[
                   styles.mesDetalhe,
                   { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
@@ -212,7 +263,7 @@ export default function RelatoriosScreen() {
                 >
                   {formatarMoeda(mesAtivo.lucro)}
                 </Text>
-              </View>
+              </Animated.View>
             )}
 
             <ScrollView
@@ -266,12 +317,7 @@ export default function RelatoriosScreen() {
                           >
                             {formatarMoedaCompacta(m.lucro)}
                           </Text>
-                          <View
-                            style={[
-                              styles.barra,
-                              { height: altura, backgroundColor: corBarra },
-                            ]}
-                          />
+                          <BarraAnimada altura={altura} cor={corBarra} />
                         </>
                       )}
                     </View>
@@ -284,12 +330,7 @@ export default function RelatoriosScreen() {
                       <View style={styles.areaNegativa}>
                         {m.lucro < 0 && (
                           <>
-                            <View
-                              style={[
-                                styles.barraNegativa,
-                                { height: altura, backgroundColor: corBarra },
-                              ]}
-                            />
+                            <BarraAnimada altura={altura} cor={corBarra} negativa />
                             <Text
                               style={[styles.valorBarra, { color: cores.erro }]}
                               numberOfLines={1}
@@ -511,7 +552,8 @@ export default function RelatoriosScreen() {
             </Pressable>
           </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </ScreenTransition>
     </SafeAreaView>
   );
 }

@@ -4,18 +4,26 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from 'expo-router';
 import {
   Drawer,
   DrawerContentScrollView,
   DrawerItemList,
+  useDrawerStatus,
   type DrawerContentComponentProps,
 } from 'expo-router/drawer';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
-import { useTheme, type ModoTema } from '../../src/store/useThemeStore';
+import {
+  extrairOrigemEvento,
+  useTheme,
+  type ModoTema,
+} from '../../src/store/useThemeStore';
+
+const LOGO_ROLO = require('../../assets/logo-rolo.png');
 
 const OPCOES_TEMA: {
   valor: ModoTema;
@@ -26,6 +34,78 @@ const OPCOES_TEMA: {
   { valor: 'escuro', label: 'Escuro', icone: 'moon-outline' },
   { valor: 'sistema', label: 'Auto', icone: 'contrast-outline' },
 ];
+
+function BotaoMenuHeader() {
+  const { cores } = useTheme();
+  const navigation = useNavigation();
+  const drawerStatus = useDrawerStatus();
+
+  const abrirMenu = () => {
+    Keyboard.dismiss();
+    if (drawerStatus === 'open') {
+      navigation.dispatch({ type: 'CLOSE_DRAWER' });
+      requestAnimationFrame(() => {
+        navigation.dispatch({ type: 'OPEN_DRAWER' });
+      });
+      return;
+    }
+    navigation.dispatch({ type: 'OPEN_DRAWER' });
+  };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.headerBtnMenu,
+        {
+          backgroundColor: pressed ? cores.fundoPressionado : 'transparent',
+        },
+      ]}
+      onPress={abrirMenu}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Abrir menu de navegação"
+    >
+      <Ionicons name="menu" size={22} color={cores.texto} />
+    </Pressable>
+  );
+}
+
+function renderHeaderLeft() {
+  return <BotaoMenuHeader />;
+}
+
+function BotaoTemaHeader() {
+  const { cores, isDark, alternarTema } = useTheme();
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.headerBtnTema,
+        {
+          backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
+          borderColor: cores.borda,
+        },
+      ]}
+      onPress={(e) => void alternarTema(extrairOrigemEvento(e))}
+      accessibilityRole="button"
+      accessibilityLabel={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
+    >
+      <Ionicons
+        name={isDark ? 'sunny-outline' : 'moon-outline'}
+        size={18}
+        color={cores.primaria}
+      />
+    </Pressable>
+  );
+}
+
+function renderHeaderRight() {
+  return <BotaoTemaHeader />;
+}
+
+function renderDrawerContent(props: DrawerContentComponentProps) {
+  return <CustomDrawerContent {...props} />;
+}
 
 function CustomDrawerContent(props: DrawerContentComponentProps) {
   const { session, sair } = useAuthStore();
@@ -41,14 +121,19 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         {/* Marca */}
         <View style={styles.drawerHeader}>
           <View style={[styles.logoBadge, { backgroundColor: cores.primaria }]}>
-            <Ionicons name="stats-chart" size={20} color={cores.textoSobrePrimaria} />
+            <Image
+              source={LOGO_ROLO}
+              style={styles.logoImg}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
           </View>
           <View style={styles.marcaTextos}>
             <Text style={[styles.drawerHeaderTitulo, { color: cores.texto }]}>
-              GestorLucro
+              Lucrando
             </Text>
             <Text style={[styles.drawerHeaderSubtitulo, { color: cores.textoSecundario }]}>
-              Controle de lucro
+              Compra, venda e lucro
             </Text>
           </View>
         </View>
@@ -82,7 +167,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                   styles.temaOpcao,
                   ativo && { backgroundColor: cores.primaria },
                 ]}
-                onPress={() => void definirModo(op.valor)}
+                onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
                 accessibilityRole="button"
                 accessibilityState={{ selected: ativo }}
                 accessibilityLabel={`Tema ${op.label}`}
@@ -152,12 +237,20 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 }
 
 export default function DrawerLayout() {
-  const { cores, isDark, alternarTema } = useTheme();
+  const { cores } = useTheme();
 
   return (
     <Drawer
-      drawerContent={(props) => <CustomDrawerContent {...props} />}
+      drawerContent={renderDrawerContent}
       screenOptions={{
+        drawerType: Platform.OS === 'web' ? 'front' : 'slide',
+        overlayColor: cores.overlay,
+        swipeEnabled: Platform.OS !== 'web',
+        swipeEdgeWidth: 20,
+        keyboardDismissMode: 'on-drag',
+        sceneStyle: {
+          backgroundColor: cores.fundo,
+        },
         headerStyle: {
           backgroundColor: cores.fundoSecundario,
           borderBottomWidth: 1,
@@ -166,26 +259,8 @@ export default function DrawerLayout() {
         headerTintColor: cores.texto,
         headerTitleStyle: { fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
         headerShadowVisible: false,
-        headerRight: () => (
-          <Pressable
-            style={({ pressed }) => [
-              styles.headerBtnTema,
-              {
-                backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                borderColor: cores.borda,
-              },
-            ]}
-            onPress={() => void alternarTema()}
-            accessibilityRole="button"
-            accessibilityLabel={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
-          >
-            <Ionicons
-              name={isDark ? 'sunny-outline' : 'moon-outline'}
-              size={18}
-              color={cores.primaria}
-            />
-          </Pressable>
-        ),
+        headerLeft: renderHeaderLeft,
+        headerRight: renderHeaderRight,
         drawerStyle: {
           backgroundColor: cores.fundoSecundario,
           borderRightWidth: 1,
@@ -219,7 +294,7 @@ export default function DrawerLayout() {
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: 'GestorLucro',
+          headerTitle: 'Lucrando',
         }}
       />
 
@@ -351,6 +426,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  logoImg: {
+    width: 24,
+    height: 24,
+  },
   marcaTextos: {
     flex: 1,
     gap: 1,
@@ -436,6 +515,14 @@ const styles = StyleSheet.create({
   sairTexto: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  headerBtnMenu: {
+    width: 40,
+    height: 40,
+    borderRadius: RAIO.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: ESPACAMENTO.sm,
   },
   headerBtnTema: {
     width: 40,

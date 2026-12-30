@@ -15,11 +15,16 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenTransition } from '../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../src/constants';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
-import { useTheme, type ModoTema } from '../../src/store/useThemeStore';
+import {
+  extrairOrigemEvento,
+  useTheme,
+  type ModoTema,
+} from '../../src/store/useThemeStore';
 import { useUIStore } from '../../src/store/useUIStore';
 import { confirmar } from '../../src/utils/alert';
 import { formatarMoeda } from '../../src/utils/format';
@@ -90,7 +95,8 @@ export default function ConfiguracoesScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]} edges={['bottom']}>
-      <ScrollView
+      <ScreenTransition>
+        <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
@@ -126,7 +132,7 @@ export default function ConfiguracoesScreen() {
                         borderColor: ativo ? cores.primaria : cores.borda,
                       },
                     ]}
-                    onPress={() => void definirModo(op.valor)}
+                    onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
                   >
@@ -371,10 +377,11 @@ export default function ConfiguracoesScreen() {
           </View>
 
           <Text style={[styles.versao, { color: cores.textoTerciario }]}>
-            GestorLucro · v1.1.0
+            Lucrando · v1.1.0
           </Text>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </ScreenTransition>
     </SafeAreaView>
   );
 }

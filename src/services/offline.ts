@@ -10,11 +10,28 @@ import * as svc from './estoqueService';
 
 // ─── Utilidades ──────────────────────────────────────────────────────────────
 
-/** UUID v4 (suficiente para IDs de registros por usuário). */
+/** UUID v4 com CSPRNG (crypto.randomUUID / crypto.getRandomValues). */
 export function novoId(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  const c = globalThis.crypto as
+    | { randomUUID?: () => string; getRandomValues?: (arr: Uint8Array) => Uint8Array }
+    | undefined;
+
+  if (typeof c?.randomUUID === 'function') {
+    return c.randomUUID();
+  }
+
+  if (typeof c?.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    c.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
     const r = (Math.random() * 16) | 0;
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
   });
 }
 
@@ -136,6 +153,15 @@ export async function salvarCache(uid: string, compras: Compra[], vendas: Venda[
     await AsyncStorage.setItem(kCache(uid), JSON.stringify({ compras, vendas }));
   } catch {
     // cache é best-effort
+  }
+}
+
+/** Remove o cache financeiro/PII local ao encerrar a sessão (protege dispositivos compartilhados). */
+export async function limparCacheUsuario(uid: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(kCache(uid));
+  } catch {
+    // best-effort
   }
 }
 

@@ -81,7 +81,26 @@ describe('gerarCsv', () => {
     expect(linhas[0].startsWith('Produto;')).toBe(true);
     expect(linhas[1]).toContain('3000,00');
     expect(linhas[1]).toContain('"Ana; ""Silva"""');
-    expect(linhas[2].endsWith(';;;;;')).toBe(true);
+    expect(linhas[2].endsWith(';;;;;;')).toBe(true);
+  });
+
+  it('neutraliza injeção de fórmulas em campos de texto (CSV injection)', () => {
+    const csv = gerarCsv(
+      [compra('a', '=CMD|" /C calc"!A0', 100, 'vendido')],
+      [
+        {
+          ...venda('a', new Date(2026, 1, 2), -20, -20),
+          compradorNome: '+HYPERLINK("http://evil")',
+          observacaoVenda: '@SUM(1,1)',
+        },
+      ]
+    );
+    const linhaDados = csv.split('\r\n')[1];
+    expect(linhaDados).toContain("'=CMD|");
+    expect(linhaDados).toContain("'+HYPERLINK");
+    expect(linhaDados).toContain("'@SUM(1,1)");
+    // Números negativos continuam numéricos sem aspa simples
+    expect(linhaDados).toContain(';-20,00;');
   });
 });
 
@@ -117,7 +136,7 @@ describe('itensEstoqueParado e gerarResumoTexto', () => {
 
   it('gera resumo textual formatado', () => {
     const texto = gerarResumoTexto([compra('1', 'Produto', 100, 'disponível')], [], 6, agora);
-    expect(texto).toContain('GestorLucro');
+    expect(texto).toContain('Lucrando');
     expect(texto).toContain('Estoque atual: 1 item');
   });
 });

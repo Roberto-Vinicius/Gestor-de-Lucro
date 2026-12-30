@@ -6,6 +6,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { supabase } from '../config/supabase';
+import { limparCacheUsuario } from '../services/offline';
 import { useEstoqueStore } from './useEstoqueStore';
 
 interface AuthState {
@@ -52,14 +53,22 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   sair: async () => {
+    const uid = (await supabase.auth.getUser()).data.user?.id;
     await supabase.auth.signOut();
+    if (uid) {
+      await limparCacheUsuario(uid);
+    }
+    useEstoqueStore.getState().resetar();
   },
 }));
 
 function traduzir(msg: string): string {
   if (/invalid login credentials/i.test(msg)) return 'Email ou senha incorretos.';
-  if (/already registered/i.test(msg)) return 'Este email já está cadastrado.';
+  if (/already registered/i.test(msg)) return 'Não foi possível concluir o cadastro com este email.';
   if (/email not confirmed/i.test(msg)) return 'Confirme seu email antes de entrar.';
   if (/password should be at least/i.test(msg)) return 'A senha deve ter pelo menos 6 caracteres.';
-  return msg;
+  if (/rate limit|too many requests/i.test(msg)) {
+    return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+  }
+  return 'Não foi possível autenticar agora. Verifique seus dados e tente novamente.';
 }

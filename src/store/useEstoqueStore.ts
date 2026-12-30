@@ -58,7 +58,7 @@ interface EstoqueState {
     dados: Partial<Omit<NovaCompra, 'status'>>
   ) => Promise<{ offline: boolean }>;
   excluirCompra: (id: string) => Promise<{ offline: boolean }>;
-  registrarVenda: (dados: NovaVenda) => Promise<{ offline: boolean }>;
+  registrarVenda: (dados: NovaVenda) => Promise<{ offline: boolean; venda: Venda }>;
   editarVenda: (
     id: string,
     dados: Parameters<typeof svc.editarVenda>[1]
@@ -386,9 +386,9 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         uid
       );
 
-      if (!uid) return { offline: true };
+      if (!uid) return { offline: true, venda: novaVenda };
 
-      return enfileirarESincronizar(uid, [
+      const res = await enfileirarESincronizar(uid, [
         {
           tipo: 'addVenda',
           id,
@@ -404,6 +404,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
           },
         },
       ]);
+      return { ...res, venda: novaVenda };
     },
 
     editarVenda: async (id, dados) => {

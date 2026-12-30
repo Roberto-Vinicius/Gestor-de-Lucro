@@ -37,9 +37,12 @@ export function calcularResumo(
   };
 }
 
-/** Lucro e margem (%) de uma venda, dado custo e preço. */
+/**
+ * Lucro e margem (%) de uma venda, dado custo e preço.
+ * Quando o custo é 0 e há valor de venda (> 0), o lucro é 100%.
+ */
 export function calcularLucro(custo: number, venda: number) {
   const lucro = venda - custo;
-  const margem = custo > 0 ? (lucro / custo) * 100 : 0;
+  const margem = custo > 0 ? (lucro / custo) * 100 : venda > 0 ? 100 : 0;
   return { lucro, margem };
 }

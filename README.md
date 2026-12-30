@@ -1,53 +1,78 @@
-# GestorLucro
+# Lucrando
 
-App Expo / React Native para controlar estoque, compras, vendas e margem de lucro, com tema Claro/Escuro em base azul e suporte offline-first. Backend: **Supabase** (Postgres + Auth + RLS).
+App Expo (SDK 58) / React Native para controlar estoque, compra, venda, lotes desmembrados, combos, comprovante/nota de venda e margem de lucro — com tema Claro/Escuro em base azul, transições animadas e suporte offline-first. Backend: **Supabase** (Postgres + Auth + RLS + RPCs transacionais).
 
-## Setup
+---
 
-1. Crie um projeto em https://supabase.com.
-2. No **SQL Editor**, execute as migrações em ordem: `0001_init.sql`, `0002_offline.sql`, `0003_grants.sql` e `0004_lotes_e_combos.sql` (para lotes desmembrados e vendas em combo).
-3. Em **Authentication → Providers**, mantenha Email habilitado (opcional: desative "Confirm email" em desenvolvimento).
-4. Copie `.env.example` para `.env` e preencha URL e anon key (Project Settings → API).
-5. `npm install --legacy-peer-deps && npx expo start`
+## Continuar o desenvolvimento em casa (Setup rápido)
+
+### Pré-requisitos
+- **Node.js 20+** (com `npm`)
+- **Git**
+- *(Opcional celular)* App **Expo Go** compatível com **Expo SDK 58**
+
+### 1. Clonar e rodar
+```bash
+git clone https://github.com/Roberto-Vinicius/Gestor-de-Lucro.git
+cd Gestor-de-Lucro
+npm install
+npx expo start
+```
+> O arquivo `.env` já está incluído neste repositório privado (contém apenas `EXPO_PUBLIC_SUPABASE_URL` e a chave publishable `EXPO_PUBLIC_SUPABASE_ANON_KEY`, sem segredos administrativos). O `.npmrc` já configura `legacy-peer-deps=true` automaticamente.
+> **Atenção:** caso um dia torne o repositório público, nunca adicione chaves privadas (`service_role`, `GEMINI_API_KEY`, `MODEL_API_KEY`) no `.env`.
+
+- **Web:** abra o endereço exibido no terminal (ex.: `http://localhost:8081`) ou pressione `w`.
+- **Android / iOS (Expo Go):** escaneie o QR Code no terminal.
+
+### 2. Migrations do Supabase
+No **SQL Editor** do projeto Supabase (`xaxlonddtvqokunprnso`), as migrations ficam em `supabase/migrations/` na seguinte ordem:
+1. `0001_init.sql` *(já executada)*
+2. `0002_offline.sql` *(já executada)*
+3. `0003_grants.sql` *(já executada)*
+4. `0004_lotes_e_combos.sql` *(já executada)*
+5. `0005_margem_custo_zero.sql` *(englobada pela 0006)*
+6. **`0006_security_hardening.sql`** ← **Execute esta no SQL Editor** para aplicar o hardening de segurança (`search_path`, revogação de `anon`/`public` em tabelas e RPCs) + regra de `100%` de lucro quando o custo for `R$ 0,00`.
+
+### 3. Gerar APK Android (EAS Build)
+O projeto já está vinculado ao EAS (`@robertovinicius0/estoque-app`, `projectId: ce5a4cc2-3ef7-4fb3-89b0-150b00bd61ce`) com o perfil `preview` configurado para gerar `.apk` em `eas.json`:
+
+```bash
+npx eas-cli login
+npx eas-cli env:push --environment preview --path .env
+npx eas-cli build -p android --profile preview
+```
+
+---
 
 ## Funcionalidades
 
-- **Dashboard Financeiro**: painel de lucro mensal com acompanhamento de meta, capital em estoque, lucro anual, margem média, busca/ordenação do estoque e detalhes do produto com simulador rápido de preço.
-- **Modo Claro, Escuro e Automático**: paleta baseada em azul cobalto com troca instantânea no topo das telas, no menu lateral ou em Configurações.
-- **Compras e Vendas**: formulários com máscaras monetárias/data/telefone, atalhos de data (`Hoje`/`Ontem`), atalhos de margem (`+20%`, `+30%`, `+50%`, `+100%`) e cálculo de lucro em tempo real.
-- **Modo Offline + Sincronização**: cache local no dispositivo e fila FIFO persistente que sincroniza automaticamente quando a conexão retorna.
-- **Histórico**: busca, filtros rápidos por período (`7 dias`, `30 dias`, `Este mês`, `Período`), resumo dinâmico do filtro, contato direto via WhatsApp, edição, exclusão e estorno.
-- **Relatórios**: períodos de `3M`, `6M` e `12M`, KPIs (faturamento, lucro líquido, ticket médio, giro médio), gráfico interativo, melhores vendas, itens há mais tempo em estoque e exportação em CSV ou resumo de texto.
-- **Configurações**: tema, meta mensal de lucro, alerta de dias em estoque parado e status de sincronização.
-- **Assistente Meta Muse**: consultor financeiro conectado ao contexto do seu estoque, extração automática de compras por texto (`muse-ember-1.1`) e sugestão de faixas de preço (`muse-spark-1.3`) via Supabase Edge Function segura.
+- **Dashboard Financeiro**: lucro mensal com meta configurável, capital em estoque, lucro anual, margem média, alerta de itens parados, busca, filtro por tipo (Produtos/Acessórios), ordenação e gaveta de detalhes com simulador de margem.
+- **Lotes Desmembrados & Combos**: cadastre uma compra única ou desmembre um lote (ex.: console + 2 controles + base + caixa) com rateio automático de custo (incluindo itens a `R$ 0,00` com lucro de `100%` na venda); na venda, selecione 1 item ou monte combos com vários itens/acessórios.
+- **Forma de Pagamento & Comprovante/Nota de Venda**: seleção rápida (PIX, Dinheiro, Crédito, Débito, Parcelado, Transferência, Outro) e emissão de comprovante de venda logo após vender ou pelo Histórico (Imprimir/PDF seguro contra XSS, enviar no WhatsApp e copiar texto — sem exibir custo ou lucro do vendedor).
+- **Tema Claro, Escuro e Automático**: paleta sólida azul royal (`#1D4ED8` / `#2563EB`) com transição circular originada exatamente no botão pressionado (View Transitions API na Web + Reanimated no Nativo).
+- **Modo Offline + Sincronização**: cache local por usuário (limpo no logout) e fila FIFO idempotente com sincronização automática ao reconectar.
+- **Histórico e Relatórios**: filtros de período (`7d`, `30d`, `Este mês`, `Período`), gráficos animados (`3M`, `6M`, `12M`), ranking de melhores vendas, estoque parado, resumo compartilhável e exportação CSV com proteção contra formula injection.
+- **Assistente IA (oculto por padrão)**: código preservado em `app/(drawer)/assistente.tsx` e `supabase/functions/muse-assistant/index.ts` (suporte a Google Gemini `@google/genai` e Meta Muse), desativado via `RECURSOS.assistenteIA: false` em `src/constants/index.ts`.
 
-## Integração com o Meta Muse (Opcional)
-
-A chave `MODEL_API_KEY` da Meta Model API (`https://api.meta.ai/v1`) fica protegida no servidor por meio da Edge Function `supabase/functions/muse-assistant/index.ts` (nunca exposta no app).
-
-1. Instale e autentique a [Supabase CLI](https://supabase.com/docs/guides/cli) e vincule seu projeto (`supabase link --project-ref SEU_REF`).
-2. Configure o secret da sua chave da Meta Model API:
-   ```bash
-   supabase secrets set MODEL_API_KEY=sua_chave_meta_ai
-   ```
-   *(Opcional: personalize `MUSE_BASE_URL`, `MUSE_MODEL_ANALISE` ou `MUSE_MODEL_EXTRACAO` via `supabase secrets set`.)*
-3. Publique a Edge Function:
-   ```bash
-   supabase functions deploy muse-assistant
-   ```
+---
 
 ## Scripts
 
-| Comando             | O que faz         |
-| ------------------- | ----------------- |
-| `npm start`         | Expo dev server   |
-| `npm test`          | Testes (Jest)     |
-| `npm run lint`      | ESLint            |
-| `npm run typecheck` | TypeScript        |
+| Comando             | O que faz                          |
+| ------------------- | ---------------------------------- |
+| `npm start`         | Inicia o Expo Dev Server           |
+| `npm run web`       | Inicia diretamente na Web          |
+| `npm test`          | Roda os testes unitários (Jest)    |
+| `npm run lint`      | Valida ESLint                      |
+| `npm run typecheck` | Valida TypeScript (`tsc --noEmit`) |
 
-## Arquitetura
+---
 
-- `app/` rotas (Expo Router): login, dashboard, nova compra, nova venda, histórico, relatórios e configurações.
-- `src/services/` acesso ao Supabase + camada offline (`offline.ts`). Vendas/estornos usam RPCs transacionais (`registrar_venda`, `estornar_venda`, `editar_venda`).
-- `src/store/` Zustand (autenticação, estoque offline-first, tema, preferências e UI).
-- Segurança: Row Level Security — cada usuário só acessa os próprios dados.
+## Arquitetura e Segurança
+
+- `app/` — Rotas Expo Router (`login`, `index`, `compra/novo`, `venda/nova`, `historico`, `relatorios`, `configuracoes`).
+- `src/components/` — Componentes visuais e animações (`AnimatedSheetModal`, `ConfirmDialog`, `NotaVendaModal`, `ScreenTransition`, `ThemeTransitionOverlay`, `CardCompra`, `Snackbar`).
+- `src/services/` — Camada Supabase (`estoqueService.ts`) e infraestrutura offline (`offline.ts` com UUID CSPRNG e limpeza de cache no logout).
+- `src/store/` — Stores Zustand (`useAuthStore`, `useEstoqueStore`, `useThemeStore`, `usePreferenciasStore`, `useUIStore`).
+- `src/utils/` — Cálculos puros, máscaras, relatórios CSV (protegido contra formula injection) e geração de comprovante/nota (escape HTML + CSP).
+- **Segurança**: Row Level Security (`user_id = auth.uid()`), RPCs transacionais com `set search_path = public, pg_temp`, revogação de acesso `anon`/`public` e auditoria baseada em `anthropics/claude-code-security-review`.
