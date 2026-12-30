@@ -35,7 +35,8 @@ No **SQL Editor** do projeto Supabase (`xaxlonddtvqokunprnso`), as migrations fi
 5. `0005_margem_custo_zero.sql` *(englobada pela 0006)*
 6. `0006_security_hardening.sql` *(hardening de segurança + margem 100% para custo zero)*
 7. `0007_lootledger.sql` *(campos do LootLedger: tipos, categoria, preço anunciado, foto, status, canal e custos extras)*
-8. **`0008_storage_fotos.sql`** ← **Bucket `fotos-itens` no Supabase Storage** (RLS por usuário) para subir fotos direto na nuvem com URL leve.
+8. `0008_storage_fotos.sql` *(Bucket `fotos-itens` no Supabase Storage com RLS por usuário para subir fotos direto na nuvem)*
+9. **`0009_anuncios_combo.sql`** ← **Anúncio em lote (combos)** com preço único do combo (sem ratear nos itens), RLS por usuário e RPCs transacionais.
 
 ### 3. Publicar na Web (Vercel — gratuito com HTTPS)
 O arquivo `vercel.json` já está configurado no repositório:

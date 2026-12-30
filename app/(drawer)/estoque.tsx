@@ -21,6 +21,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
+import { AnuncioLoteModal } from '../../src/components/AnuncioLoteModal';
+import { CardAnuncioCombo } from '../../src/components/CardAnuncioCombo';
 import { CardCompra } from '../../src/components/CardCompra';
 import {
   BotaoFiltros,
@@ -36,7 +38,12 @@ import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
 import { useTheme } from '../../src/store/useThemeStore';
 import { useUIStore } from '../../src/store/useUIStore';
-import type { Compra, StatusItemEstoque } from '../../src/types';
+import type {
+  AnuncioCombo,
+  Compra,
+  NovoAnuncioCombo,
+  StatusItemEstoque,
+} from '../../src/types';
 import { confirmar } from '../../src/utils/alert';
 import {
   calcularDiasEntre,
@@ -46,8 +53,12 @@ import {
   formatarTempoEstoque,
 } from '../../src/utils/format';
 import {
+  anuncioComboAtivo,
   infoTipoItem,
   itemEmEstoque,
+  obterAnuncioComboDoItem,
+  obterComprasAtivasDoAnuncioCombo,
+  somarCustoCompras,
   STATUS_ESTOQUE_ATIVOS,
   tipoCanonicoDoItem,
 } from '../../src/utils/lote';
@@ -60,7 +71,16 @@ export default function EstoqueScreen() {
   const { cores } = useTheme();
   const { mostrarSnackbar } = useUIStore();
   const { alertaDiasEstoque } = usePreferenciasStore();
-  const { compras, carregarDados, editarCompra, excluirCompra } = useEstoqueStore();
+  const {
+    compras,
+    anunciosCombo,
+    carregarDados,
+    editarCompra,
+    excluirCompra,
+    criarAnuncioCombo,
+    editarAnuncioCombo,
+    excluirAnuncioCombo,
+  } = useEstoqueStore();
 
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState('');
@@ -70,6 +90,10 @@ export default function EstoqueScreen() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [itemDetalheId, setItemDetalheId] = useState<string | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
+  const [anuncioModalAberto, setAnuncioModalAberto] = useState(false);
+  const [anuncioEmEdicao, setAnuncioEmEdicao] = useState<AnuncioCombo | null>(null);
+  const [anuncioDetalheId, setAnuncioDetalheId] = useState<string | null>(null);
+  const [modalComboAberto, setModalComboAberto] = useState(false);
 
   const qtdFiltrosAtivos =
     (filtroTipo !== 'todos' ? 1 : 0) +
@@ -90,7 +114,74 @@ export default function EstoqueScreen() {
     [compras, itemDetalheId]
   );
 
+  const anuncioDetalhe = useMemo(
+    () =>
+      anuncioDetalheId
+        ? anunciosCombo.find((a) => a.id === anuncioDetalheId) ?? null
+        : null,
+    [anunciosCombo, anuncioDetalheId]
+  );
+
+  const itensDoAnuncioDetalhe = useMemo(
+    () =>
+      anuncioDetalhe ? obterComprasAtivasDoAnuncioCombo(anuncioDetalhe, compras) : [],
+    [anuncioDetalhe, compras]
+  );
+
   const itensAtivos = useMemo(() => compras.filter(itemEmEstoque), [compras]);
+
+  const combosAtivos = useMemo(
+    () => anunciosCombo.filter((a) => anuncioComboAtivo(a, compras)),
+    [anunciosCombo, compras]
+  );
+
+  const comboPorItem = useMemo(() => {
+    const mapa = new Map<string, AnuncioCombo>();
+    for (const a of combosAtivos) {
+      for (const cid of a.compraIds) {
+        if (!mapa.has(cid)) mapa.set(cid, a);
+      }
+    }
+    return mapa;
+  }, [combosAtivos]);
+
+  const combosFiltrados = useMemo(() => {
+    if (filtroStatus !== 'todos' && filtroStatus !== 'anunciado') return [];
+    const termo = busca.trim().toLowerCase();
+    return combosAtivos
+      .map((anuncio) => ({
+        anuncio,
+        itens: obterComprasAtivasDoAnuncioCombo(anuncio, compras),
+      }))
+      .filter(({ anuncio, itens }) => {
+        if (itens.length === 0) return false;
+        if (
+          filtroTipo !== 'todos' &&
+          !itens.some((c) => tipoCanonicoDoItem(c) === filtroTipo)
+        ) {
+          return false;
+        }
+        if (!termo) return true;
+        return (
+          anuncio.titulo.toLowerCase().includes(termo) ||
+          anuncio.observacao.toLowerCase().includes(termo) ||
+          itens.some(
+            (c) =>
+              c.nomeProduto.toLowerCase().includes(termo) ||
+              (c.categoria ?? '').toLowerCase().includes(termo) ||
+              (c.loteNome ?? '').toLowerCase().includes(termo)
+          )
+        );
+      });
+  }, [combosAtivos, compras, busca, filtroTipo, filtroStatus]);
+
+  const anuncioDoItemDetalhe = useMemo(
+    () =>
+      itemDetalhe
+        ? obterAnuncioComboDoItem(itemDetalhe.id, anunciosCombo, compras)
+        : undefined,
+    [itemDetalhe, anunciosCombo, compras]
+  );
 
   const itensFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -208,18 +299,107 @@ export default function EstoqueScreen() {
     [excluirCompra, mostrarSnackbar]
   );
 
+  const abrirVendaCombo = useCallback(
+    (anuncio: AnuncioCombo, itens: Compra[]) => {
+      setModalComboAberto(false);
+      setModalAberto(false);
+      const idsAtivos = itens.map((c) => c.id);
+      if (idsAtivos.length === 0) return;
+      router.push({
+        pathname: '/(drawer)/venda/nova',
+        params: {
+          compraIds: idsAtivos.join(','),
+          precoSugerido: String(anuncio.precoAnunciado),
+        },
+      });
+    },
+    [router]
+  );
+
+  const abrirNovoAnuncioLote = useCallback(() => {
+    setAnuncioEmEdicao(null);
+    setAnuncioModalAberto(true);
+  }, []);
+
+  const abrirDetalheCombo = useCallback((anuncio: AnuncioCombo) => {
+    setAnuncioDetalheId(anuncio.id);
+    setModalComboAberto(true);
+  }, []);
+
+  const abrirEdicaoCombo = useCallback((anuncio: AnuncioCombo) => {
+    setModalComboAberto(false);
+    setAnuncioEmEdicao(anuncio);
+    setAnuncioModalAberto(true);
+  }, []);
+
+  const salvarAnuncioLote = useCallback(
+    async (dados: NovoAnuncioCombo, idEdicao?: string) => {
+      try {
+        if (idEdicao) {
+          const { offline } = await editarAnuncioCombo(idEdicao, dados);
+          mostrarSnackbar(
+            offline ? 'Anúncio em lote salvo offline.' : 'Anúncio em lote atualizado.',
+            'sucesso'
+          );
+        } else {
+          const { offline } = await criarAnuncioCombo(dados);
+          mostrarSnackbar(
+            offline ? 'Anúncio em lote salvo offline.' : 'Anúncio em lote publicado.',
+            'sucesso'
+          );
+        }
+      } catch (e) {
+        mostrarSnackbar(
+          e instanceof Error ? e.message : 'Não foi possível salvar o anúncio em lote.',
+          'erro'
+        );
+        throw e;
+      }
+    },
+    [criarAnuncioCombo, editarAnuncioCombo, mostrarSnackbar]
+  );
+
+  const confirmarExclusaoCombo = useCallback(
+    (anuncio: AnuncioCombo) => {
+      setModalComboAberto(false);
+      confirmar(
+        'Remover anúncio em lote',
+        `Encerrar o anúncio "${anuncio.titulo}"? Os itens sem preço individual voltarão para Em estoque.`,
+        async () => {
+          try {
+            const { offline } = await excluirAnuncioCombo(anuncio.id);
+            mostrarSnackbar(
+              offline ? 'Remoção salva offline.' : 'Anúncio em lote removido.',
+              'sucesso'
+            );
+          } catch (e) {
+            mostrarSnackbar(
+              e instanceof Error
+                ? e.message
+                : 'Não foi possível remover o anúncio em lote.',
+              'erro'
+            );
+          }
+        },
+        'Remover'
+      );
+    },
+    [excluirAnuncioCombo, mostrarSnackbar]
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: Compra }) => (
       <View style={styles.itemWrapper}>
         <CardCompra
           compra={item}
           alertaDias={alertaDiasEstoque}
+          anuncioCombo={comboPorItem.get(item.id)}
           onPress={abrirDetalhe}
           onVender={abrirVenda}
         />
       </View>
     ),
-    [alertaDiasEstoque, abrirDetalhe, abrirVenda]
+    [alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
   );
 
   return (
@@ -255,19 +435,40 @@ export default function EstoqueScreen() {
                   </Text>
                 </View>
 
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.btnPrimario,
-                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                  ]}
-                  onPress={() => router.push('/(drawer)/compra/novo')}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
-                  <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
-                    Adicionar item
-                  </Text>
-                </Pressable>
+                <View style={styles.toolbarAcoes}>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.btnSecundario,
+                      SOMBRA_CARD,
+                      {
+                        backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
+                        borderColor: pressed ? cores.primaria : cores.bordaForte,
+                      },
+                    ]}
+                    onPress={abrirNovoAnuncioLote}
+                    accessibilityRole="button"
+                    accessibilityLabel="Anunciar itens em lote"
+                  >
+                    <Ionicons name="layers-outline" size={18} color={cores.primaria} />
+                    <Text style={[styles.btnSecundarioTexto, { color: cores.texto }]}>
+                      Anunciar em lote
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.btnPrimario,
+                      { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+                    ]}
+                    onPress={() => router.push('/(drawer)/compra/novo')}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
+                    <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                      Adicionar item
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
 
               {/* Busca + botão Filtros que abre a lista de filtros */}
@@ -299,6 +500,28 @@ export default function EstoqueScreen() {
                   onPress={() => setFiltrosAbertos(true)}
                 />
               </View>
+
+              {/* Anúncios em lote ativos (preço do combo, sem rateio) */}
+              {combosFiltrados.length > 0 && (
+                <View style={styles.combosSecao}>
+                  <View style={styles.combosHeader}>
+                    <Text style={[styles.combosTitulo, { color: cores.textoSecundario }]}>
+                      Anúncios em lote ({combosFiltrados.length})
+                    </Text>
+                  </View>
+                  <View style={styles.combosLista}>
+                    {combosFiltrados.map(({ anuncio, itens }) => (
+                      <CardAnuncioCombo
+                        key={anuncio.id}
+                        anuncio={anuncio}
+                        itens={itens}
+                        onPress={abrirDetalheCombo}
+                        onVenderCombo={abrirVendaCombo}
+                      />
+                    ))}
+                  </View>
+                </View>
+              )}
             </View>
           }
           ListEmptyComponent={
@@ -481,7 +704,7 @@ export default function EstoqueScreen() {
                           <Text
                             style={[
                               styles.detalheValor,
-                              { color: p.lucro >= 0 ? cores.sucesso : cores.erro },
+                              { color: p.lucro >= 0 ? cores.primariaTexto : cores.erro },
                             ]}
                           >
                             {formatarMoeda(p.lucro)} ({p.margem.toFixed(1)}%)
@@ -491,6 +714,32 @@ export default function EstoqueScreen() {
                     })()}
                   </>
                 )}
+
+              {anuncioDoItemDetalhe && (
+                <Pressable
+                  style={[
+                    styles.comboVinculoBox,
+                    { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
+                  ]}
+                  onPress={() => {
+                    setModalAberto(false);
+                    abrirDetalheCombo(anuncioDoItemDetalhe);
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="layers-outline" size={18} color={cores.primaria} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.comboVinculoTitulo, { color: cores.primariaTexto }]}>
+                      No combo: {anuncioDoItemDetalhe.titulo}
+                    </Text>
+                    <Text style={[styles.comboVinculoSub, { color: cores.textoSecundario }]}>
+                      Preço do combo: {formatarMoeda(anuncioDoItemDetalhe.precoAnunciado)} (não
+                      rateado neste item)
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={cores.primaria} />
+                </Pressable>
+              )}
 
               {itemDetalhe.detalhes ? (
                 <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
@@ -582,6 +831,180 @@ export default function EstoqueScreen() {
           </ScrollView>
         )}
       </AnimatedSheetModal>
+
+      {/* Modal criar/editar anúncio em lote */}
+      <AnuncioLoteModal
+        visible={anuncioModalAberto}
+        onClose={() => {
+          setAnuncioModalAberto(false);
+          setAnuncioEmEdicao(null);
+        }}
+        compras={compras}
+        anunciosExistentes={anunciosCombo}
+        anuncioEmEdicao={anuncioEmEdicao}
+        onSalvar={salvarAnuncioLote}
+      />
+
+      {/* Detalhes do anúncio em lote */}
+      <AnimatedSheetModal
+        visible={modalComboAberto}
+        onClose={() => setModalComboAberto(false)}
+      >
+        {anuncioDetalhe && (() => {
+          const custoCombo = somarCustoCompras(itensDoAnuncioDetalhe);
+          const projCombo = calcularLucro(custoCombo, anuncioDetalhe.precoAnunciado);
+          return (
+            <ScrollView contentContainerStyle={styles.modalScroll}>
+              <View style={styles.modalHeader}>
+                <View
+                  style={[
+                    styles.modalMonograma,
+                    { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
+                  ]}
+                >
+                  <Ionicons name="layers-outline" size={22} color={cores.primaria} />
+                </View>
+
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.modalTitulo, { color: cores.texto }]}>
+                    {anuncioDetalhe.titulo}
+                  </Text>
+                  <Text style={[styles.modalSub, { color: cores.textoSecundario }]}>
+                    Anúncio em lote · {itensDoAnuncioDetalhe.length}{' '}
+                    {itensDoAnuncioDetalhe.length === 1 ? 'item' : 'itens'} ·{' '}
+                    {formatarDataBr(anuncioDetalhe.criadoEm)}
+                  </Text>
+                </View>
+
+                <Pressable
+                  style={[
+                    styles.modalClose,
+                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                  ]}
+                  onPress={() => setModalComboAberto(false)}
+                >
+                  <Ionicons name="close" size={20} color={cores.texto} />
+                </Pressable>
+              </View>
+
+              <View
+                style={[
+                  styles.detalheCard,
+                  { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                ]}
+              >
+                <View style={styles.detalheLinha}>
+                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                    Preço anunciado do combo
+                  </Text>
+                  <Text style={[styles.detalheValor, { color: cores.primaria }]}>
+                    {formatarMoeda(anuncioDetalhe.precoAnunciado)}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.detalheLinha,
+                    { borderTopWidth: 1, borderTopColor: cores.divisor, paddingTop: 10 },
+                  ]}
+                >
+                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                    Custo total dos itens
+                  </Text>
+                  <Text style={[styles.detalheValor, { color: cores.texto }]}>
+                    {formatarMoeda(custoCombo)}
+                  </Text>
+                </View>
+
+                <View style={styles.detalheLinha}>
+                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                    Lucro potencial do combo
+                  </Text>
+                  <Text
+                    style={[
+                      styles.detalheValor,
+                      { color: projCombo.lucro < 0 ? cores.erro : cores.primariaTexto },
+                    ]}
+                  >
+                    {projCombo.lucro >= 0 ? '+' : ''}
+                    {formatarMoeda(projCombo.lucro)}
+                    {custoCombo > 0
+                      ? ` (${projCombo.margem.toFixed(1)}%)`
+                      : ' · custo zero'}
+                  </Text>
+                </View>
+
+                <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
+                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                    Itens incluídos (valor não rateado)
+                  </Text>
+                  {itensDoAnuncioDetalhe.map((it) => (
+                    <View key={it.id} style={styles.comboItemDetalheLinha}>
+                      <Text
+                        style={[styles.comboItemDetalheNome, { color: cores.texto }]}
+                        numberOfLines={1}
+                      >
+                        {it.nomeProduto}
+                      </Text>
+                      <Text style={[styles.comboItemDetalheCusto, { color: cores.textoSecundario }]}>
+                        {formatarMoeda(it.valorCompra)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                {anuncioDetalhe.observacao ? (
+                  <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
+                    <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                      Observação
+                    </Text>
+                    <Text style={[styles.detalheTxt, { color: cores.texto }]}>
+                      {anuncioDetalhe.observacao}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modalBtnPrimario,
+                  { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+                ]}
+                onPress={() => abrirVendaCombo(anuncioDetalhe, itensDoAnuncioDetalhe)}
+              >
+                <Ionicons name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
+                <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
+                  Vender combo ({formatarMoeda(anuncioDetalhe.precoAnunciado)})
+                </Text>
+              </Pressable>
+
+              <View style={styles.modalAcoesSec}>
+                <Pressable
+                  style={[
+                    styles.modalBtnSec,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                  ]}
+                  onPress={() => abrirEdicaoCombo(anuncioDetalhe)}
+                >
+                  <Ionicons name="create-outline" size={18} color={cores.primaria} />
+                  <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
+                </Pressable>
+
+                <Pressable
+                  style={[
+                    styles.modalBtnSec,
+                    { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
+                  ]}
+                  onPress={() => confirmarExclusaoCombo(anuncioDetalhe)}
+                >
+                  <Ionicons name="trash-outline" size={18} color={cores.erro} />
+                  <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Remover</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          );
+        })()}
+      </AnimatedSheetModal>
     </SafeAreaView>
   );
 }
@@ -626,6 +1049,76 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 14,
     borderRadius: RAIO.md,
+  },
+  toolbarAcoes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  btnSecundario: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnSecundarioTexto: {
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: FONTES.sans,
+  },
+  combosSecao: {
+    gap: 8,
+    marginTop: 4,
+  },
+  combosHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  combosTitulo: {
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  combosLista: {
+    gap: 8,
+  },
+  comboVinculoBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: RAIO.md,
+    padding: 10,
+    marginTop: 4,
+  },
+  comboVinculoTitulo: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  comboVinculoSub: {
+    fontSize: 11,
+  },
+  comboItemDetalheLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingTop: 4,
+  },
+  comboItemDetalheNome: {
+    flex: 1,
+    fontSize: 14,
+  },
+  comboItemDetalheCusto: {
+    fontSize: 13,
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
   btnTexto: {
     fontSize: 14,

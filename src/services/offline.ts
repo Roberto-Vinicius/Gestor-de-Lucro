@@ -5,6 +5,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
+  AnuncioCombo,
   CanalVenda,
   Compra,
   StatusItemEstoque,
@@ -89,6 +90,13 @@ export type VendaEdicaoJson = Pick<
   | 'detalhesFinaisProduto'
 >;
 
+export interface AnuncioComboJson {
+  titulo: string;
+  precoAnunciado: number;
+  compraIds: string[];
+  observacao: string;
+}
+
 export type Op = { opId: string } & (
   | { tipo: 'addCompra'; id: string; dados: CompraJson }
   | { tipo: 'editCompra'; id: string; dados: Partial<CompraJson> }
@@ -96,6 +104,8 @@ export type Op = { opId: string } & (
   | { tipo: 'addVenda'; id: string; dados: VendaJson }
   | { tipo: 'editVenda'; id: string; dados: VendaEdicaoJson }
   | { tipo: 'estornarVenda'; id: string }
+  | { tipo: 'salvarAnuncioCombo'; id: string; dados: AnuncioComboJson }
+  | { tipo: 'excluirAnuncioCombo'; id: string }
 );
 
 /** Distribui `Omit` sobre a união (Omit normal colapsaria os tipos). */
@@ -134,6 +144,12 @@ export async function executarOp(op: Op): Promise<void> {
     case 'estornarVenda':
       await svc.estornarVenda(op.id);
       return;
+    case 'salvarAnuncioCombo':
+      await svc.salvarAnuncioCombo(op.dados, op.id);
+      return;
+    case 'excluirAnuncioCombo':
+      await svc.excluirAnuncioCombo(op.id);
+      return;
   }
 }
 
@@ -169,9 +185,17 @@ export function modificarFila(uid: string, fn: (ops: Op[]) => Op[]): Promise<Op[
   return proxima;
 }
 
-export async function salvarCache(uid: string, compras: Compra[], vendas: Venda[]): Promise<void> {
+export async function salvarCache(
+  uid: string,
+  compras: Compra[],
+  vendas: Venda[],
+  anunciosCombo: AnuncioCombo[] = []
+): Promise<void> {
   try {
-    await AsyncStorage.setItem(kCache(uid), JSON.stringify({ compras, vendas }));
+    await AsyncStorage.setItem(
+      kCache(uid),
+      JSON.stringify({ compras, vendas, anunciosCombo })
+    );
   } catch {
     // cache é best-effort
   }
@@ -186,7 +210,9 @@ export async function limparCacheUsuario(uid: string): Promise<void> {
   }
 }
 
-export async function lerCache(uid: string): Promise<{ compras: Compra[]; vendas: Venda[] } | null> {
+export async function lerCache(
+  uid: string
+): Promise<{ compras: Compra[]; vendas: Venda[]; anunciosCombo: AnuncioCombo[] } | null> {
   try {
     const raw = await AsyncStorage.getItem(kCache(uid));
     if (!raw) return null;
@@ -207,6 +233,14 @@ export async function lerCache(uid: string): Promise<{ compras: Compra[]; vendas
         canalVenda: v.canalVenda ?? '',
         dataVenda: new Date(v.dataVenda),
       })),
+      anunciosCombo: Array.isArray(p.anunciosCombo)
+        ? p.anunciosCombo.map((a: AnuncioCombo) => ({
+            ...a,
+            compraIds: Array.isArray(a.compraIds) ? a.compraIds : [],
+            observacao: a.observacao ?? '',
+            criadoEm: new Date(a.criadoEm),
+          }))
+        : [],
     };
   } catch {
     return null;

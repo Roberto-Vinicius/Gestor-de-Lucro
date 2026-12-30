@@ -9,7 +9,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
-import type { Compra } from '../types';
+import type { AnuncioCombo, Compra } from '../types';
 import {
   calcularDiasEntre,
   formatarDataBr,
@@ -24,11 +24,18 @@ export { formatarMoeda };
 interface Props {
   compra: Compra;
   alertaDias?: number;
+  anuncioCombo?: AnuncioCombo;
   onPress?: (compra: Compra) => void;
   onVender?: (compra: Compra) => void;
 }
 
-export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props) {
+export function CardCompra({
+  compra,
+  alertaDias = 30,
+  anuncioCombo,
+  onPress,
+  onVender,
+}: Props) {
   const { cores } = useTheme();
   const isVendido = compra.status === 'vendido';
   const infoTipo = infoTipoItem(compra);
@@ -146,6 +153,13 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
                   ? ` (${projecao.margem.toFixed(0)}%)`
                   : ' · custo zero'}
               </Text>
+            ) : anuncioCombo && !isVendido ? (
+              <Text
+                style={[styles.lucroInline, { color: cores.primariaTexto }]}
+                numberOfLines={1}
+              >
+                Combo {formatarMoeda(anuncioCombo.precoAnunciado)}
+              </Text>
             ) : (
               <Text style={[styles.dataTexto, { color: cores.textoSecundario }]}>
                 {formatarDataBr(compra.dataCompra)}
@@ -184,9 +198,11 @@ export function CardCompra({ compra, alertaDias = 30, onPress, onVender }: Props
                 ? formatarDataBr(compra.dataCompra)
                 : temAnuncio
                   ? `Anún. ${formatarMoeda(compra.precoAnunciado as number)} · ${formatarTempoEstoque(dias)}`
-                  : paradoMuitoTempo
-                    ? `Parado ${formatarTempoEstoque(dias)}`
-                    : formatarTempoEstoque(dias)}
+                  : anuncioCombo
+                    ? `No combo: ${anuncioCombo.titulo}`
+                    : paradoMuitoTempo
+                      ? `Parado ${formatarTempoEstoque(dias)}`
+                      : formatarTempoEstoque(dias)}
             </Text>
           </Pressable>
 

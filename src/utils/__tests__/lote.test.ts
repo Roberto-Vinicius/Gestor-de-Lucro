@@ -1,10 +1,15 @@
-import type { Compra } from '../../types';
+import type { AnuncioCombo, Compra } from '../../types';
 import {
+  anuncioComboAtivo,
   calcularRestanteParaPrincipal,
   conferirSomaLote,
   dividirValorIgualmente,
   formatarTituloVenda,
+  gerarTituloAnuncioCombo,
+  itemDeveVoltarParaDisponivel,
+  obterAnuncioComboDoItem,
   obterCompraIdsDaVenda,
+  obterComprasAtivasDoAnuncioCombo,
   obterComprasDaVenda,
   somarCustoCompras,
 } from '../lote';
@@ -71,5 +76,45 @@ describe('lote e combo utils', () => {
     expect(formatarTituloVenda({ compraId: 'c1', compraIds: ['c1', 'c2', 'c3'] }, compras)).toBe(
       'PS4 Pro + 2 itens'
     );
+  });
+
+  it('resolve itens ativos, título padrão e status de retorno em anúncios em lote', () => {
+    const c1: Compra = { ...item('c1', 'PS4 Pro', 1400), status: 'anunciado' };
+    const c2: Compra = { ...item('c2', 'Controle DualShock 4', 160), status: 'anunciado' };
+    const c3: Compra = {
+      ...item('c3', 'God of War', 50),
+      status: 'anunciado',
+      precoAnunciado: 120,
+    };
+    const c4: Compra = { ...item('c4', 'Cabo HDMI', 0), status: 'vendido' };
+    const compras = [c1, c2, c3, c4];
+
+    const combo: AnuncioCombo = {
+      id: 'a1',
+      titulo: 'Kit PS4 Pro',
+      precoAnunciado: 2100,
+      compraIds: ['c1', 'c2', 'c4'],
+      observacao: '',
+      criadoEm: new Date(2026, 5, 2),
+    };
+
+    const ativos = obterComprasAtivasDoAnuncioCombo(combo, compras);
+    expect(ativos.map((c) => c.id)).toEqual(['c1', 'c2']);
+    expect(anuncioComboAtivo(combo, compras)).toBe(true);
+    expect(anuncioComboAtivo({ compraIds: ['c4'] }, compras)).toBe(false);
+    expect(obterAnuncioComboDoItem('c2', [combo], compras)?.id).toBe('a1');
+    expect(obterAnuncioComboDoItem('c3', [combo], compras)).toBeUndefined();
+
+    expect(gerarTituloAnuncioCombo([c1, c2])).toBe('PS4 Pro + Controle DualShock 4');
+    expect(gerarTituloAnuncioCombo([c1, c2, c3])).toBe('PS4 Pro + 2 itens');
+
+    // Sem preço individual e sem outro combo -> volta para disponível
+    expect(itemDeveVoltarParaDisponivel(c1, [])).toBe(true);
+    // Com preço individual definido -> permanece anunciado
+    expect(itemDeveVoltarParaDisponivel(c3, [])).toBe(false);
+    // Ainda presente em outro combo -> permanece anunciado
+    expect(itemDeveVoltarParaDisponivel(c1, [{ compraIds: ['c1', 'c2'] }])).toBe(false);
+    // Vendido -> nunca volta para disponível
+    expect(itemDeveVoltarParaDisponivel(c4, [])).toBe(false);
   });
 });

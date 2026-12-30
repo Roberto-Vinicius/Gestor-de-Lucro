@@ -37,7 +37,7 @@ import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
 import { useTheme } from '../../src/store/useThemeStore';
 import { useUIStore } from '../../src/store/useUIStore';
-import type { Compra, StatusItemEstoque } from '../../src/types';
+import type { AnuncioCombo, Compra, StatusItemEstoque } from '../../src/types';
 import { confirmar, exibirPopup } from '../../src/utils/alert';
 import {
   calcularDiasEntre,
@@ -47,6 +47,7 @@ import {
   formatarTempoEstoque,
 } from '../../src/utils/format';
 import {
+  anuncioComboAtivo,
   infoTipoItem,
   itemEmEstoque,
   STATUS_ESTOQUE_ATIVOS,
@@ -65,8 +66,30 @@ export default function DashboardScreen() {
   const { mostrarSnackbar } = useUIStore();
   const { metaMensalLucro, alertaDiasEstoque } = usePreferenciasStore();
   const session = useAuthStore((s) => s.session);
-  const { compras, vendas, resumo, status, erro, online, carregarDados, editarCompra, excluirCompra, limparErro } =
-    useEstoqueStore();
+  const {
+    compras,
+    vendas,
+    anunciosCombo,
+    resumo,
+    status,
+    erro,
+    online,
+    carregarDados,
+    editarCompra,
+    excluirCompra,
+    limparErro,
+  } = useEstoqueStore();
+
+  const comboPorItem = useMemo(() => {
+    const mapa = new Map<string, AnuncioCombo>();
+    for (const a of anunciosCombo) {
+      if (!anuncioComboAtivo(a, compras)) continue;
+      for (const cid of a.compraIds) {
+        if (!mapa.has(cid)) mapa.set(cid, a);
+      }
+    }
+    return mapa;
+  }, [anunciosCombo, compras]);
 
   const [atualizando, setAtualizando] = useState(false);
   const [busca, setBusca] = useState('');
@@ -290,12 +313,13 @@ export default function DashboardScreen() {
         <CardCompra
           compra={item}
           alertaDias={alertaDiasEstoque}
+          anuncioCombo={comboPorItem.get(item.id)}
           onPress={abrirDetalhe}
           onVender={abrirVenda}
         />
       </View>
     ),
-    [alertaDiasEstoque, abrirDetalhe, abrirVenda]
+    [alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
   );
 
   if (status === 'carregando' && compras.length === 0) {

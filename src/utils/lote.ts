@@ -4,6 +4,7 @@
  */
 
 import type {
+  AnuncioCombo,
   CanalVenda,
   Compra,
   StatusItemEstoque,
@@ -187,4 +188,57 @@ export function labelCanalVenda(canal?: CanalVenda | ''): string {
 /** Indica se o item ainda faz parte do estoque ativo (não vendido). */
 export function itemEmEstoque(compra: Pick<Compra, 'status'>): boolean {
   return compra.status !== 'vendido';
+}
+
+// ─── Anúncio em Lote (Combo) ────────────────────────────────────────────────
+
+/** Retorna os itens ainda ativos no estoque que compõem um anúncio em lote. */
+export function obterComprasAtivasDoAnuncioCombo(
+  anuncio: Pick<AnuncioCombo, 'compraIds'>,
+  compras: Compra[]
+): Compra[] {
+  const mapa = new Map(compras.map((c) => [c.id, c]));
+  return Array.from(new Set(anuncio.compraIds))
+    .map((id) => mapa.get(id))
+    .filter((c): c is Compra => c !== undefined && itemEmEstoque(c));
+}
+
+/** Indica se um anúncio em lote ainda possui itens ativos em estoque. */
+export function anuncioComboAtivo(
+  anuncio: Pick<AnuncioCombo, 'compraIds'>,
+  compras: Compra[]
+): boolean {
+  return obterComprasAtivasDoAnuncioCombo(anuncio, compras).length > 0;
+}
+
+/** Encontra o anúncio em lote ativo ao qual um item pertence (se houver). */
+export function obterAnuncioComboDoItem(
+  compraId: string,
+  anuncios: AnuncioCombo[],
+  compras: Compra[]
+): AnuncioCombo | undefined {
+  return anuncios.find(
+    (a) => a.compraIds.includes(compraId) && anuncioComboAtivo(a, compras)
+  );
+}
+
+/** Gera um título padrão amigável para o anúncio em lote baseado nos itens escolhidos. */
+export function gerarTituloAnuncioCombo(itens: Pick<Compra, 'nomeProduto'>[]): string {
+  if (itens.length === 0) return '';
+  if (itens.length === 1) return itens[0].nomeProduto;
+  if (itens.length === 2) return `${itens[0].nomeProduto} + ${itens[1].nomeProduto}`;
+  return `${itens[0].nomeProduto} + ${itens.length - 1} itens`;
+}
+
+/**
+ * Define se um item removido de um anúncio em lote deve voltar ao status "disponível":
+ * volta apenas se não foi vendido, não possui preço individual anunciado e não está em outro combo.
+ */
+export function itemDeveVoltarParaDisponivel(
+  compra: Pick<Compra, 'id' | 'status' | 'precoAnunciado'>,
+  anunciosRestantes: Pick<AnuncioCombo, 'compraIds'>[]
+): boolean {
+  if (compra.status !== 'anunciado') return false;
+  if (typeof compra.precoAnunciado === 'number' && compra.precoAnunciado > 0) return false;
+  return !anunciosRestantes.some((a) => a.compraIds.includes(compra.id));
 }

@@ -5,10 +5,12 @@
 
 import { supabase } from '../config/supabase';
 import type {
+  AnuncioCombo,
   CanalVenda,
   Compra,
   NovaCompra,
   NovaVenda,
+  NovoAnuncioCombo,
   StatusItemEstoque,
   TipoItemEstoque,
   Venda,
@@ -118,6 +120,15 @@ function lancar(error: { message: string; code?: string } | null): void {
     );
   }
   if (
+    /anuncios_combo|anuncio_combo_itens|salvar_anuncio_combo|excluir_anuncio_combo/i.test(
+      error.message
+    )
+  ) {
+    throw new Error(
+      'Banco de dados desatualizado. Execute supabase/migrations/0009_anuncios_combo.sql no SQL Editor do Supabase.'
+    );
+  }
+  if (
     error.code === '42703' ||
     error.code === 'PGRST204' ||
     error.code === 'PGRST202' ||
@@ -131,7 +142,7 @@ function lancar(error: { message: string; code?: string } | null): void {
   }
   if (
     error.code === 'P0001' ||
-    /não encontrad|já foram vendid|já foi vendid|selecione pelo menos|valor de venda/i.test(
+    /não encontrad|já foram vendid|já foi vendid|selecione pelo menos|valor de venda|valor de anúncio|título para o anúncio/i.test(
       error.message
     )
   ) {
@@ -289,4 +300,79 @@ export async function editarVenda(
   });
   lancar(error);
   return mapVenda(data);
+}
+
+// ─── Anúncios em Lote (Combos) ───────────────────────────────────────────────
+
+export function mapAnuncioCombo(r: any, compraIds: string[] = []): AnuncioCombo {
+  return {
+    id: r.id,
+    titulo: r.titulo ?? '',
+    precoAnunciado: Number(r.preco_anunciado),
+    compraIds: Array.from(new Set(compraIds.filter(Boolean))),
+    observacao: r.observacao ?? '',
+    criadoEm: new Date(r.criado_em),
+  };
+}
+
+function tabelaAnunciosAusente(error: { message: string; code?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    /anuncios_combo|anuncio_combo_itens/i.test(error.message)
+  );
+}
+
+export async function buscarAnunciosCombo(): Promise<AnuncioCombo[]> {
+  const [{ data, error }, itensRes] = await Promise.all([
+    supabase
+      .from('anuncios_combo')
+      .select('*')
+      .order('criado_em', { ascending: false }),
+    supabase
+      .from('anuncio_combo_itens')
+      .select('anuncio_id, compra_id, ordem')
+      .order('ordem', { ascending: true }),
+  ]);
+
+  // Tolerante caso o usuário ainda não tenha executado 0009_anuncios_combo.sql no Supabase
+  if (tabelaAnunciosAusente(error)) {
+    return [];
+  }
+  lancar(error);
+
+  const itensPorAnuncio = new Map<string, string[]>();
+  if (!itensRes.error && Array.isArray(itensRes.data)) {
+    for (const row of itensRes.data as { anuncio_id: string; compra_id: string }[]) {
+      const atual = itensPorAnuncio.get(row.anuncio_id) ?? [];
+      atual.push(row.compra_id);
+      itensPorAnuncio.set(row.anuncio_id, atual);
+    }
+  }
+
+  return (data ?? []).map((r: any) => mapAnuncioCombo(r, itensPorAnuncio.get(r.id) ?? []));
+}
+
+export async function salvarAnuncioCombo(
+  dados: NovoAnuncioCombo,
+  id: string
+): Promise<AnuncioCombo> {
+  const compraIds = Array.from(new Set(dados.compraIds.filter(Boolean)));
+  const { data, error } = await supabase.rpc('salvar_anuncio_combo', {
+    p_id: id,
+    p_titulo: dados.titulo,
+    p_preco_anunciado: dados.precoAnunciado,
+    p_compra_ids: compraIds,
+    p_observacao: dados.observacao ?? '',
+  });
+  lancar(error);
+  return mapAnuncioCombo(data, compraIds);
+}
+
+export async function excluirAnuncioCombo(anuncioId: string): Promise<void> {
+  const { error } = await supabase.rpc('excluir_anuncio_combo', {
+    p_anuncio_id: anuncioId,
+  });
+  lancar(error);
 }

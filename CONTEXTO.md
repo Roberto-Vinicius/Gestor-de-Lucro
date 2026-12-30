@@ -45,6 +45,7 @@
 1. **Início (Dashboard) e Estoque (`app/(drawer)/index.tsx`, `app/(drawer)/estoque.tsx`):**
    - KPIs (lucro mês com meta, lucro anual, margem média, capital em estoque), alerta de itens parados, busca, botão de filtros, ordenação e bottom sheet de detalhes com simulador de margem.
    - Lucro potencial de itens anunciados exibido em azul (com label `custo zero` quando `valorCompra === 0`).
+   - **Anúncio em Lote (Combo)** (`AnuncioLoteModal.tsx`, `CardAnuncioCombo.tsx`): botão `Anunciar em lote` na aba Estoque para escolher 2+ itens e anunciar com um único preço do combo (**sem ratear o valor nos itens**), exibindo card dedicado de combo anunciado, vínculo nos cards individuais e botão `Vender combo` que pré-preenche a tela de venda com todos os itens e o preço do combo.
 2. **Compras & Desmembramento de Lotes (`app/(drawer)/compra/novo.tsx`):**
    - Formulário organizado em 4 cards (Dados, Valores e status, Foto, Extras), 1 coluna no mobile (`< 480px`), footer fixo de confirmação (`52px`), sugestões rápidas de categoria (`PS4`, `PS5`, `Xbox`, `Nintendo`, `Apple`, `PC` + existentes), atalhos `Hoje`/`Ontem` logo abaixo da data, título dinâmico na edição e retorno para a tela de origem (`origem`).
    - Modo **Desmembrar Lote** com rateio igual ou *"Jogar restante no 1º item"* e conferência de soma.
@@ -69,6 +70,7 @@ Todas as migrations estão em `supabase/migrations/` (idempotentes):
 - `0006_security_hardening.sql` *(hardening RLS/RPC + margem 100% custo zero)*
 - `0007_lootledger.sql` *(6 tipos de item, `categoria`, `preco_anunciado`, `foto_url`, status, `canal_venda`, `custos_venda`)*
 - **`0008_storage_fotos.sql`** *(cria o bucket `fotos-itens` no Supabase Storage com limite 5 MB, JPEG/PNG/WebP e RLS por pasta `auth.uid()`)* ← **rodar no SQL Editor do Supabase se ainda não rodou**.
+- **`0009_anuncios_combo.sql`** *(tabelas `anuncios_combo` + `anuncio_combo_itens` com RLS e RPCs `salvar_anuncio_combo` / `excluir_anuncio_combo` para anúncios em lote com preço único do combo)* ← **rodar no SQL Editor do Supabase**.
 
 ---
 

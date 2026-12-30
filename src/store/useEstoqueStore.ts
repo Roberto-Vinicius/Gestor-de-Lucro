@@ -21,15 +21,19 @@ import {
   type Op,
 } from '../services/offline';
 import type {
+  AnuncioCombo,
   Compra,
   NovaCompra,
   NovaVenda,
+  NovoAnuncioCombo,
   ResumoEstoque,
   StatusCarregamento,
   Venda,
 } from '../types';
 import {
+  itemDeveVoltarParaDisponivel,
   obterCompraIdsDaVenda,
+  obterComprasAtivasDoAnuncioCombo,
   obterComprasDaVenda,
   somarCustoCompras,
 } from '../utils/lote';
@@ -38,6 +42,7 @@ import { calcularLucro, calcularResumo } from '../utils/resumo';
 interface EstoqueState {
   compras: Compra[];
   vendas: Venda[];
+  anunciosCombo: AnuncioCombo[];
   status: StatusCarregamento;
   erro: string | null;
   resumo: ResumoEstoque;
@@ -64,6 +69,14 @@ interface EstoqueState {
     dados: Parameters<typeof svc.editarVenda>[1]
   ) => Promise<{ offline: boolean }>;
   estornarVenda: (id: string) => Promise<{ offline: boolean }>;
+  criarAnuncioCombo: (
+    dados: NovoAnuncioCombo
+  ) => Promise<{ offline: boolean; anuncio: AnuncioCombo }>;
+  editarAnuncioCombo: (
+    id: string,
+    dados: NovoAnuncioCombo
+  ) => Promise<{ offline: boolean }>;
+  excluirAnuncioCombo: (id: string) => Promise<{ offline: boolean }>;
   limparErro: () => void;
   /** Limpa tudo (logout). */
   resetar: () => void;
@@ -103,11 +116,19 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
     compras: Compra[],
     vendas: Venda[],
     uid?: string | null,
-    status: StatusCarregamento = 'sucesso'
+    status: StatusCarregamento = 'sucesso',
+    anunciosCombo?: AnuncioCombo[]
   ) => {
-    set({ compras, vendas, resumo: calcularResumo(compras, vendas), status });
+    const combos = anunciosCombo ?? get().anunciosCombo;
+    set({
+      compras,
+      vendas,
+      anunciosCombo: combos,
+      resumo: calcularResumo(compras, vendas),
+      status,
+    });
     if (uid) {
-      void salvarCache(uid, compras, vendas);
+      void salvarCache(uid, compras, vendas, combos);
     }
   };
 
@@ -131,6 +152,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
   return {
     compras: [],
     vendas: [],
+    anunciosCombo: [],
     status: 'idle',
     erro: null,
     resumo: RESUMO_VAZIO,
@@ -199,8 +221,12 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         }
 
         if (!falhouRede) {
-          const [compras, vendas] = await Promise.all([svc.buscarCompras(), svc.buscarVendas()]);
-          aplicar(compras, vendas, uid);
+          const [compras, vendas, anunciosCombo] = await Promise.all([
+            svc.buscarCompras(),
+            svc.buscarVendas(),
+            svc.buscarAnunciosCombo(),
+          ]);
+          aplicar(compras, vendas, uid, 'sucesso', anunciosCombo);
           set({ ultimaSincronizacao: new Date(), online: true });
           return true;
         }
@@ -230,7 +256,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       set({ pendentes: fila.length });
 
       if (cache && get().compras.length === 0 && get().vendas.length === 0) {
-        aplicar(cache.compras, cache.vendas, null, 'sucesso');
+        aplicar(cache.compras, cache.vendas, null, 'sucesso', cache.anunciosCombo);
       }
 
       if (fila.length > 0) {
@@ -239,8 +265,12 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       }
 
       try {
-        const [compras, vendas] = await Promise.all([svc.buscarCompras(), svc.buscarVendas()]);
-        aplicar(compras, vendas, uid);
+        const [compras, vendas, anunciosCombo] = await Promise.all([
+          svc.buscarCompras(),
+          svc.buscarVendas(),
+          svc.buscarAnunciosCombo(),
+        ]);
+        aplicar(compras, vendas, uid, 'sucesso', anunciosCombo);
         set({ ultimaSincronizacao: new Date(), online: true, erro: null });
       } catch (e) {
         if (ehErroDeRede(e)) {
@@ -346,11 +376,15 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
     excluirCompra: async (id) => {
       const uid = await obterUid();
-      aplicar(
-        get().compras.filter((c) => c.id !== id),
-        get().vendas,
-        uid
-      );
+      const comprasRestantes = get().compras.filter((c) => c.id !== id);
+      const combosAtualizados = get()
+        .anunciosCombo.map((a) => ({
+          ...a,
+          compraIds: a.compraIds.filter((cid) => cid !== id),
+        }))
+        .filter((a) => a.compraIds.length > 0);
+
+      aplicar(comprasRestantes, get().vendas, uid, 'sucesso', combosAtualizados);
 
       if (!uid) return { offline: true };
 
@@ -395,17 +429,32 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       };
 
       const conjuntoIds = new Set(ids);
+      const comprasAtualizadas = get().compras.map((c) =>
+        conjuntoIds.has(c.id) ? { ...c, status: 'vendido' as const } : c
+      );
+
+      // Fecha combos que ficaram sem itens ativos após a venda
+      const combosEncerradosIds = get()
+        .anunciosCombo.filter(
+          (a) => obterComprasAtivasDoAnuncioCombo(a, comprasAtualizadas).length === 0
+        )
+        .map((a) => a.id);
+      const combosEncerradosSet = new Set(combosEncerradosIds);
+      const combosRestantes = get().anunciosCombo.filter(
+        (a) => !combosEncerradosSet.has(a.id)
+      );
+
       aplicar(
-        get().compras.map((c) =>
-          conjuntoIds.has(c.id) ? { ...c, status: 'vendido' as const } : c
-        ),
+        comprasAtualizadas,
         [novaVenda, ...get().vendas],
-        uid
+        uid,
+        'sucesso',
+        combosRestantes
       );
 
       if (!uid) return { offline: true, venda: novaVenda };
 
-      const res = await enfileirarESincronizar(uid, [
+      const ops: NovaOp[] = [
         {
           tipo: 'addVenda',
           id,
@@ -422,7 +471,13 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
             dataVenda: dados.dataVenda.toISOString(),
           },
         },
-      ]);
+        ...combosEncerradosIds.map((anuncioId) => ({
+          tipo: 'excluirAnuncioCombo' as const,
+          id: anuncioId,
+        })),
+      ];
+
+      const res = await enfileirarESincronizar(uid, ops);
       return { ...res, venda: novaVenda };
     },
 
@@ -483,11 +538,157 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       ]);
     },
 
+    criarAnuncioCombo: async (dados) => {
+      const ids = Array.from(new Set(dados.compraIds.filter(Boolean)));
+      if (ids.length < 2) {
+        throw new Error('Selecione pelo menos 2 itens para anunciar em lote.');
+      }
+      if (!Number.isFinite(dados.precoAnunciado) || dados.precoAnunciado <= 0) {
+        throw new Error('Informe um valor de anúncio maior que zero para o combo.');
+      }
+
+      const tituloLimpo = dados.titulo.trim();
+      if (!tituloLimpo) {
+        throw new Error('Informe um título para o anúncio em lote.');
+      }
+
+      const uid = await obterUid();
+      const id = novoId();
+      const anuncio: AnuncioCombo = {
+        id,
+        titulo: tituloLimpo,
+        precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
+        compraIds: ids,
+        observacao: (dados.observacao ?? '').trim(),
+        criadoEm: new Date(),
+      };
+
+      const conjuntoIds = new Set(ids);
+      // Atualiza apenas status dos itens para 'anunciado', SEM alterar precoAnunciado individual
+      const comprasAtualizadas = get().compras.map((c) =>
+        conjuntoIds.has(c.id) && c.status !== 'vendido'
+          ? { ...c, status: 'anunciado' as const }
+          : c
+      );
+
+      aplicar(
+        comprasAtualizadas,
+        get().vendas,
+        uid,
+        'sucesso',
+        [anuncio, ...get().anunciosCombo]
+      );
+
+      if (!uid) return { offline: true, anuncio };
+
+      const res = await enfileirarESincronizar(uid, [
+        {
+          tipo: 'salvarAnuncioCombo',
+          id,
+          dados: {
+            titulo: anuncio.titulo,
+            precoAnunciado: anuncio.precoAnunciado,
+            compraIds: anuncio.compraIds,
+            observacao: anuncio.observacao,
+          },
+        },
+      ]);
+      return { ...res, anuncio };
+    },
+
+    editarAnuncioCombo: async (id, dados) => {
+      const ids = Array.from(new Set(dados.compraIds.filter(Boolean)));
+      if (ids.length < 2) {
+        throw new Error('Selecione pelo menos 2 itens para anunciar em lote.');
+      }
+      if (!Number.isFinite(dados.precoAnunciado) || dados.precoAnunciado <= 0) {
+        throw new Error('Informe um valor de anúncio maior que zero para o combo.');
+      }
+
+      const tituloLimpo = dados.titulo.trim();
+      if (!tituloLimpo) {
+        throw new Error('Informe um título para o anúncio em lote.');
+      }
+
+      const uid = await obterUid();
+      const atual = get().anunciosCombo.find((a) => a.id === id);
+      const antigos = new Set(atual?.compraIds ?? []);
+      const novos = new Set(ids);
+
+      const combosAtualizados = get().anunciosCombo.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              titulo: tituloLimpo,
+              precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
+              compraIds: ids,
+              observacao: (dados.observacao ?? '').trim(),
+            }
+          : a
+      );
+
+      const comprasAtualizadas = get().compras.map((c) => {
+        if (novos.has(c.id) && c.status !== 'vendido') {
+          return { ...c, status: 'anunciado' as const };
+        }
+        if (
+          antigos.has(c.id) &&
+          !novos.has(c.id) &&
+          itemDeveVoltarParaDisponivel(c, combosAtualizados)
+        ) {
+          return { ...c, status: 'disponível' as const };
+        }
+        return c;
+      });
+
+      aplicar(comprasAtualizadas, get().vendas, uid, 'sucesso', combosAtualizados);
+
+      if (!uid) return { offline: true };
+
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'salvarAnuncioCombo',
+          id,
+          dados: {
+            titulo: tituloLimpo,
+            precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
+            compraIds: ids,
+            observacao: (dados.observacao ?? '').trim(),
+          },
+        },
+      ]);
+    },
+
+    excluirAnuncioCombo: async (id) => {
+      const uid = await obterUid();
+      const alvo = get().anunciosCombo.find((a) => a.id === id);
+      const idsAfetados = new Set(alvo?.compraIds ?? []);
+      const combosRestantes = get().anunciosCombo.filter((a) => a.id !== id);
+
+      const comprasAtualizadas = get().compras.map((c) =>
+        idsAfetados.has(c.id) && itemDeveVoltarParaDisponivel(c, combosRestantes)
+          ? { ...c, status: 'disponível' as const }
+          : c
+      );
+
+      aplicar(comprasAtualizadas, get().vendas, uid, 'sucesso', combosRestantes);
+
+      if (!uid) return { offline: true };
+
+      return enfileirarESincronizar(uid, [
+        {
+          tipo: 'excluirAnuncioCombo',
+          id,
+        },
+      ]);
+    },
+
     limparErro: () => set({ erro: null, status: 'idle' }),
     resetar: () =>
       set({
         compras: [],
         vendas: [],
+        anunciosCombo: [],
         status: 'idle',
         erro: null,
         resumo: RESUMO_VAZIO,

@@ -1104,9 +1104,10 @@ function FormularioVenda({
 
 export default function NovaVendaScreen() {
   const { compras, vendas } = useEstoqueStore();
-  const { vendaId, compraId, precoSugerido } = useLocalSearchParams<{
+  const { vendaId, compraId, compraIds, precoSugerido } = useLocalSearchParams<{
     vendaId?: string;
     compraId?: string;
+    compraIds?: string;
     precoSugerido?: string;
   }>();
   const router = useRouter();
@@ -1126,12 +1127,26 @@ export default function NovaVendaScreen() {
   }, [navigation, vendaEmEdicao]);
   const itensIniciais = useMemo(() => {
     if (vendaEmEdicao) return obterComprasDaVenda(vendaEmEdicao, compras);
+    if (compraIds) {
+      const idsLista = Array.from(
+        new Set(
+          compraIds
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      );
+      const mapa = new Map(compras.map((c) => [c.id, c]));
+      return idsLista
+        .map((id) => mapa.get(id))
+        .filter((c): c is Compra => c !== undefined && itemEmEstoque(c));
+    }
     if (compraId) {
       const c = compras.find((x) => x.id === compraId && itemEmEstoque(x));
       return c ? [c] : [];
     }
     return [];
-  }, [vendaEmEdicao, compraId, compras]);
+  }, [vendaEmEdicao, compraId, compraIds, compras]);
 
   const precoNum = precoSugerido ? parseFloat(precoSugerido) : undefined;
   const precoInicial =
@@ -1140,7 +1155,7 @@ export default function NovaVendaScreen() {
   const formKey = vendaEmEdicao
     ? `edit-${vendaEmEdicao.id}`
     : itensIniciais.length > 0
-      ? `sell-${itensIniciais[0].id}-${precoInicial ?? ''}`
+      ? `sell-${itensIniciais.map((c) => c.id).join('-')}-${precoInicial ?? ''}`
       : 'nova-venda';
 
   return (
@@ -1160,13 +1175,18 @@ export default function NovaVendaScreen() {
               router.setParams({
                 vendaId: undefined,
                 compraId: undefined,
+                compraIds: undefined,
                 precoSugerido: undefined,
               });
               router.replace('/(drawer)/historico');
             }}
             onLimparPreselecao={() => {
-              if (compraId || precoSugerido) {
-                router.setParams({ compraId: undefined, precoSugerido: undefined });
+              if (compraId || compraIds || precoSugerido) {
+                router.setParams({
+                  compraId: undefined,
+                  compraIds: undefined,
+                  precoSugerido: undefined,
+                });
               }
             }}
             onVendaRegistrada={(venda, itens) => {

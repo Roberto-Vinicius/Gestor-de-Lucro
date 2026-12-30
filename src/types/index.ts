@@ -56,6 +56,30 @@ export interface Compra {
 /** Payload para criar um item/compra (sem id — gerado automaticamente) */
 export type NovaCompra = Omit<Compra, 'id'>;
 
+// ─── Anúncio em Lote (Combo) ────────────────────────────────────────────────
+
+/**
+ * Representa um anúncio em lote (combo) com vários itens do estoque e um único
+ * preço anunciado para o conjunto — sem ratear o valor entre os itens.
+ */
+export interface AnuncioCombo {
+  /** ID único (UUID) */
+  id: string;
+  /** Título exibido para o anúncio do combo */
+  titulo: string;
+  /** Preço total anunciado do combo (exclusivo do combo, não rateado nos itens) */
+  precoAnunciado: number;
+  /** IDs dos itens incluídos neste anúncio em lote */
+  compraIds: string[];
+  /** Observação ou detalhes extras do anúncio */
+  observacao: string;
+  /** Data de criação do anúncio */
+  criadoEm: Date;
+}
+
+/** Payload para criar ou editar um anúncio em lote */
+export type NovoAnuncioCombo = Omit<AnuncioCombo, 'id' | 'criadoEm'>;
+
 // ─── Venda ───────────────────────────────────────────────────────────────────
 
 /**
