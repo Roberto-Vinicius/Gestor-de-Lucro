@@ -46,7 +46,7 @@ import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
 import type { Compra, NovaCompra } from '../../../src/types';
 import { formatarDataBr, formatarMoeda } from '../../../src/utils/format';
-import { escolherImagemParaMuse } from '../../../src/utils/imagem';
+import { escolherFotoItem, escolherImagemParaMuse } from '../../../src/utils/imagem';
 import {
   calcularRestanteParaPrincipal,
   conferirSomaLote,
@@ -146,6 +146,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
       : ''
   );
   const [fotoUrl, setFotoUrl] = useState(() => emEdicao?.fotoUrl ?? '');
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [detalhes, setDetalhes] = useState(() => emEdicao?.detalhes ?? '');
   const [observacao, setObservacao] = useState(() => emEdicao?.observacao ?? '');
   const [salvando, setSalvando] = useState(false);
@@ -186,16 +187,22 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   };
 
   const selecionarFotoItem = async (origem: 'galeria' | 'camera') => {
+    setEnviandoFoto(true);
     try {
-      const img = await escolherImagemParaMuse(origem);
+      const img = await escolherFotoItem(origem);
       if (img) {
-        setFotoUrl(img.dataUrl);
+        setFotoUrl(img.url);
+        if (img.armazenamento === 'storage') {
+          mostrarSnackbar('Foto enviada com sucesso.', 'sucesso');
+        }
       }
     } catch (e) {
       mostrarSnackbar(
         e instanceof Error ? e.message : 'Não foi possível selecionar a foto.',
         'erro'
       );
+    } finally {
+      setEnviandoFoto(false);
     }
   };
 
@@ -975,13 +982,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   />
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={[styles.fotoTitulo, { color: cores.texto }]}>
-                      Foto anexada
+                      {enviandoFoto ? 'Enviando foto...' : 'Foto anexada'}
                     </Text>
                     <View style={styles.fotoAcoesInline}>
-                      <Pressable onPress={() => void selecionarFotoItem('galeria')}>
+                      <Pressable
+                        disabled={enviandoFoto}
+                        onPress={() => void selecionarFotoItem('galeria')}
+                      >
                         <Text style={[styles.fotoLink, { color: cores.primaria }]}>Trocar</Text>
                       </Pressable>
-                      <Pressable onPress={() => setFotoUrl('')}>
+                      <Pressable disabled={enviandoFoto} onPress={() => setFotoUrl('')}>
                         <Text style={[styles.fotoLink, { color: cores.erro }]}>Remover</Text>
                       </Pressable>
                     </View>
@@ -990,22 +1000,36 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               ) : (
                 <View style={styles.fotoBotoesRow}>
                   <Pressable
+                    disabled={enviandoFoto}
                     style={[
                       styles.btnFoto,
-                      { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                      {
+                        backgroundColor: cores.fundoInput,
+                        borderColor: cores.bordaForte,
+                        opacity: enviandoFoto ? 0.6 : 1,
+                      },
                     ]}
                     onPress={() => void selecionarFotoItem('galeria')}
                   >
-                    <Ionicons name="image-outline" size={18} color={cores.primaria} />
+                    {enviandoFoto ? (
+                      <ActivityIndicator size="small" color={cores.primaria} />
+                    ) : (
+                      <Ionicons name="image-outline" size={18} color={cores.primaria} />
+                    )}
                     <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
-                      Escolher foto
+                      {enviandoFoto ? 'Enviando...' : 'Escolher foto'}
                     </Text>
                   </Pressable>
                   {Platform.OS !== 'web' && (
                     <Pressable
+                      disabled={enviandoFoto}
                       style={[
                         styles.btnFoto,
-                        { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                        {
+                          backgroundColor: cores.fundoInput,
+                          borderColor: cores.bordaForte,
+                          opacity: enviandoFoto ? 0.6 : 1,
+                        },
                       ]}
                       onPress={() => void selecionarFotoItem('camera')}
                     >

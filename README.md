@@ -34,9 +34,17 @@ No **SQL Editor** do projeto Supabase (`xaxlonddtvqokunprnso`), as migrations fi
 4. `0004_lotes_e_combos.sql` *(já executada)*
 5. `0005_margem_custo_zero.sql` *(englobada pela 0006)*
 6. `0006_security_hardening.sql` *(hardening de segurança + margem 100% para custo zero)*
-7. **`0007_lootledger.sql`** ← **Execute a 0006 e a 0007 no SQL Editor** para habilitar os novos campos do LootLedger (6 tipos de item, categoria, preço anunciado, foto, status `Em estoque/Anunciado/Reservado/Vendido`, canal de venda e custos extras).
+7. `0007_lootledger.sql` *(campos do LootLedger: tipos, categoria, preço anunciado, foto, status, canal e custos extras)*
+8. **`0008_storage_fotos.sql`** ← **Bucket `fotos-itens` no Supabase Storage** (RLS por usuário) para subir fotos direto na nuvem com URL leve.
 
-### 3. Gerar APK Android (EAS Build)
+### 3. Publicar na Web (Vercel — gratuito com HTTPS)
+O arquivo `vercel.json` já está configurado no repositório:
+1. Acesse [vercel.com](https://vercel.com), entre com sua conta GitHub e importe o repositório `Gestor-de-Lucro`.
+2. A Vercel detecta `vercel.json` automaticamente (`Build Command: npx expo export --platform web`, `Output Directory: dist`).
+3. Em **Environment Variables**, adicione `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` (os mesmos valores do `.env`).
+4. Clique em **Deploy**. Cada `git push` na `main` atualiza o site automaticamente com HTTPS.
+
+### 4. Gerar APK Android (EAS Build)
 O projeto já está vinculado ao EAS (`@robertovinicius0/estoque-app`, `projectId: ce5a4cc2-3ef7-4fb3-89b0-150b00bd61ce`) com o perfil `preview` configurado para gerar `.apk` em `eas.json`:
 
 ```bash
