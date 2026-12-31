@@ -23,7 +23,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, MARCA, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, MARCA, RAIO, SOMBRA_CARD } from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -184,31 +184,36 @@ export default function ConfiguracoesScreen() {
                 return (
                   <Pressable
                     key={op.valor}
-                    style={({ pressed }) => [
-                      styles.temaCard,
-                      {
-                        backgroundColor:
-                          larguraCardTema > 0
-                            ? ativo
-                              ? 'transparent'
-                              : pressed
-                                ? cores.fundoSutil
-                                : cores.fundoInput
-                            : ativo
-                              ? cores.primariaSuave
-                              : pressed
-                                ? cores.fundoSutil
-                                : cores.fundoInput,
-                        borderColor:
-                          larguraCardTema > 0
-                            ? ativo
-                              ? 'transparent'
-                              : cores.borda
-                            : ativo
-                              ? cores.primaria
-                              : cores.borda,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { pressed, hovered } = estaInteragindo(state);
+                      return [
+                        styles.temaCard,
+                        {
+                          backgroundColor:
+                            larguraCardTema > 0
+                              ? ativo
+                                ? 'transparent'
+                                : pressed || hovered
+                                  ? cores.fundoSutil
+                                  : cores.fundoInput
+                              : ativo
+                                ? cores.primariaSuave
+                                : pressed || hovered
+                                  ? cores.fundoSutil
+                                  : cores.fundoInput,
+                          borderColor:
+                            larguraCardTema > 0
+                              ? ativo
+                                ? 'transparent'
+                                : hovered
+                                  ? cores.primariaBorda
+                                  : cores.borda
+                              : ativo || hovered
+                                ? cores.primaria
+                                : cores.borda,
+                        },
+                      ];
+                    }}
                     onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
@@ -394,13 +399,16 @@ export default function ConfiguracoesScreen() {
             </View>
 
             <Pressable
-              style={({ pressed }) => [
-                styles.btnSync,
-                {
-                  backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
-                  borderColor: cores.primariaBorda,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.btnSync,
+                  {
+                    backgroundColor: ativo ? cores.primariaBorda : cores.primariaSuave,
+                    borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                  },
+                ];
+              }}
               onPress={() => void handleSincronizar()}
               disabled={sincronizando || recarregando}
               accessibilityRole="button"
@@ -430,13 +438,16 @@ export default function ConfiguracoesScreen() {
                 </Text>
               </View>
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnSair,
-                  {
-                    backgroundColor: pressed ? cores.erroBorda : cores.erroSuave,
-                    borderColor: cores.erroBorda,
-                  },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnSair,
+                    {
+                      backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
+                      borderColor: ativo ? cores.erro : cores.erroBorda,
+                    },
+                  ];
+                }}
                 onPress={() =>
                   confirmar(
                     'Sair da conta',

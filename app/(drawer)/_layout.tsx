@@ -29,7 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BrandLogo } from '../../src/components/BrandLogo';
 import { MobileBottomBar } from '../../src/components/MobileBottomBar';
-import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
+import { ESPACAMENTO, estaInteragindo, RAIO, RECURSOS } from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -237,10 +237,13 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             return (
               <Pressable
                 key={route.key}
-                style={({ pressed }) => [
-                  styles.menuItemBtn,
-                  pressed && !focado && { backgroundColor: cores.fundoSutil },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.menuItemBtn,
+                    ativo && !focado && { backgroundColor: cores.fundoSutil },
+                  ];
+                }}
                 onPress={() => {
                   Keyboard.dismiss();
                   if (!focado) {
@@ -313,10 +316,14 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               return (
                 <Pressable
                   key={op.valor}
-                  style={[
-                    styles.temaOpcao,
-                    larguraPilulaTema === 0 && ativo && { backgroundColor: cores.primaria },
-                  ]}
+                  style={(state) => {
+                    const { hovered } = estaInteragindo(state);
+                    return [
+                      styles.temaOpcao,
+                      larguraPilulaTema === 0 && ativo && { backgroundColor: cores.primaria },
+                      !ativo && hovered && { backgroundColor: cores.fundoPressionado },
+                    ];
+                  }}
                   onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
                   accessibilityRole="button"
                   accessibilityState={{ selected: ativo }}
@@ -362,13 +369,16 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
           </View>
 
           <Pressable
-            style={({ pressed }) => [
-              styles.btnSair,
-              {
-                backgroundColor: pressed ? cores.erroBorda : cores.erroSuave,
-                borderColor: cores.erroBorda,
-              },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.btnSair,
+                {
+                  backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
+                  borderColor: ativo ? cores.erro : cores.erroBorda,
+                },
+              ];
+            }}
             onPress={sair}
             accessibilityRole="button"
             accessibilityLabel="Sair da conta"

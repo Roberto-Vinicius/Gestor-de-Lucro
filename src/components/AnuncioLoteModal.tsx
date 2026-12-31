@@ -16,7 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra, NovoAnuncioCombo } from '../types';
 import { calcularPrecoPorMargem, formatarMoeda, formatarPorcentagem } from '../utils/format';
@@ -505,16 +505,19 @@ function AnuncioLoteForm({
         ]}
       >
         <Pressable
-          style={({ pressed }) => [
-            styles.btnSalvar,
-            {
-              backgroundColor: !podeSalvar
-                ? cores.bordaForte
-                : pressed
-                  ? cores.primariaEscura
-                  : cores.primaria,
-            },
-          ]}
+          style={(state) => {
+            const { ativo } = estaInteragindo(state);
+            return [
+              styles.btnSalvar,
+              {
+                backgroundColor: !podeSalvar
+                  ? cores.bordaForte
+                  : ativo
+                    ? cores.primariaEscura
+                    : cores.primaria,
+              },
+            ];
+          }}
           onPress={() => void handleSalvar()}
           disabled={!podeSalvar}
           accessibilityRole="button"

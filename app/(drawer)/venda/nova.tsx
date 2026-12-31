@@ -31,7 +31,7 @@ import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -761,17 +761,28 @@ function FormularioVenda({
                       return (
                         <Pressable
                           key={fp.valor}
-                          style={({ pressed }) => [
-                            styles.pagamentoChip,
-                            {
-                              backgroundColor: ativo
-                                ? cores.primaria
-                                : pressed
-                                  ? cores.fundoSutil
-                                  : cores.fundoInput,
-                              borderColor: ativo ? cores.primaria : cores.bordaForte,
-                            },
-                          ]}
+                          style={(state) => {
+                            const { pressed, hovered } = estaInteragindo(state);
+                            return [
+                              styles.pagamentoChip,
+                              {
+                                backgroundColor: ativo
+                                  ? hovered
+                                    ? cores.primariaEscura
+                                    : cores.primaria
+                                  : pressed
+                                    ? cores.fundoPressionado
+                                    : hovered
+                                      ? cores.primariaSuave
+                                      : cores.fundoInput,
+                                borderColor: ativo
+                                  ? cores.primaria
+                                  : hovered
+                                    ? cores.primaria
+                                    : cores.bordaForte,
+                              },
+                            ];
+                          }}
                           onPress={() =>
                             setFormaPagamento((atual) =>
                               atual === fp.valor ? '' : fp.valor
@@ -839,13 +850,16 @@ function FormularioVenda({
         >
           <View style={[styles.stickyFooterInner, isDesktop && styles.formWrapperDesktop]}>
             <Pressable
-              style={({ pressed }) => [
-                styles.btnSalvar,
-                {
-                  backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                  opacity: salvando ? 0.7 : 1,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.btnSalvar,
+                  {
+                    backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                    opacity: salvando ? 0.7 : 1,
+                  },
+                ];
+              }}
               onPress={() => void handleSalvar()}
               disabled={salvando}
               accessibilityRole="button"
@@ -865,13 +879,20 @@ function FormularioVenda({
 
             {vendaEmEdicao && (
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnCancelar,
-                  {
-                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                  },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnCancelar,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={onConcluirEdicao}
                 disabled={salvando}
                 accessibilityRole="button"

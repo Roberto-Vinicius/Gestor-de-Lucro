@@ -20,7 +20,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { ESPACAMENTO, RAIO } from '../constants';
+import { ESPACAMENTO, estaInteragindo, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore, type DialogoEstado } from '../store/useUIStore';
 import { AppIcon, type NomeIcone } from './AppIcon';
@@ -190,14 +190,17 @@ export function ConfirmDialog() {
           <View style={styles.acoesRow}>
             {snapshot.tipo === 'confirmar' && (
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnSecundario,
-                  {
-                    backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                    borderColor: cores.bordaForte,
-                    opacity: executando ? 0.6 : 1,
-                  },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnSecundario,
+                    {
+                      backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                      opacity: executando ? 0.6 : 1,
+                    },
+                  ];
+                }}
                 onPress={handleFechar}
                 disabled={executando}
                 accessibilityRole="button"
@@ -209,19 +212,22 @@ export function ConfirmDialog() {
             )}
 
             <Pressable
-              style={({ pressed }) => [
-                styles.btnPrimario,
-                {
-                  backgroundColor: ehDestrutivo
-                    ? pressed
-                      ? cores.erroBorda
-                      : cores.erro
-                    : pressed
-                      ? cores.primariaEscura
-                      : cores.primaria,
-                  opacity: executando ? 0.75 : 1,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.btnPrimario,
+                  {
+                    backgroundColor: ehDestrutivo
+                      ? ativo
+                        ? cores.erroBorda
+                        : cores.erro
+                      : ativo
+                        ? cores.primariaEscura
+                        : cores.primaria,
+                    opacity: executando ? 0.75 : 1,
+                  },
+                ];
+              }}
               onPress={() => void handleConfirmar()}
               disabled={executando}
               accessibilityRole="button"

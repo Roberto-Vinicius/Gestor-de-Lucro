@@ -252,7 +252,8 @@ export function montarHtmlRelatorioMensal(
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-weight: 500;
       color: #0F172A;
       background: #FFFFFF;
       font-size: 12px;
@@ -346,8 +347,8 @@ export function montarHtmlRelatorioMensal(
       font-weight: 600;
       white-space: nowrap;
     }
-    .badge-estoque { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
-    .badge-anunciado { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .badge-estoque { background: #E2E8F0; color: #334155; border: 1px solid #94A3B8; }
+    .badge-anunciado { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
     .badge-vendido { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
 
     .footer {

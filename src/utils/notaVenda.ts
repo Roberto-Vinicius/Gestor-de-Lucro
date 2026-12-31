@@ -135,7 +135,8 @@ export function montarHtmlNotaVenda({
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-weight: 500;
       color: #0F172A;
       background: #FFFFFF;
       padding: 28px 20px;
@@ -233,7 +234,8 @@ export function montarHtmlNotaVenda({
     .total-label { font-size: 13px; font-weight: 700; color: #1E40AF; }
     .total-sub { font-size: 12px; color: #475569; margin-top: 2px; }
     .total-valor {
-      font-family: 'Sora', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      font-weight: 500;
       font-size: 22px;
       font-weight: 700;
       color: #2563EB;

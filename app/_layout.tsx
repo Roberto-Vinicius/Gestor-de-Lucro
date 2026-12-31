@@ -61,7 +61,7 @@ export default function RootLayout() {
       font.id = 'lootledger-fonts';
       font.rel = 'stylesheet';
       font.href =
-        'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+        'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';
       document.head.appendChild(font);
     }
 
@@ -71,17 +71,19 @@ export default function RootLayout() {
       baseStyle.textContent = `
         html, body, #root, input, textarea, button {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-weight: 500;
         }
         [dir="auto"]:not([style*="font-family"]) {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-weight: 500;
         }
         [role="button"], button, a {
           cursor: pointer;
-          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease;
+          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
         }
         @media (hover: hover) {
           [role="button"]:hover, button:hover {
-            filter: brightness(0.97);
+            opacity: 0.96;
           }
         }
         @media (min-width: 1024px) {

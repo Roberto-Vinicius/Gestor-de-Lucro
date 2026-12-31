@@ -31,7 +31,7 @@ import {
 import { LoadingOverlay } from '../../src/components/LoadingOverlay';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, RECURSOS, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, RECURSOS, SOMBRA_CARD } from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { sugerirPrecoComMuse } from '../../src/services/museService';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -425,13 +425,20 @@ export default function DashboardScreen() {
 
               <View style={styles.toolbarAcoes}>
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.btnSecundario,
-                    {
-                      backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                      borderColor: cores.bordaForte,
-                    },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered, ativo } = estaInteragindo(state);
+                    return [
+                      styles.btnSecundario,
+                      {
+                        backgroundColor: pressed
+                          ? cores.fundoPressionado
+                          : hovered
+                            ? cores.primariaSuave
+                            : cores.fundoCard,
+                        borderColor: ativo ? cores.primaria : cores.bordaForte,
+                      },
+                    ];
+                  }}
                   onPress={() => router.push('/(drawer)/venda/nova')}
                   accessibilityRole="button"
                 >
@@ -447,10 +454,13 @@ export default function DashboardScreen() {
                 </Pressable>
 
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.btnPrimario,
-                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                  ]}
+                  style={(state) => {
+                    const { ativo } = estaInteragindo(state);
+                    return [
+                      styles.btnPrimario,
+                      { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                    ];
+                  }}
                   onPress={() => router.push('/(drawer)/compra/novo')}
                   accessibilityRole="button"
                 >
@@ -906,24 +916,43 @@ export default function DashboardScreen() {
                     <View style={styles.tipoFiltroRow}>
                       {STATUS_ESTOQUE_ATIVOS.map((st) => {
                         const ativo = itemDetalhe.status === st.valor;
+                        const ehAnunciado = st.valor === 'anunciado';
+                        const bgAtivo = ehAnunciado ? cores.avisoSuave : cores.estoqueSuave;
+                        const bdAtivo = ehAnunciado ? cores.avisoBorda : cores.estoqueBorda;
+                        const corStatus = ehAnunciado ? cores.aviso : cores.estoque;
                         return (
                           <Pressable
                             key={st.valor}
-                            style={[
-                              styles.tipoFiltroChip,
-                              {
-                                flex: 1,
-                                alignItems: 'center',
-                                backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
-                                borderColor: ativo ? cores.primaria : cores.borda,
-                              },
-                            ]}
+                            style={(state) => {
+                              const { hovered } = estaInteragindo(state);
+                              return [
+                                styles.tipoFiltroChip,
+                                {
+                                  flex: 1,
+                                  flexDirection: 'row',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 7,
+                                  backgroundColor:
+                                    ativo || hovered ? bgAtivo : cores.fundoInput,
+                                  borderColor: ativo || hovered ? bdAtivo : cores.borda,
+                                },
+                              ];
+                            }}
                             onPress={() => void alterarStatusRapido(itemDetalhe, st.valor)}
                           >
+                            <View
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: RAIO.full,
+                                backgroundColor: corStatus,
+                              }}
+                            />
                             <Text
                               style={[
                                 styles.tipoFiltroTexto,
-                                { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                                { color: ativo ? corStatus : cores.textoSecundario },
                               ]}
                             >
                               {st.label}
@@ -1103,10 +1132,13 @@ export default function DashboardScreen() {
                 )}
 
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.modalBtnPrimario,
-                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                  ]}
+                  style={(state) => {
+                    const { ativo } = estaInteragindo(state);
+                    return [
+                      styles.modalBtnPrimario,
+                      { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                    ];
+                  }}
                   onPress={() => abrirVenda(itemDetalhe)}
                   accessibilityRole="button"
                 >
@@ -1117,13 +1149,20 @@ export default function DashboardScreen() {
 
                 <View style={styles.modalAcoesSec}>
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.modalBtnSec,
-                      {
-                        backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                        borderColor: cores.bordaForte,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { pressed, hovered, ativo } = estaInteragindo(state);
+                      return [
+                        styles.modalBtnSec,
+                        {
+                          backgroundColor: pressed
+                            ? cores.fundoPressionado
+                            : hovered
+                              ? cores.primariaSuave
+                              : cores.fundoCard,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        },
+                      ];
+                    }}
                     onPress={() => abrirEdicao(itemDetalhe)}
                     accessibilityRole="button"
                   >
@@ -1131,13 +1170,16 @@ export default function DashboardScreen() {
                   </Pressable>
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.modalBtnSec,
-                      {
-                        backgroundColor: pressed ? cores.erroBorda : cores.erroSuave,
-                        borderColor: cores.erroBorda,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.modalBtnSec,
+                        {
+                          backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
+                          borderColor: ativo ? cores.erro : cores.erroBorda,
+                        },
+                      ];
+                    }}
                     onPress={() => confirmarExclusao(itemDetalhe)}
                     accessibilityRole="button"
                   >
@@ -1234,12 +1276,15 @@ export default function DashboardScreen() {
 
           <View style={[styles.paradosRodape, { borderTopColor: cores.divisor }]}>
             <Pressable
-              style={({ pressed }) => [
-                styles.paradosBtnOrdenar,
-                {
-                  backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.paradosBtnOrdenar,
+                  {
+                    backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                  },
+                ];
+              }}
               onPress={() => {
                 setOrdenacao('antigos');
                 setModalParadosAberto(false);

@@ -4,7 +4,19 @@
  * ritmo de 4px (8/12/16/24), raios moderados (8px campos/botões, 12px cards) e modo claro/escuro.
  */
 
-import { Platform, type ViewStyle } from 'react-native';
+import { Platform, type PressableStateCallbackType, type ViewStyle } from 'react-native';
+
+/** Detecta interação (clique/toque ou hover na Web) em componentes Pressable. */
+export function estaInteragindo(state: PressableStateCallbackType): {
+  pressed: boolean;
+  hovered: boolean;
+  ativo: boolean;
+} {
+  const hovered = Boolean(
+    (state as PressableStateCallbackType & { hovered?: boolean }).hovered
+  );
+  return { pressed: state.pressed, hovered, ativo: state.pressed || hovered };
+}
 
 export interface TemaCores {
   // Superfícies sólidas (sem vidro fosco ou degradê)
@@ -32,6 +44,9 @@ export interface TemaCores {
   aviso: string;
   avisoSuave: string;
   avisoBorda: string;
+  estoque: string;
+  estoqueSuave: string;
+  estoqueBorda: string;
   erro: string;
   erroSuave: string;
   erroBorda: string;
@@ -69,6 +84,9 @@ export const CORES_CLARO: TemaCores = {
   aviso: '#D97706',
   avisoSuave: '#FFFBEB',
   avisoBorda: '#FDE68A',
+  estoque: '#334155',
+  estoqueSuave: '#E2E8F0',
+  estoqueBorda: '#94A3B8',
   erro: '#DC2626',
   erroSuave: '#FEF2F2',
   erroBorda: '#FECACA',
@@ -113,6 +131,9 @@ export const CORES_ESCURO: TemaCores = {
   aviso: '#FBBF24',
   avisoSuave: '#2F230E',
   avisoBorda: '#61481B',
+  estoque: '#CBD5E1',
+  estoqueSuave: '#2B3544',
+  estoqueBorda: '#64748B',
   erro: '#F87171',
   erroSuave: '#33171C',
   erroBorda: '#692C36',
@@ -128,7 +149,7 @@ export const CORES_ESCURO: TemaCores = {
 /** Fallback estático */
 export const CORES = CORES_ESCURO;
 
-/** Tipografia: Plus Jakarta Sans na Web + tabular-nums nos valores */
+/** Tipografia: Plus Jakarta Sans (peso reforçado 500–800) na Web + tabular-nums nos valores */
 export const FONTES = {
   sans: Platform.select({
     web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",

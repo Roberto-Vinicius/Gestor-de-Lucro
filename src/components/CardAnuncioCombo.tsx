@@ -129,10 +129,10 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
             <View
               style={[
                 styles.statusBadge,
-                { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
+                { backgroundColor: cores.avisoSuave, borderColor: cores.avisoBorda },
               ]}
             >
-              <Text style={[styles.statusBadgeTexto, { color: cores.primariaTexto }]}>
+              <Text style={[styles.statusBadgeTexto, { color: cores.aviso }]}>
                 Combo anunciado
               </Text>
             </View>

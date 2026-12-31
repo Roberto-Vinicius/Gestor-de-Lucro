@@ -27,7 +27,7 @@ import { BotaoFiltros } from '../../../src/components/FiltrosEstoqueModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO } from '../../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO } from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -235,10 +235,17 @@ export default function HistoricoScreen() {
           ]}
         >
           <Pressable
-            style={[
-              styles.tab,
-              abaAtiva === 'compras' && { backgroundColor: cores.primaria },
-            ]}
+            style={(state) => {
+              const { hovered } = estaInteragindo(state);
+              return [
+                styles.tab,
+                abaAtiva === 'compras'
+                  ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                  : hovered
+                    ? { backgroundColor: cores.fundoPressionado }
+                    : undefined,
+              ];
+            }}
             onPress={() => setAbaAtiva('compras')}
             accessibilityRole="button"
             accessibilityState={{ selected: abaAtiva === 'compras' }}
@@ -259,10 +266,17 @@ export default function HistoricoScreen() {
           </Pressable>
 
           <Pressable
-            style={[
-              styles.tab,
-              abaAtiva === 'vendas' && { backgroundColor: cores.primaria },
-            ]}
+            style={(state) => {
+              const { hovered } = estaInteragindo(state);
+              return [
+                styles.tab,
+                abaAtiva === 'vendas'
+                  ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                  : hovered
+                    ? { backgroundColor: cores.fundoPressionado }
+                    : undefined,
+              ];
+            }}
             onPress={() => setAbaAtiva('vendas')}
             accessibilityRole="button"
             accessibilityState={{ selected: abaAtiva === 'vendas' }}
@@ -432,12 +446,18 @@ export default function HistoricoScreen() {
                       style={[
                         styles.badge,
                         {
-                          backgroundColor: disponivel
-                            ? cores.primariaSuave
-                            : cores.sucessoSuave,
-                          borderColor: disponivel
-                            ? cores.primariaBorda
-                            : cores.sucessoBorda,
+                          backgroundColor:
+                            item.status === 'vendido'
+                              ? cores.sucessoSuave
+                              : item.status === 'anunciado'
+                                ? cores.avisoSuave
+                                : cores.estoqueSuave,
+                          borderColor:
+                            item.status === 'vendido'
+                              ? cores.sucessoBorda
+                              : item.status === 'anunciado'
+                                ? cores.avisoBorda
+                                : cores.estoqueBorda,
                         },
                       ]}
                     >
@@ -445,9 +465,12 @@ export default function HistoricoScreen() {
                         style={[
                           styles.badgeText,
                           {
-                            color: disponivel
-                              ? cores.primariaTexto
-                              : cores.sucesso,
+                            color:
+                              item.status === 'vendido'
+                                ? cores.sucesso
+                                : item.status === 'anunciado'
+                                  ? cores.aviso
+                                  : cores.estoque,
                           },
                         ]}
                       >

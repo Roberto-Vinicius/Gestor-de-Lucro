@@ -21,7 +21,7 @@ import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../src/components/BrandLogo';
 import { XmbBackground } from '../src/components/XmbBackground';
-import { ESPACAMENTO, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../src/constants';
+import { ESPACAMENTO, estaInteragindo, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
@@ -293,13 +293,16 @@ export default function LoginScreen() {
                   </View>
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btn,
-                      {
-                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                        opacity: carregando ? 0.7 : 1,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btn,
+                        {
+                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          opacity: carregando ? 0.7 : 1,
+                        },
+                      ];
+                    }}
                     onPress={() => void enviar()}
                     disabled={carregando}
                     accessibilityRole="button"
@@ -387,13 +390,16 @@ export default function LoginScreen() {
                   </View>
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btn,
-                      {
-                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                        opacity: carregando ? 0.7 : 1,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btn,
+                        {
+                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          opacity: carregando ? 0.7 : 1,
+                        },
+                      ];
+                    }}
                     onPress={() => void enviar()}
                     disabled={carregando}
                     accessibilityRole="button"
@@ -428,10 +434,17 @@ export default function LoginScreen() {
                     ]}
                   >
                     <Pressable
-                      style={[
-                        styles.segmentBtn,
-                        modo === 'entrar' && { backgroundColor: cores.primaria },
-                      ]}
+                      style={(state) => {
+                        const { hovered } = estaInteragindo(state);
+                        return [
+                          styles.segmentBtn,
+                          modo === 'entrar'
+                            ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                            : hovered
+                              ? { backgroundColor: cores.fundoPressionado }
+                              : undefined,
+                        ];
+                      }}
                       onPress={() => trocarModo('entrar')}
                       accessibilityRole="button"
                       accessibilityState={{ selected: modo === 'entrar' }}
@@ -451,10 +464,17 @@ export default function LoginScreen() {
                       </Text>
                     </Pressable>
                     <Pressable
-                      style={[
-                        styles.segmentBtn,
-                        modo === 'cadastrar' && { backgroundColor: cores.primaria },
-                      ]}
+                      style={(state) => {
+                        const { hovered } = estaInteragindo(state);
+                        return [
+                          styles.segmentBtn,
+                          modo === 'cadastrar'
+                            ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                            : hovered
+                              ? { backgroundColor: cores.fundoPressionado }
+                              : undefined,
+                        ];
+                      }}
                       onPress={() => trocarModo('cadastrar')}
                       accessibilityRole="button"
                       accessibilityState={{ selected: modo === 'cadastrar' }}
@@ -602,13 +622,16 @@ export default function LoginScreen() {
                   )}
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btn,
-                      {
-                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                        opacity: carregando ? 0.7 : 1,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btn,
+                        {
+                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          opacity: carregando ? 0.7 : 1,
+                        },
+                      ];
+                    }}
                     onPress={() => void enviar()}
                     disabled={carregando}
                     accessibilityRole="button"

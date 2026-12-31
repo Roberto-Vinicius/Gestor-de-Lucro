@@ -33,7 +33,7 @@ import {
 } from '../../src/components/FiltrosEstoqueModal';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
@@ -495,14 +495,21 @@ export default function EstoqueScreen() {
 
                 <View style={styles.toolbarAcoes}>
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btnSecundario,
-                      SOMBRA_CARD,
-                      {
-                        backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
-                        borderColor: pressed ? cores.primaria : cores.bordaForte,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { pressed, hovered, ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnSecundario,
+                        SOMBRA_CARD,
+                        {
+                          backgroundColor: pressed
+                            ? cores.fundoPressionado
+                            : hovered
+                              ? cores.primariaSuave
+                              : cores.fundoCard,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        },
+                      ];
+                    }}
                     onPress={abrirNovoAnuncioLote}
                     accessibilityRole="button"
                     accessibilityLabel="Anunciar itens em lote"
@@ -519,10 +526,13 @@ export default function EstoqueScreen() {
                   </Pressable>
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btnPrimario,
-                      { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnPrimario,
+                        { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                      ];
+                    }}
                     onPress={() => router.push('/(drawer)/compra/novo')}
                     accessibilityRole="button"
                   >
@@ -686,22 +696,43 @@ export default function EstoqueScreen() {
               <View style={styles.statusRow}>
                 {STATUS_ESTOQUE_ATIVOS.map((st) => {
                   const ativo = itemDetalhe.status === st.valor;
+                  const ehAnunciado = st.valor === 'anunciado';
+                  const bgAtivo = ehAnunciado ? cores.avisoSuave : cores.estoqueSuave;
+                  const bdAtivo = ehAnunciado ? cores.avisoBorda : cores.estoqueBorda;
+                  const corStatus = ehAnunciado ? cores.aviso : cores.estoque;
                   return (
                     <Pressable
                       key={st.valor}
-                      style={[
-                        styles.statusOpcao,
-                        {
-                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
-                          borderColor: ativo ? cores.primaria : cores.borda,
-                        },
-                      ]}
+                      style={(state) => {
+                        const { hovered } = estaInteragindo(state);
+                        return [
+                          styles.statusOpcao,
+                          {
+                            flexDirection: 'row',
+                            gap: 7,
+                            backgroundColor: ativo
+                              ? bgAtivo
+                              : hovered
+                                ? bgAtivo
+                                : cores.fundoCard,
+                            borderColor: ativo || hovered ? bdAtivo : cores.borda,
+                          },
+                        ];
+                      }}
                       onPress={() => void alterarStatusRapido(itemDetalhe, st.valor)}
                     >
+                      <View
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: RAIO.full,
+                          backgroundColor: corStatus,
+                        }}
+                      />
                       <Text
                         style={[
                           styles.statusOpcaoTxt,
-                          { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                          { color: ativo ? corStatus : cores.textoSecundario },
                         ]}
                       >
                         {st.label}
@@ -879,10 +910,13 @@ export default function EstoqueScreen() {
             )}
 
             <Pressable
-              style={({ pressed }) => [
-                styles.modalBtnPrimario,
-                { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.modalBtnPrimario,
+                  { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                ];
+              }}
               onPress={() => abrirVenda(itemDetalhe)}
             >
               <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
@@ -892,20 +926,36 @@ export default function EstoqueScreen() {
 
             <View style={styles.modalAcoesSec}>
               <Pressable
-                style={[
-                  styles.modalBtnSec,
-                  { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.modalBtnSec,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={() => abrirEdicao(itemDetalhe)}
               >
                 <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
               </Pressable>
 
               <Pressable
-                style={[
-                  styles.modalBtnSec,
-                  { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.modalBtnSec,
+                    {
+                      backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
+                      borderColor: ativo ? cores.erro : cores.erroBorda,
+                    },
+                  ];
+                }}
                 onPress={() => confirmarExclusao(itemDetalhe)}
               >
                 <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Excluir</Text>
@@ -1049,10 +1099,13 @@ export default function EstoqueScreen() {
               </View>
 
               <Pressable
-                style={({ pressed }) => [
-                  styles.modalBtnPrimario,
-                  { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.modalBtnPrimario,
+                    { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                  ];
+                }}
                 onPress={() => abrirVendaCombo(anuncioDetalhe, itensDoAnuncioDetalhe)}
               >
                 <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
@@ -1062,20 +1115,36 @@ export default function EstoqueScreen() {
 
               <View style={styles.modalAcoesSec}>
                 <Pressable
-                  style={[
-                    styles.modalBtnSec,
-                    { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered, ativo } = estaInteragindo(state);
+                    return [
+                      styles.modalBtnSec,
+                      {
+                        backgroundColor: pressed
+                          ? cores.fundoPressionado
+                          : hovered
+                            ? cores.primariaSuave
+                            : cores.fundoCard,
+                        borderColor: ativo ? cores.primaria : cores.bordaForte,
+                      },
+                    ];
+                  }}
                   onPress={() => abrirEdicaoCombo(anuncioDetalhe)}
                 >
                   <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
                 </Pressable>
 
                 <Pressable
-                  style={[
-                    styles.modalBtnSec,
-                    { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
-                  ]}
+                  style={(state) => {
+                    const { ativo } = estaInteragindo(state);
+                    return [
+                      styles.modalBtnSec,
+                      {
+                        backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
+                        borderColor: ativo ? cores.erro : cores.erroBorda,
+                      },
+                    ];
+                  }}
                   onPress={() => confirmarExclusaoCombo(anuncioDetalhe)}
                 >
                   <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Remover</Text>

@@ -27,7 +27,7 @@ import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { RelatorioImprimirModal } from '../../../src/components/RelatorioImprimirModal';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
@@ -180,10 +180,17 @@ export default function RelatoriosScreen() {
                 return (
                   <Pressable
                     key={p}
-                    style={[
-                      styles.periodoBtn,
-                      ativo && { backgroundColor: cores.primaria },
-                    ]}
+                    style={(state) => {
+                      const { hovered } = estaInteragindo(state);
+                      return [
+                        styles.periodoBtn,
+                        ativo
+                          ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                          : hovered
+                            ? { backgroundColor: cores.fundoPressionado }
+                            : undefined,
+                      ];
+                    }}
                     onPress={() => {
                       setPeriodo(p);
                       setMesSelecionadoChave(null);
@@ -613,13 +620,20 @@ export default function RelatoriosScreen() {
           <View style={styles.exportGroup}>
             <View style={styles.exportSecRow}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnExportSec,
-                  {
-                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                  },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnExportSec,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={() => void compartilharResumo()}
                 accessibilityRole="button"
                 accessibilityLabel="Compartilhar resumo do período"
@@ -630,13 +644,20 @@ export default function RelatoriosScreen() {
               </Pressable>
 
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnExportSec,
-                  {
-                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                  },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnExportSec,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={() => void exportarCsv()}
                 accessibilityRole="button"
                 accessibilityLabel="Exportar dados em CSV"

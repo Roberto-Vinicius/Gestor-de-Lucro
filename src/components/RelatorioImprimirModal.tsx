@@ -16,7 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore } from '../store/useUIStore';
 import type { Compra, Venda } from '../types';
@@ -382,24 +382,57 @@ function RelatorioImprimirConteudo({
                 ] as const
               ).map((op) => {
                 const ativo = statusEstoque === op.valor;
+                const ehAnunciado = op.valor === 'anunciado';
+                const ehEstoque = op.valor === 'disponível';
+                const bgAtivo = ehAnunciado
+                  ? cores.avisoSuave
+                  : ehEstoque
+                    ? cores.estoqueSuave
+                    : cores.primariaSuave;
+                const bdAtivo = ehAnunciado
+                  ? cores.avisoBorda
+                  : ehEstoque
+                    ? cores.estoqueBorda
+                    : cores.primaria;
+                const corAtivo = ehAnunciado
+                  ? cores.aviso
+                  : ehEstoque
+                    ? cores.estoque
+                    : cores.primariaTexto;
                 return (
                   <Pressable
                     key={op.valor}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
-                        borderColor: ativo ? cores.primaria : cores.borda,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { hovered } = estaInteragindo(state);
+                      return [
+                        styles.chip,
+                        {
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          backgroundColor: ativo || hovered ? bgAtivo : cores.fundoCard,
+                          borderColor: ativo || hovered ? bdAtivo : cores.borda,
+                        },
+                      ];
+                    }}
                     onPress={() => setStatusEstoque(op.valor)}
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
                   >
+                    {(ehAnunciado || ehEstoque) && (
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: RAIO.full,
+                          backgroundColor: corAtivo,
+                        }}
+                      />
+                    )}
                     <Text
                       style={[
                         styles.chipTxt,
-                        { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                        { color: ativo ? corAtivo : cores.textoSecundario },
                       ]}
                     >
                       {op.label}
@@ -530,13 +563,20 @@ function RelatorioImprimirConteudo({
         ]}
       >
         <Pressable
-          style={({ pressed }) => [
-            styles.btnSec,
-            {
-              backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-              borderColor: cores.bordaForte,
-            },
-          ]}
+          style={(state) => {
+            const { pressed, hovered, ativo } = estaInteragindo(state);
+            return [
+              styles.btnSec,
+              {
+                backgroundColor: pressed
+                  ? cores.fundoPressionado
+                  : hovered
+                    ? cores.primariaSuave
+                    : cores.fundoCard,
+                borderColor: ativo ? cores.primaria : cores.bordaForte,
+              },
+            ];
+          }}
           onPress={onClose}
           accessibilityRole="button"
         >

@@ -16,7 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore } from '../store/useUIStore';
 import type { Compra, Venda } from '../types';
@@ -327,10 +327,13 @@ export function NotaVendaModal({
           {/* Ações */}
           <View style={styles.acoesBloco}>
             <Pressable
-              style={({ pressed }) => [
-                styles.btnPrimario,
-                { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.btnPrimario,
+                  { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                ];
+              }}
               onPress={() => void imprimirOuPdf()}
               accessibilityRole="button"
             >
@@ -346,13 +349,16 @@ export function NotaVendaModal({
 
             <View style={styles.acoesSecRow}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnSec,
-                  {
-                    backgroundColor: pressed ? cores.sucessoBorda : cores.sucessoSuave,
-                    borderColor: cores.sucessoBorda,
-                  },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnSec,
+                    {
+                      backgroundColor: ativo ? cores.sucessoBorda : cores.sucessoSuave,
+                      borderColor: ativo ? cores.sucesso : cores.sucessoBorda,
+                    },
+                  ];
+                }}
                 onPress={() => void enviarWhatsApp()}
                 accessibilityRole="button"
               >
@@ -361,13 +367,20 @@ export function NotaVendaModal({
               </Pressable>
 
               <Pressable
-                style={({ pressed }) => [
-                  styles.btnSec,
-                  {
-                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                    borderColor: cores.bordaForte,
-                  },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnSec,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={() => void copiarOuCompartilhar()}
                 accessibilityRole="button"
               >

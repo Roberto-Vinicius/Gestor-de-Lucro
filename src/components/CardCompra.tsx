@@ -59,12 +59,9 @@ export function CardCompra({
       return { bg: cores.sucessoSuave, bd: cores.sucessoBorda, txt: cores.sucesso };
     }
     if (compra.status === 'anunciado') {
-      return { bg: cores.primariaSuave, bd: cores.primariaBorda, txt: cores.primariaTexto };
-    }
-    if (compra.status === 'reservado' || paradoMuitoTempo) {
       return { bg: cores.avisoSuave, bd: cores.avisoBorda, txt: cores.aviso };
     }
-    return { bg: cores.fundoSutil, bd: cores.borda, txt: cores.textoSecundario };
+    return { bg: cores.estoqueSuave, bd: cores.estoqueBorda, txt: cores.estoque };
   })();
 
   const subtituloMeta = [

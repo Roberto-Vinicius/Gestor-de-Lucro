@@ -7,7 +7,7 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { StatusItemEstoque } from '../types';
 import {
@@ -39,18 +39,25 @@ export function BotaoFiltros({
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.btnFiltro,
-        SOMBRA_CARD,
-        {
-          backgroundColor: temAtivos
-            ? cores.primariaSuave
-            : pressed
-              ? cores.fundoSutil
-              : cores.fundoCard,
-          borderColor: temAtivos ? cores.primaria : cores.bordaForte,
-        },
-      ]}
+      style={(state) => {
+        const { pressed, hovered, ativo } = estaInteragindo(state);
+        return [
+          styles.btnFiltro,
+          SOMBRA_CARD,
+          {
+            backgroundColor: temAtivos
+              ? ativo
+                ? cores.primariaBorda
+                : cores.primariaSuave
+              : pressed
+                ? cores.fundoPressionado
+                : hovered
+                  ? cores.primariaSuave
+                  : cores.fundoCard,
+            borderColor: temAtivos || ativo ? cores.primaria : cores.bordaForte,
+          },
+        ];
+      }}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={
@@ -190,34 +197,66 @@ export function FiltrosEstoqueModal({
               ]
             ).map((op, idx) => {
               const ativo = filtroStatus === op.valor;
+              const ehAnunciado = op.valor === 'anunciado';
+              const ehEstoque = op.valor === 'disponível';
+              const bgAtivo = ehAnunciado
+                ? cores.avisoSuave
+                : ehEstoque
+                  ? cores.estoqueSuave
+                  : cores.primariaSuave;
+              const corAtivo = ehAnunciado
+                ? cores.aviso
+                : ehEstoque
+                  ? cores.estoque
+                  : cores.primariaTexto;
+              const corIcone = ehAnunciado
+                ? cores.aviso
+                : ehEstoque
+                  ? cores.estoque
+                  : cores.primaria;
               return (
                 <Pressable
                   key={op.valor}
-                  style={({ pressed }) => [
-                    styles.listaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                    pressed && !ativo && { backgroundColor: cores.fundoSutil },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered } = estaInteragindo(state);
+                    return [
+                      styles.listaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: bgAtivo },
+                      (pressed || hovered) && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => onChangeStatus(op.valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: ativo }}
                 >
-                  <Text
-                    style={[
-                      styles.listaRowTexto,
-                      {
-                        color: ativo ? cores.primariaTexto : cores.texto,
-                        fontWeight: ativo ? '600' : '400',
-                      },
-                    ]}
-                  >
-                    {op.label}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    {(ehAnunciado || ehEstoque) && (
+                      <View
+                        style={{
+                          width: 9,
+                          height: 9,
+                          borderRadius: RAIO.full,
+                          backgroundColor: corIcone,
+                        }}
+                      />
+                    )}
+                    <Text
+                      style={[
+                        styles.listaRowTexto,
+                        {
+                          color: ativo ? corAtivo : cores.texto,
+                          fontWeight: ativo ? '600' : '400',
+                        },
+                      ]}
+                    >
+                      {op.label}
+                    </Text>
+                  </View>
                   <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
-                    color={ativo ? cores.primaria : cores.bordaForte}
+                    color={ativo ? corIcone : cores.bordaForte}
                   />
                 </Pressable>
               );
@@ -276,10 +315,20 @@ export function FiltrosEstoqueModal({
         {/* Rodapé */}
         <View style={styles.rodape}>
           <Pressable
-            style={[
-              styles.btnSec,
-              { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
-            ]}
+            style={(state) => {
+              const { pressed, hovered, ativo } = estaInteragindo(state);
+              return [
+                styles.btnSec,
+                {
+                  backgroundColor: pressed
+                    ? cores.fundoPressionado
+                    : hovered
+                      ? cores.primariaSuave
+                      : cores.fundoCard,
+                  borderColor: ativo ? cores.primaria : cores.bordaForte,
+                },
+              ];
+            }}
             onPress={onLimpar}
             accessibilityRole="button"
           >
@@ -287,10 +336,13 @@ export function FiltrosEstoqueModal({
           </Pressable>
 
           <Pressable
-            style={({ pressed }) => [
-              styles.btnPrimario,
-              { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.btnPrimario,
+                { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+              ];
+            }}
             onPress={onClose}
             accessibilityRole="button"
           >

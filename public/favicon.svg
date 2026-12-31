@@ -42,7 +42,7 @@
       <stop offset="100%" stop-color="#FFF2C2" stop-opacity="0" />
     </linearGradient>
   </defs>
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="#0F172A" />
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#60A5FA" />
   <g transform="translate(256 256) scale(1.24) translate(-256 -256)">
 
   

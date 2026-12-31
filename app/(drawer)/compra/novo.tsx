@@ -31,6 +31,7 @@ import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import {
   ESPACAMENTO,
+  estaInteragindo,
   FONTES,
   LARGURA_MAXIMA,
   LARGURA_MAXIMA_DESKTOP,
@@ -497,10 +498,17 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
             ]}
           >
             <Pressable
-              style={[
-                styles.modoBtn,
-                modo === 'unico' && { backgroundColor: cores.primaria },
-              ]}
+              style={(state) => {
+                const { hovered } = estaInteragindo(state);
+                return [
+                  styles.modoBtn,
+                  modo === 'unico'
+                    ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                    : hovered
+                      ? { backgroundColor: cores.fundoPressionado }
+                      : undefined,
+                ];
+              }}
               onPress={() => setModo('unico')}
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'unico' }}
@@ -516,10 +524,17 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
             </Pressable>
 
             <Pressable
-              style={[
-                styles.modoBtn,
-                modo === 'lote' && { backgroundColor: cores.primaria },
-              ]}
+              style={(state) => {
+                const { hovered } = estaInteragindo(state);
+                return [
+                  styles.modoBtn,
+                  modo === 'lote'
+                    ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                    : hovered
+                      ? { backgroundColor: cores.fundoPressionado }
+                      : undefined,
+                ];
+              }}
               onPress={() => setModo('lote')}
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'lote' }}
@@ -921,22 +936,40 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 <View style={styles.statusInlineRow}>
                   {STATUS_ESTOQUE_ATIVOS.map((st) => {
                     const ativo = statusItem === st.valor;
+                    const ehAnunciado = st.valor === 'anunciado';
+                    const bgAtivo = ehAnunciado ? cores.avisoSuave : cores.estoqueSuave;
+                    const bdAtivo = ehAnunciado ? cores.avisoBorda : cores.estoqueBorda;
+                    const corStatus = ehAnunciado ? cores.aviso : cores.estoque;
                     return (
                       <Pressable
                         key={st.valor}
-                        style={[
-                          styles.statusInlineBtn,
-                          {
-                            backgroundColor: ativo ? cores.primariaSuave : cores.fundoInput,
-                            borderColor: ativo ? cores.primaria : cores.bordaForte,
-                          },
-                        ]}
+                        style={(state) => {
+                          const { hovered } = estaInteragindo(state);
+                          return [
+                            styles.statusInlineBtn,
+                            {
+                              flexDirection: 'row',
+                              gap: 7,
+                              backgroundColor:
+                                ativo || hovered ? bgAtivo : cores.fundoInput,
+                              borderColor: ativo || hovered ? bdAtivo : cores.bordaForte,
+                            },
+                          ];
+                        }}
                         onPress={() => setStatusItem(st.valor)}
                       >
+                        <View
+                          style={{
+                            width: 8,
+                            height: 8,
+                            borderRadius: RAIO.full,
+                            backgroundColor: corStatus,
+                          }}
+                        />
                         <Text
                           style={[
                             styles.statusInlineTxt,
-                            { color: ativo ? cores.primariaTexto : cores.textoSecundario },
+                            { color: ativo ? corStatus : cores.textoSecundario },
                           ]}
                           numberOfLines={1}
                         >
@@ -1510,13 +1543,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
       >
         <View style={[styles.stickyFooterInner, isDesktop && styles.formWrapperDesktop]}>
           <Pressable
-            style={({ pressed }) => [
-              styles.btnSalvar,
-              {
-                backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                opacity: salvando ? 0.7 : 1,
-              },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.btnSalvar,
+                {
+                  backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                  opacity: salvando ? 0.7 : 1,
+                },
+              ];
+            }}
             onPress={() => void handleSalvar()}
             disabled={salvando}
             accessibilityRole="button"
@@ -1536,13 +1572,20 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
 
           {emEdicao && (
             <Pressable
-              style={({ pressed }) => [
-                styles.btnCancelar,
-                {
-                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                  borderColor: cores.bordaForte,
-                },
-              ]}
+              style={(state) => {
+                const { pressed, hovered, ativo } = estaInteragindo(state);
+                return [
+                  styles.btnCancelar,
+                  {
+                    backgroundColor: pressed
+                      ? cores.fundoPressionado
+                      : hovered
+                        ? cores.primariaSuave
+                        : cores.fundoCard,
+                    borderColor: ativo ? cores.primaria : cores.bordaForte,
+                  },
+                ];
+              }}
               onPress={onConcluirEdicao}
               disabled={salvando}
               accessibilityRole="button"
