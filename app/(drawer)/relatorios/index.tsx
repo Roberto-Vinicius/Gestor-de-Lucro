@@ -26,6 +26,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { RelatorioImprimirModal } from '../../../src/components/RelatorioImprimirModal';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
@@ -97,6 +98,7 @@ export default function RelatoriosScreen() {
 
   const [periodo, setPeriodo] = useState<PeriodoMeses>(6);
   const [mesSelecionadoChave, setMesSelecionadoChave] = useState<string | null>(null);
+  const [modalImprimirAberto, setModalImprimirAberto] = useState(false);
 
   const meses = useMemo(() => lucroPorMes(vendas, periodo), [vendas, periodo]);
   const kpis = useMemo(
@@ -573,24 +575,44 @@ export default function RelatoriosScreen() {
             </View>
           )}
 
-          {/* Exportações */}
+          {/* Exportações e Impressão */}
           <View style={styles.exportRow}>
             <Pressable
+              style={(state) => {
+                const hovered = (state as { pressed: boolean; hovered?: boolean }).hovered;
+                return [
+                  styles.btnExportPrimario,
+                  {
+                    backgroundColor:
+                      state.pressed || hovered ? cores.primariaEscura : cores.primaria,
+                  },
+                ];
+              }}
+              onPress={() => setModalImprimirAberto(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Imprimir relatório mensal em PDF"
+            >
+              <Ionicons name="print-outline" size={18} color={cores.textoSobrePrimaria} />
+              <Text style={[styles.btnExportTexto, { color: cores.textoSobrePrimaria }]}>
+                Imprimir relatório
+              </Text>
+            </Pressable>
+
+            <Pressable
               style={({ pressed }) => [
-                styles.btnExportPrimario,
-                { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+                styles.btnExportSec,
+                {
+                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                  borderColor: cores.bordaForte,
+                },
               ]}
               onPress={() => void exportarCsv()}
               accessibilityRole="button"
               accessibilityLabel="Exportar dados em CSV"
             >
-              <Ionicons
-                name="download-outline"
-                size={18}
-                color={cores.textoSobrePrimaria}
-              />
-              <Text style={[styles.btnExportTexto, { color: cores.textoSobrePrimaria }]}>
-                Exportar CSV
+              <Ionicons name="download-outline" size={18} color={cores.primaria} />
+              <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
+                CSV
               </Text>
             </Pressable>
 
@@ -615,6 +637,14 @@ export default function RelatoriosScreen() {
         </View>
         </ScrollView>
       </ScreenTransition>
+
+      <RelatorioImprimirModal
+        visible={modalImprimirAberto}
+        compras={compras}
+        vendas={vendas}
+        mesInicialChave={mesAtivo?.chave}
+        onClose={() => setModalImprimirAberto(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -804,24 +834,29 @@ const styles = StyleSheet.create({
   },
   exportRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: ESPACAMENTO.sm,
   },
   btnExportPrimario: {
-    flex: 1.3,
+    flexGrow: 2,
+    flexBasis: 190,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     minHeight: 48,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
   },
   btnExportSec: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 100,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     minHeight: 48,
+    paddingHorizontal: 12,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },

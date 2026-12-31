@@ -1,6 +1,7 @@
 /**
  * @file app/login.tsx
- * @description Autenticação minimalista estilo suíço (superfícies sólidas, contraste WCAG AA+, Pressable).
+ * @description Autenticação LootLedger sobre fundo PS3 XMB azul:
+ * entrar, criar conta (com confirmação de senha), solicitar recuperação de senha e redefinir senha.
  */
 
 import { Ionicons } from '@expo/vector-icons';
@@ -19,15 +20,23 @@ import {
 import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../src/components/BrandLogo';
+import { XmbBackground } from '../src/components/XmbBackground';
 import { ESPACAMENTO, LARGURA_MAXIMA, MARCA, RAIO, SOMBRA_CARD } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
 
-type Modo = 'entrar' | 'cadastrar';
+type Modo = 'entrar' | 'cadastrar' | 'recuperar';
 
 export default function LoginScreen() {
-  const { entrar, cadastrar, recuperarSenha } = useAuthStore();
+  const {
+    entrar,
+    cadastrar,
+    recuperarSenha,
+    atualizarSenha,
+    cancelarRecuperacao,
+    recuperandoSenha,
+  } = useAuthStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores, isDark, alternarTema } = useTheme();
   const reduzirMovimento = useReducedMotion();
@@ -35,16 +44,74 @@ export default function LoginScreen() {
   const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [confirmarSenha, setConfirmarSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [linkEnviado, setLinkEnviado] = useState(false);
 
   const emailValido = /^\S+@\S+\.\S+$/.test(email.trim());
+  const senhasDiferentes = confirmarSenha.length > 0 && senha !== confirmarSenha;
+
+  const trocarModo = (novoModo: Modo) => {
+    setModo(novoModo);
+    setConfirmarSenha('');
+    setLinkEnviado(false);
+  };
 
   const enviar = async () => {
+    if (recuperandoSenha) {
+      if (senha.length < 6) {
+        return mostrarSnackbar('A nova senha deve ter pelo menos 6 caracteres.', 'aviso');
+      }
+      if (senha !== confirmarSenha) {
+        return mostrarSnackbar('As senhas não conferem. Digite a mesma senha nos dois campos.', 'aviso');
+      }
+      setCarregando(true);
+      try {
+        await atualizarSenha(senha);
+        setSenha('');
+        setConfirmarSenha('');
+        mostrarSnackbar('Senha alterada com sucesso.', 'sucesso');
+      } catch (e) {
+        mostrarSnackbar(
+          e instanceof Error ? e.message : 'Não foi possível alterar a senha.',
+          'erro'
+        );
+      } finally {
+        setCarregando(false);
+      }
+      return;
+    }
+
+    if (modo === 'recuperar') {
+      if (!emailValido) {
+        return mostrarSnackbar('Informe um email válido para recuperar a senha.', 'aviso');
+      }
+      setCarregando(true);
+      try {
+        await recuperarSenha(email);
+        setLinkEnviado(true);
+        mostrarSnackbar('Link de recuperação enviado para o seu email.', 'sucesso');
+      } catch (e) {
+        mostrarSnackbar(
+          e instanceof Error ? e.message : 'Não foi possível enviar o email de recuperação.',
+          'erro'
+        );
+      } finally {
+        setCarregando(false);
+      }
+      return;
+    }
+
     if (!emailValido) return mostrarSnackbar('Informe um email válido.', 'aviso');
     if (senha.length < 6) {
       return mostrarSnackbar('A senha deve ter pelo menos 6 caracteres.', 'aviso');
     }
+    if (modo === 'cadastrar' && senha !== confirmarSenha) {
+      return mostrarSnackbar('As senhas não conferem. Repita a mesma senha.', 'aviso');
+    }
+
     setCarregando(true);
     try {
       if (modo === 'entrar') {
@@ -53,7 +120,7 @@ export default function LoginScreen() {
         const { precisaConfirmar } = await cadastrar(email, senha);
         if (precisaConfirmar) {
           mostrarSnackbar('Conta criada. Confirme seu email para entrar.', 'sucesso');
-          setModo('entrar');
+          trocarModo('entrar');
         }
       }
     } catch (e) {
@@ -63,46 +130,44 @@ export default function LoginScreen() {
     }
   };
 
-  const esqueci = async () => {
-    if (!emailValido) {
-      return mostrarSnackbar('Digite seu email acima para recuperar a senha.', 'aviso');
-    }
-    try {
-      await recuperarSenha(email);
-      mostrarSnackbar('Enviamos o link de recuperação para seu email.', 'sucesso');
-    } catch (e) {
-      mostrarSnackbar(e instanceof Error ? e.message : 'Não foi possível enviar o email.', 'erro');
-    }
-  };
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        { backgroundColor: isDark ? '#091B42' : '#1E54AD' },
+      ]}
+    >
+      <XmbBackground />
+
       <View style={styles.topBar}>
         <Pressable
-          style={({ pressed }) => [
-            styles.btnTema,
-            {
-              backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-              borderColor: cores.borda,
-            },
-          ]}
+          style={(state) => {
+            const hovered = (state as { pressed: boolean; hovered?: boolean }).hovered;
+            return [
+              styles.btnTema,
+              {
+                backgroundColor:
+                  state.pressed || hovered
+                    ? 'rgba(255, 255, 255, 0.24)'
+                    : 'rgba(255, 255, 255, 0.14)',
+                borderColor: 'rgba(255, 255, 255, 0.28)',
+              },
+            ];
+          }}
           onPress={(e) => void alternarTema(extrairOrigemEvento(e))}
           accessibilityRole="button"
           accessibilityLabel={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
         >
           <Ionicons
             name={isDark ? 'sunny-outline' : 'moon-outline'}
-            size={17}
-            color={cores.primaria}
+            size={20}
+            color="#FFFFFF"
           />
-          <Text style={[styles.btnTemaTexto, { color: cores.texto }]}>
-            {isDark ? 'Claro' : 'Escuro'}
-          </Text>
         </Pressable>
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, zIndex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
@@ -117,10 +182,10 @@ export default function LoginScreen() {
             }
             style={styles.cardWrapper}
           >
-            {/* Marca LootLedger */}
+            {/* Marca LootLedger sobre o fundo XMB azul */}
             <View style={styles.brand}>
-              <BrandLogo tamanho="lg" />
-              <Text style={[styles.subtitulo, { color: cores.textoSecundario }]}>
+              <BrandLogo tamanho="lg" sobreAzul />
+              <Text style={[styles.subtitulo, styles.subtituloSobreAzul]}>
                 {MARCA.slogan}
               </Text>
             </View>
@@ -133,148 +198,434 @@ export default function LoginScreen() {
                 { backgroundColor: cores.fundoCard, borderColor: cores.borda },
               ]}
             >
-              <View
-                style={[
-                  styles.segmented,
-                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                ]}
-              >
-                <Pressable
-                  style={[
-                    styles.segmentBtn,
-                    modo === 'entrar' && { backgroundColor: cores.primaria },
-                  ]}
-                  onPress={() => setModo('entrar')}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: modo === 'entrar' }}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
+              {recuperandoSenha ? (
+                /* ─── Fluxo 1: Definir nova senha (após clicar no link do email) ─── */
+                <>
+                  <View style={styles.cabecalhoFluxo}>
+                    <Text style={[styles.tituloFluxo, { color: cores.texto }]}>
+                      Definir nova senha
+                    </Text>
+                    <Text style={[styles.descFluxo, { color: cores.textoSecundario }]}>
+                      Escolha uma nova senha para voltar a acessar sua conta.
+                    </Text>
+                  </View>
+
+                  <View style={styles.campo}>
+                    <Text style={[styles.label, { color: cores.texto }]}>Nova senha</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                      ]}
+                    >
+                      <Ionicons name="lock-closed-outline" size={18} color={cores.textoTerciario} />
+                      <TextInput
+                        style={[styles.input, { color: cores.texto }]}
+                        placeholder="Mínimo 6 caracteres"
+                        placeholderTextColor={cores.textoTerciario}
+                        secureTextEntry={!mostrarSenha}
+                        autoCapitalize="none"
+                        autoComplete="new-password"
+                        value={senha}
+                        onChangeText={setSenha}
+                        accessibilityLabel="Nova senha"
+                      />
+                      <Pressable
+                        onPress={() => setMostrarSenha((v) => !v)}
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        <Ionicons
+                          name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
+                          size={19}
+                          color={cores.textoSecundario}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  <View style={styles.campo}>
+                    <Text style={[styles.label, { color: cores.texto }]}>Repetir nova senha</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        {
+                          backgroundColor: cores.fundoInput,
+                          borderColor: senhasDiferentes ? cores.erro : cores.bordaForte,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="shield-checkmark-outline"
+                        size={18}
+                        color={senhasDiferentes ? cores.erro : cores.textoTerciario}
+                      />
+                      <TextInput
+                        style={[styles.input, { color: cores.texto }]}
+                        placeholder="Digite a nova senha novamente"
+                        placeholderTextColor={cores.textoTerciario}
+                        secureTextEntry={!mostrarConfirmarSenha}
+                        autoCapitalize="none"
+                        autoComplete="new-password"
+                        value={confirmarSenha}
+                        onChangeText={setConfirmarSenha}
+                        onSubmitEditing={() => void enviar()}
+                        accessibilityLabel="Repetir nova senha"
+                      />
+                      <Pressable
+                        onPress={() => setMostrarConfirmarSenha((v) => !v)}
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          mostrarConfirmarSenha ? 'Ocultar confirmação' : 'Mostrar confirmação'
+                        }
+                      >
+                        <Ionicons
+                          name={mostrarConfirmarSenha ? 'eye-off-outline' : 'eye-outline'}
+                          size={19}
+                          color={cores.textoSecundario}
+                        />
+                      </Pressable>
+                    </View>
+                    {senhasDiferentes && (
+                      <Text style={[styles.erroInline, { color: cores.erro }]}>
+                        As senhas não conferem.
+                      </Text>
+                    )}
+                  </View>
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.btn,
                       {
-                        color:
-                          modo === 'entrar'
-                            ? cores.textoSobrePrimaria
-                            : cores.textoSecundario,
+                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
+                        opacity: carregando ? 0.7 : 1,
                       },
                     ]}
+                    onPress={() => void enviar()}
+                    disabled={carregando}
+                    accessibilityRole="button"
                   >
-                    Entrar
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.segmentBtn,
-                    modo === 'cadastrar' && { backgroundColor: cores.primaria },
-                  ]}
-                  onPress={() => setModo('cadastrar')}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: modo === 'cadastrar' }}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
+                    {carregando ? (
+                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                    ) : (
+                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                        Salvar nova senha
+                      </Text>
+                    )}
+                  </Pressable>
+
+                  <Pressable
+                    style={styles.btnLinkCentro}
+                    onPress={() => {
+                      setSenha('');
+                      setConfirmarSenha('');
+                      void cancelarRecuperacao();
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.linkInline, { color: cores.textoSecundario }]}>
+                      Cancelar e voltar ao login
+                    </Text>
+                  </Pressable>
+                </>
+              ) : modo === 'recuperar' ? (
+                /* ─── Fluxo 2: Solicitar recuperação de senha ─── */
+                <>
+                  <View style={styles.cabecalhoFluxo}>
+                    <Text style={[styles.tituloFluxo, { color: cores.texto }]}>
+                      Recuperar senha
+                    </Text>
+                    <Text style={[styles.descFluxo, { color: cores.textoSecundario }]}>
+                      Informe o email cadastrado para receber o link de redefinição.
+                    </Text>
+                  </View>
+
+                  {linkEnviado ? (
+                    <View
+                      style={[
+                        styles.avisoEnviado,
+                        {
+                          backgroundColor: cores.primariaSuave,
+                          borderColor: cores.primariaBorda,
+                        },
+                      ]}
+                    >
+                      <Ionicons name="mail-open-outline" size={22} color={cores.primaria} />
+                      <View style={{ flex: 1, gap: 3 }}>
+                        <Text style={[styles.avisoTitulo, { color: cores.primariaTexto }]}>
+                          Verifique seu email
+                        </Text>
+                        <Text style={[styles.avisoDesc, { color: cores.textoSecundario }]}>
+                          Se existir uma conta com {email.trim()}, enviamos o link para criar uma
+                          nova senha. Confira também a caixa de spam.
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.campo}>
+                    <Text style={[styles.label, { color: cores.texto }]}>Email da conta</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                      ]}
+                    >
+                      <Ionicons name="mail-outline" size={18} color={cores.textoTerciario} />
+                      <TextInput
+                        style={[styles.input, { color: cores.texto }]}
+                        placeholder="voce@exemplo.com"
+                        placeholderTextColor={cores.textoTerciario}
+                        autoCapitalize="none"
+                        autoComplete="email"
+                        keyboardType="email-address"
+                        value={email}
+                        onChangeText={setEmail}
+                        onSubmitEditing={() => void enviar()}
+                        accessibilityLabel="Email para recuperação"
+                      />
+                    </View>
+                  </View>
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.btn,
                       {
-                        color:
-                          modo === 'cadastrar'
-                            ? cores.textoSobrePrimaria
-                            : cores.textoSecundario,
+                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
+                        opacity: carregando ? 0.7 : 1,
                       },
                     ]}
+                    onPress={() => void enviar()}
+                    disabled={carregando}
+                    accessibilityRole="button"
                   >
-                    Criar conta
-                  </Text>
-                </Pressable>
-              </View>
+                    {carregando ? (
+                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                    ) : (
+                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                        {linkEnviado ? 'Reenviar link' : 'Enviar link de recuperação'}
+                      </Text>
+                    )}
+                  </Pressable>
 
-              <View style={styles.campo}>
-                <Text style={[styles.label, { color: cores.texto }]}>Email</Text>
-                <View
-                  style={[
-                    styles.inputBox,
-                    { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
-                  ]}
-                >
-                  <Ionicons name="mail-outline" size={18} color={cores.textoTerciario} />
-                  <TextInput
-                    style={[styles.input, { color: cores.texto }]}
-                    placeholder="voce@exemplo.com"
-                    placeholderTextColor={cores.textoTerciario}
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    keyboardType="email-address"
-                    value={email}
-                    onChangeText={setEmail}
-                    accessibilityLabel="Email"
-                  />
-                </View>
-              </View>
-
-              <View style={styles.campo}>
-                <View style={styles.labelRow}>
-                  <Text style={[styles.label, { color: cores.texto }]}>Senha</Text>
-                  {modo === 'entrar' && (
-                    <Pressable onPress={esqueci} hitSlop={8} accessibilityRole="button">
-                      <Text style={[styles.linkInline, { color: cores.primaria }]}>
-                        Esqueci a senha
+                  <Pressable
+                    style={styles.btnLinkCentro}
+                    onPress={() => trocarModo('entrar')}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="arrow-back" size={15} color={cores.primaria} />
+                    <Text style={[styles.linkInline, { color: cores.primaria }]}>
+                      Voltar para entrar
+                    </Text>
+                  </Pressable>
+                </>
+              ) : (
+                /* ─── Fluxo 3: Entrar ou Criar conta ─── */
+                <>
+                  <View
+                    style={[
+                      styles.segmented,
+                      { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                    ]}
+                  >
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        modo === 'entrar' && { backgroundColor: cores.primaria },
+                      ]}
+                      onPress={() => trocarModo('entrar')}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: modo === 'entrar' }}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          {
+                            color:
+                              modo === 'entrar'
+                                ? cores.textoSobrePrimaria
+                                : cores.textoSecundario,
+                          },
+                        ]}
+                      >
+                        Entrar
                       </Text>
                     </Pressable>
-                  )}
-                </View>
-                <View
-                  style={[
-                    styles.inputBox,
-                    { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
-                  ]}
-                >
-                  <Ionicons name="lock-closed-outline" size={18} color={cores.textoTerciario} />
-                  <TextInput
-                    style={[styles.input, { color: cores.texto }]}
-                    placeholder="Mínimo 6 caracteres"
-                    placeholderTextColor={cores.textoTerciario}
-                    secureTextEntry={!mostrarSenha}
-                    autoCapitalize="none"
-                    autoComplete="password"
-                    value={senha}
-                    onChangeText={setSenha}
-                    onSubmitEditing={enviar}
-                    accessibilityLabel="Senha"
-                  />
-                  <Pressable
-                    onPress={() => setMostrarSenha((v) => !v)}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                  >
-                    <Ionicons
-                      name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
-                      size={19}
-                      color={cores.textoSecundario}
-                    />
-                  </Pressable>
-                </View>
-              </View>
+                    <Pressable
+                      style={[
+                        styles.segmentBtn,
+                        modo === 'cadastrar' && { backgroundColor: cores.primaria },
+                      ]}
+                      onPress={() => trocarModo('cadastrar')}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: modo === 'cadastrar' }}
+                    >
+                      <Text
+                        style={[
+                          styles.segmentText,
+                          {
+                            color:
+                              modo === 'cadastrar'
+                                ? cores.textoSobrePrimaria
+                                : cores.textoSecundario,
+                          },
+                        ]}
+                      >
+                        Criar conta
+                      </Text>
+                    </Pressable>
+                  </View>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.btn,
-                  {
-                    backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
-                    opacity: carregando ? 0.7 : 1,
-                  },
-                ]}
-                onPress={enviar}
-                disabled={carregando}
-                accessibilityRole="button"
-              >
-                {carregando ? (
-                  <ActivityIndicator color={cores.textoSobrePrimaria} />
-                ) : (
-                  <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
-                    {modo === 'entrar' ? 'Entrar na conta' : 'Criar conta'}
-                  </Text>
-                )}
-              </Pressable>
+                  <View style={styles.campo}>
+                    <Text style={[styles.label, { color: cores.texto }]}>Email</Text>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                      ]}
+                    >
+                      <Ionicons name="mail-outline" size={18} color={cores.textoTerciario} />
+                      <TextInput
+                        style={[styles.input, { color: cores.texto }]}
+                        placeholder="voce@exemplo.com"
+                        placeholderTextColor={cores.textoTerciario}
+                        autoCapitalize="none"
+                        autoComplete="email"
+                        keyboardType="email-address"
+                        value={email}
+                        onChangeText={setEmail}
+                        accessibilityLabel="Email"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.campo}>
+                    <View style={styles.labelRow}>
+                      <Text style={[styles.label, { color: cores.texto }]}>Senha</Text>
+                      {modo === 'entrar' && (
+                        <Pressable
+                          onPress={() => trocarModo('recuperar')}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                        >
+                          <Text style={[styles.linkInline, { color: cores.primaria }]}>
+                            Recuperar senha
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
+                    <View
+                      style={[
+                        styles.inputBox,
+                        { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
+                      ]}
+                    >
+                      <Ionicons name="lock-closed-outline" size={18} color={cores.textoTerciario} />
+                      <TextInput
+                        style={[styles.input, { color: cores.texto }]}
+                        placeholder="Mínimo 6 caracteres"
+                        placeholderTextColor={cores.textoTerciario}
+                        secureTextEntry={!mostrarSenha}
+                        autoCapitalize="none"
+                        autoComplete={modo === 'cadastrar' ? 'new-password' : 'password'}
+                        value={senha}
+                        onChangeText={setSenha}
+                        onSubmitEditing={modo === 'entrar' ? () => void enviar() : undefined}
+                        accessibilityLabel="Senha"
+                      />
+                      <Pressable
+                        onPress={() => setMostrarSenha((v) => !v)}
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        <Ionicons
+                          name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
+                          size={19}
+                          color={cores.textoSecundario}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  {modo === 'cadastrar' && (
+                    <View style={styles.campo}>
+                      <Text style={[styles.label, { color: cores.texto }]}>Repetir senha</Text>
+                      <View
+                        style={[
+                          styles.inputBox,
+                          {
+                            backgroundColor: cores.fundoInput,
+                            borderColor: senhasDiferentes ? cores.erro : cores.bordaForte,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="shield-checkmark-outline"
+                          size={18}
+                          color={senhasDiferentes ? cores.erro : cores.textoTerciario}
+                        />
+                        <TextInput
+                          style={[styles.input, { color: cores.texto }]}
+                          placeholder="Digite a senha novamente"
+                          placeholderTextColor={cores.textoTerciario}
+                          secureTextEntry={!mostrarConfirmarSenha}
+                          autoCapitalize="none"
+                          autoComplete="new-password"
+                          value={confirmarSenha}
+                          onChangeText={setConfirmarSenha}
+                          onSubmitEditing={() => void enviar()}
+                          accessibilityLabel="Repetir senha"
+                        />
+                        <Pressable
+                          onPress={() => setMostrarConfirmarSenha((v) => !v)}
+                          hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            mostrarConfirmarSenha
+                              ? 'Ocultar confirmação de senha'
+                              : 'Mostrar confirmação de senha'
+                          }
+                        >
+                          <Ionicons
+                            name={mostrarConfirmarSenha ? 'eye-off-outline' : 'eye-outline'}
+                            size={19}
+                            color={cores.textoSecundario}
+                          />
+                        </Pressable>
+                      </View>
+                      {senhasDiferentes && (
+                        <Text style={[styles.erroInline, { color: cores.erro }]}>
+                          As senhas não conferem.
+                        </Text>
+                      )}
+                    </View>
+                  )}
+
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.btn,
+                      {
+                        backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
+                        opacity: carregando ? 0.7 : 1,
+                      },
+                    ]}
+                    onPress={() => void enviar()}
+                    disabled={carregando}
+                    accessibilityRole="button"
+                  >
+                    {carregando ? (
+                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                    ) : (
+                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                        {modo === 'entrar' ? 'Entrar na conta' : 'Criar conta'}
+                      </Text>
+                    )}
+                  </Pressable>
+                </>
+              )}
             </View>
           </Animated.View>
         </ScrollView>
@@ -284,30 +635,27 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, position: 'relative', overflow: 'hidden' },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: ESPACAMENTO.md,
     paddingTop: ESPACAMENTO.sm,
+    zIndex: 2,
   },
   btnTema: {
-    flexDirection: 'row',
+    width: 42,
+    height: 42,
     alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: 14,
+    justifyContent: 'center',
     borderRadius: RAIO.md,
     borderWidth: 1,
-  },
-  btnTemaTexto: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: ESPACAMENTO.lg,
+    zIndex: 2,
   },
   cardWrapper: {
     width: '100%',
@@ -325,11 +673,45 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     maxWidth: 290,
   },
+  subtituloSobreAzul: {
+    color: '#FFFFFF',
+    fontWeight: '500',
+    textShadowColor: 'rgba(9, 27, 66, 0.45)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
+  },
   card: {
     borderRadius: RAIO.lg,
     borderWidth: 1,
     padding: ESPACAMENTO.lg,
     gap: ESPACAMENTO.md,
+  },
+  cabecalhoFluxo: {
+    gap: 4,
+  },
+  tituloFluxo: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  descFluxo: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  avisoEnviado: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  avisoTitulo: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  avisoDesc: {
+    fontSize: 12,
+    lineHeight: 18,
   },
   segmented: {
     flexDirection: 'row',
@@ -365,6 +747,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  btnLinkCentro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 38,
+  },
+  erroInline: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,7 +769,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     paddingVertical: 12,
   },
   btn: {

@@ -28,9 +28,9 @@ export function BrandLogo({
   const boxSize = tamanho === 'lg' ? 48 : tamanho === 'sm' ? 30 : 38;
   const imgSize = tamanho === 'lg' ? 32 : tamanho === 'sm' ? 20 : 25;
 
-  const corLoot = sobreAzul ? cores.textoSobrePrimaria : cores.primaria;
+  const corLoot = sobreAzul ? '#FFFFFF' : cores.primaria;
   const corLedger = sobreAzul
-    ? cores.primariaClara
+    ? 'rgba(255, 255, 255, 0.92)'
     : isDark
       ? '#FFFFFF'
       : cores.primariaEscura;
@@ -44,7 +44,9 @@ export function BrandLogo({
             {
               width: boxSize,
               height: boxSize,
-              backgroundColor: sobreAzul ? 'rgba(255,255,255,0.14)' : cores.primaria,
+              backgroundColor: sobreAzul ? 'rgba(255, 255, 255, 0.20)' : cores.primaria,
+              borderWidth: sobreAzul ? 1 : 0,
+              borderColor: sobreAzul ? 'rgba(255, 255, 255, 0.36)' : 'transparent',
             },
           ]}
         >
@@ -56,9 +58,9 @@ export function BrandLogo({
           />
         </View>
       )}
-      <Text style={[styles.texto, { fontSize }]}>
+      <Text style={[styles.texto, { fontSize }, sobreAzul && styles.textoSobreAzul]}>
         <Text style={{ color: corLoot }}>Loot</Text>
-        <Text style={{ color: corLedger }}>Ledger</Text>
+        <Text style={{ color: corLedger, fontWeight: sobreAzul ? '600' : '700' }}>Ledger</Text>
       </Text>
     </View>
   );
@@ -79,5 +81,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: FONTES.sans,
     letterSpacing: -0.4,
+  },
+  textoSobreAzul: {
+    textShadowColor: 'rgba(9, 27, 66, 0.42)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
 });

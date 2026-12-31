@@ -9,6 +9,7 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -701,27 +702,25 @@ export default function DashboardScreen() {
                     { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
-                  <View style={styles.detalheLinha}>
-                    <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                      Custo alocado
-                    </Text>
-                    <Text style={[styles.detalheValor, { color: cores.texto }]}>
-                      {formatarMoeda(itemDetalhe.valorCompra)}
-                    </Text>
-                  </View>
+                  <View style={itemDetalhe.fotoUrl ? styles.detalheTopoComFoto : undefined}>
+                    {itemDetalhe.fotoUrl ? (
+                      <Image
+                        source={{ uri: itemDetalhe.fotoUrl }}
+                        style={[styles.detalheFotoMini, { borderColor: cores.borda }]}
+                        resizeMode="cover"
+                      />
+                    ) : null}
 
-                  <View style={[styles.detalheLinha, { borderTopWidth: 1, borderTopColor: cores.divisor, paddingTop: 10 }]}>
-                    <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                      Tipo
-                    </Text>
-                    <Text style={[styles.detalheTexto, { color: cores.texto, fontWeight: '600' }]}>
-                      {infoTipoItem(itemDetalhe).label}
-                      {itemDetalhe.categoria ? ` · ${itemDetalhe.categoria}` : ''}
-                    </Text>
-                  </View>
+                    <View style={styles.detalheMetricasCol}>
+                      <View style={styles.detalheLinha}>
+                        <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                          Custo alocado
+                        </Text>
+                        <Text style={[styles.detalheValor, { color: cores.texto }]}>
+                          {formatarMoeda(itemDetalhe.valorCompra)}
+                        </Text>
+                      </View>
 
-                  {typeof itemDetalhe.precoAnunciado === 'number' &&
-                    itemDetalhe.precoAnunciado > 0 && (
                       <View
                         style={[
                           styles.detalheLinha,
@@ -729,13 +728,32 @@ export default function DashboardScreen() {
                         ]}
                       >
                         <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                          Preço anunciado
+                          Tipo
                         </Text>
-                        <Text style={[styles.detalheValor, { color: cores.primaria }]}>
-                          {formatarMoeda(itemDetalhe.precoAnunciado)}
+                        <Text style={[styles.detalheTexto, { color: cores.texto, fontWeight: '600' }]}>
+                          {infoTipoItem(itemDetalhe).label}
+                          {itemDetalhe.categoria ? ` · ${itemDetalhe.categoria}` : ''}
                         </Text>
                       </View>
-                    )}
+
+                      {typeof itemDetalhe.precoAnunciado === 'number' &&
+                        itemDetalhe.precoAnunciado > 0 && (
+                          <View
+                            style={[
+                              styles.detalheLinha,
+                              { borderTopWidth: 1, borderTopColor: cores.divisor, paddingTop: 10 },
+                            ]}
+                          >
+                            <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
+                              Preço anunciado
+                            </Text>
+                            <Text style={[styles.detalheValor, { color: cores.primaria }]}>
+                              {formatarMoeda(itemDetalhe.precoAnunciado)}
+                            </Text>
+                          </View>
+                        )}
+                    </View>
+                  </View>
 
                   <View
                     style={[
@@ -1309,10 +1327,26 @@ const styles = StyleSheet.create({
     padding: ESPACAMENTO.md,
     gap: 12,
   },
+  detalheTopoComFoto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  detalheFotoMini: {
+    width: 88,
+    height: 88,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  detalheMetricasCol: {
+    flex: 1,
+    gap: 10,
+  },
   detalheLinha: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   detalheBloco: {
     borderTopWidth: 1,

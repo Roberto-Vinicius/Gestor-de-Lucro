@@ -24,7 +24,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 }
 
 export default function RootLayout() {
-  const { session, inicializando, inicializar } = useAuthStore();
+  const { session, inicializando, recuperandoSenha, inicializar } = useAuthStore();
   const inicializarTema = useThemeStore((s) => s.inicializar);
   const inicializarPreferencias = usePreferenciasStore((s) => s.inicializar);
   const iniciarMonitoramentoRede = useEstoqueStore((s) => s.iniciarMonitoramentoRede);
@@ -117,9 +117,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (inicializando) return;
     const naTelaLogin = segments[0] === 'login';
+    if (recuperandoSenha) {
+      if (!naTelaLogin) router.replace('/login');
+      return;
+    }
     if (!session && !naTelaLogin) router.replace('/login');
     else if (session && naTelaLogin) router.replace('/');
-  }, [session, inicializando, segments, router]);
+  }, [session, inicializando, recuperandoSenha, segments, router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
