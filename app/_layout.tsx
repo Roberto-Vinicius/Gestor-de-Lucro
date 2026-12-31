@@ -3,7 +3,6 @@
  * @description Layout raiz: inicializa tema, preferências, sessão Supabase, rede offline e protege rotas.
  */
 
-import * as Font from 'expo-font';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -18,12 +17,6 @@ import { useAuthStore } from '../src/store/useAuthStore';
 import { useEstoqueStore } from '../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../src/store/usePreferenciasStore';
 import { useTheme, useThemeStore } from '../src/store/useThemeStore';
-
-// Na Web (Cloudflare Pages ignora pastas `node_modules/` em dist/assets), carrega Ionicons de /fonts/Ionicons.ttf
-// sincronamente no topo do módulo antes de qualquer <Ionicons /> disparar o asset dentro de node_modules.
-if (Platform.OS === 'web' && typeof window !== 'undefined') {
-  void Font.loadAsync({ ionicons: '/fonts/Ionicons.ttf' }).catch(() => {});
-}
 
 /** Error Boundary global do Expo Router. */
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Promise<void> }) {

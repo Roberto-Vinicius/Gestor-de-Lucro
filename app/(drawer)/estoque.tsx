@@ -5,7 +5,7 @@
  * e painel de detalhes com troca rápida de status e ação "Marcar como vendido".
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../src/components/AppIcon';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -507,7 +507,7 @@ export default function EstoqueScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Anunciar itens em lote"
                   >
-                    <Ionicons name="layers-outline" size={18} color={cores.primaria} />
+                    <AppIcon name="layers-outline" size={18} color={cores.primaria} />
                     <Text
                       style={[
                         styles.btnSecundarioTexto,
@@ -527,7 +527,7 @@ export default function EstoqueScreen() {
                     onPress={() => router.push('/(drawer)/compra/novo')}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
+                    <AppIcon name="add" size={20} color={cores.textoSobrePrimaria} />
                     <Text
                       style={[
                         styles.btnTexto,
@@ -550,7 +550,7 @@ export default function EstoqueScreen() {
                     { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
-                  <Ionicons name="search-outline" size={20} color={cores.textoSecundario} />
+                  <AppIcon name="search-outline" size={20} color={cores.textoSecundario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
                     placeholder="Buscar por nome, categoria ou lote"
@@ -560,7 +560,7 @@ export default function EstoqueScreen() {
                   />
                   {busca.length > 0 && (
                     <Pressable onPress={() => setBusca('')} hitSlop={8}>
-                      <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
+                      <AppIcon name="close-circle" size={18} color={cores.textoSecundario} />
                     </Pressable>
                   )}
                 </View>
@@ -609,7 +609,7 @@ export default function EstoqueScreen() {
                   { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                 ]}
               >
-                <Ionicons
+                <AppIcon
                   name={temFiltroOuBusca ? 'options-outline' : 'cube-outline'}
                   size={28}
                   color={cores.textoSecundario}
@@ -678,7 +678,7 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => setModalAberto(false)}
               >
-                <Ionicons name="close" size={20} color={cores.texto} />
+                <AppIcon name="close" size={20} color={cores.texto} />
               </Pressable>
             </View>
 
@@ -815,7 +815,7 @@ export default function EstoqueScreen() {
                   }}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="layers-outline" size={18} color={cores.primaria} />
+                  <AppIcon name="layers-outline" size={18} color={cores.primaria} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[styles.comboVinculoTitulo, { color: cores.primariaTexto }]}>
                       No combo: {anuncioDoItemDetalhe.titulo}
@@ -825,7 +825,7 @@ export default function EstoqueScreen() {
                       rateado neste item)
                     </Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={cores.primaria} />
+                  <AppIcon name="chevron-forward" size={16} color={cores.primaria} />
                 </Pressable>
               )}
 
@@ -887,7 +887,7 @@ export default function EstoqueScreen() {
               ]}
               onPress={() => abrirVenda(itemDetalhe)}
             >
-              <Ionicons name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
+              <AppIcon name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
               <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
                 Marcar como vendido
               </Text>
@@ -901,7 +901,7 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => abrirEdicao(itemDetalhe)}
               >
-                <Ionicons name="create-outline" size={18} color={cores.primaria} />
+                <AppIcon name="create-outline" size={18} color={cores.primaria} />
                 <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
               </Pressable>
 
@@ -912,7 +912,7 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => confirmarExclusao(itemDetalhe)}
               >
-                <Ionicons name="trash-outline" size={18} color={cores.erro} />
+                <AppIcon name="trash-outline" size={18} color={cores.erro} />
                 <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Excluir</Text>
               </Pressable>
             </View>
@@ -950,7 +950,7 @@ export default function EstoqueScreen() {
                     { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
                   ]}
                 >
-                  <Ionicons name="layers-outline" size={22} color={cores.primaria} />
+                  <AppIcon name="layers-outline" size={22} color={cores.primaria} />
                 </View>
 
                 <View style={{ flex: 1, gap: 2 }}>
@@ -971,7 +971,7 @@ export default function EstoqueScreen() {
                   ]}
                   onPress={() => setModalComboAberto(false)}
                 >
-                  <Ionicons name="close" size={20} color={cores.texto} />
+                  <AppIcon name="close" size={20} color={cores.texto} />
                 </Pressable>
               </View>
 
@@ -1060,7 +1060,7 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => abrirVendaCombo(anuncioDetalhe, itensDoAnuncioDetalhe)}
               >
-                <Ionicons name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
+                <AppIcon name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
                 <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
                   Vender combo ({formatarMoeda(anuncioDetalhe.precoAnunciado)})
                 </Text>
@@ -1074,7 +1074,7 @@ export default function EstoqueScreen() {
                   ]}
                   onPress={() => abrirEdicaoCombo(anuncioDetalhe)}
                 >
-                  <Ionicons name="create-outline" size={18} color={cores.primaria} />
+                  <AppIcon name="create-outline" size={18} color={cores.primaria} />
                   <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
                 </Pressable>
 
@@ -1085,7 +1085,7 @@ export default function EstoqueScreen() {
                   ]}
                   onPress={() => confirmarExclusaoCombo(anuncioDetalhe)}
                 >
-                  <Ionicons name="trash-outline" size={18} color={cores.erro} />
+                  <AppIcon name="trash-outline" size={18} color={cores.erro} />
                   <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Remover</Text>
                 </Pressable>
               </View>

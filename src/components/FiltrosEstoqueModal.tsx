@@ -4,7 +4,7 @@
  * para Início e Estoque (Tipo, Status e Ordenação).
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
@@ -57,7 +57,7 @@ export function BotaoFiltros({
         temAtivos ? `Abrir filtros (${ativos} ativos)` : 'Abrir filtros'
       }
     >
-      <Ionicons
+      <AppIcon
         name="options-outline"
         size={19}
         color={temAtivos ? cores.primaria : cores.texto}
@@ -120,7 +120,7 @@ export function FiltrosEstoqueModal({
             accessibilityRole="button"
             accessibilityLabel="Fechar filtros"
           >
-            <Ionicons name="close" size={20} color={cores.texto} />
+            <AppIcon name="close" size={20} color={cores.texto} />
           </Pressable>
         </View>
 
@@ -166,7 +166,7 @@ export function FiltrosEstoqueModal({
                   >
                     {op.label}
                   </Text>
-                  <Ionicons
+                  <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
                     color={ativo ? cores.primaria : cores.bordaForte}
@@ -219,7 +219,7 @@ export function FiltrosEstoqueModal({
                   >
                     {op.label}
                   </Text>
-                  <Ionicons
+                  <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
                     color={ativo ? cores.primaria : cores.bordaForte}
@@ -267,7 +267,7 @@ export function FiltrosEstoqueModal({
                   >
                     {op.label}
                   </Text>
-                  <Ionicons
+                  <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
                     color={ativo ? cores.primaria : cores.bordaForte}

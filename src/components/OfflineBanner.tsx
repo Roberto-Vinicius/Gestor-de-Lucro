@@ -3,7 +3,7 @@
  * @description Banner sólido (sem transparência) que indica modo offline ou pendências de sincronização.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../constants';
@@ -46,7 +46,7 @@ export function OfflineBanner() {
           {sincronizando ? (
             <ActivityIndicator size="small" color={corTexto} />
           ) : (
-            <Ionicons
+            <AppIcon
               name={ehOffline ? 'cloud-offline-outline' : 'cloud-upload-outline'}
               size={18}
               color={corTexto}

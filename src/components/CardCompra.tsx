@@ -4,7 +4,7 @@
  * status (Em estoque / Anunciado / Reservado / Vendido), valores alinhados à direita e lucro/margem visíveis.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
@@ -316,7 +316,7 @@ export function CardCompra({
               accessibilityRole="button"
               accessibilityLabel={`Abrir detalhes de ${compra.nomeProduto}`}
             >
-              <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} />
+              <AppIcon name="chevron-forward" size={18} color={cores.textoSecundario} />
             </Pressable>
           )}
         </View>

@@ -3,7 +3,7 @@
  * @description Tela de fallback sólida para erros de renderização.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../constants';
@@ -26,7 +26,7 @@ export function TelaErro({ error, retry }: { error: Error; retry: () => void }) 
             { backgroundColor: cores.erroSuave, borderColor: cores.erroBorda },
           ]}
         >
-          <Ionicons name="alert-circle-outline" size={28} color={cores.erro} />
+          <AppIcon name="alert-circle-outline" size={28} color={cores.erro} />
         </View>
         <Text style={[styles.titulo, { color: cores.texto }]}>Algo deu errado</Text>
         <Text style={[styles.msg, { color: cores.textoSecundario }]}>
@@ -40,7 +40,7 @@ export function TelaErro({ error, retry }: { error: Error; retry: () => void }) 
           onPress={retry}
           accessibilityRole="button"
         >
-          <Ionicons name="refresh" size={17} color={cores.textoSobrePrimaria} />
+          <AppIcon name="refresh" size={17} color={cores.textoSobrePrimaria} />
           <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
             Tentar novamente
           </Text>

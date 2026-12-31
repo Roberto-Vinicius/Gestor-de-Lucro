@@ -3,7 +3,7 @@
  * @description Toast flutuante de alto contraste no topo (nunca cobre botões inferiores, fecha no clique e desmonta ao sumir).
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -96,7 +96,7 @@ export function Snackbar() {
       >
         <View style={[styles.faixa, { backgroundColor: corAcento }]} />
         <View style={styles.corpo}>
-          <Ionicons name={icone} size={20} color={corAcento} />
+          <AppIcon name={icone} size={20} color={corAcento} />
           <Text style={[styles.texto, { color: cores.texto }]} numberOfLines={3}>
             {snackbarMensagem}
           </Text>
@@ -107,7 +107,7 @@ export function Snackbar() {
             accessibilityRole="button"
             accessibilityLabel="Fechar aviso"
           >
-            <Ionicons name="close" size={18} color={cores.textoSecundario} />
+            <AppIcon name="close" size={18} color={cores.textoSecundario} />
           </Pressable>
         </View>
       </Animated.View>

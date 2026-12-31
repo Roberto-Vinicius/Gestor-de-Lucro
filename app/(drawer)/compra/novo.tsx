@@ -3,7 +3,7 @@
  * @description Formulário de compra: suporta Item Único (Produto/Acessório) e Desmembramento de Lote com rateio de custo.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../../src/components/AppIcon';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -505,7 +505,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'unico' }}
             >
-              <Ionicons
+              <AppIcon
                 name="cube-outline"
                 size={16}
                 color={modo === 'unico' ? cores.textoSobrePrimaria : cores.textoSecundario}
@@ -529,7 +529,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'lote' }}
             >
-              <Ionicons
+              <AppIcon
                 name="git-branch-outline"
                 size={16}
                 color={modo === 'lote' ? cores.textoSobrePrimaria : cores.textoSecundario}
@@ -560,12 +560,12 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               accessibilityState={{ expanded: museAberto }}
             >
               <View style={styles.museToggleEsq}>
-                <Ionicons name="hardware-chip-outline" size={17} color={cores.primaria} />
+                <AppIcon name="hardware-chip-outline" size={17} color={cores.primaria} />
                 <Text style={[styles.museToggleTitulo, { color: cores.texto }]}>
                   Preencher por texto ou foto com Meta Muse
                 </Text>
               </View>
-              <Ionicons
+              <AppIcon
                 name={museAberto ? 'chevron-up' : 'chevron-down'}
                 size={17}
                 color={cores.textoSecundario}
@@ -621,7 +621,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       <ActivityIndicator size="small" color={cores.primaria} />
                     ) : (
                       <>
-                        <Ionicons name="flash-outline" size={16} color={cores.primariaTexto} />
+                        <AppIcon name="flash-outline" size={16} color={cores.primariaTexto} />
                         <Text style={[styles.btnMuseTexto, { color: cores.primariaTexto }]}>
                           Extrair texto
                         </Text>
@@ -643,7 +643,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     disabled={extraindoMuse}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="image-outline" size={16} color={cores.primaria} />
+                    <AppIcon name="image-outline" size={16} color={cores.primaria} />
                     <Text style={[styles.btnMuseTexto, { color: cores.texto }]}>Usar foto</Text>
                   </Pressable>
                 </View>
@@ -1017,7 +1017,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     {enviandoFoto ? (
                       <ActivityIndicator size="small" color={cores.primaria} />
                     ) : (
-                      <Ionicons name="image-outline" size={18} color={cores.primaria} />
+                      <AppIcon name="image-outline" size={18} color={cores.primaria} />
                     )}
                     <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
                       {enviandoFoto ? 'Enviando...' : 'Escolher foto'}
@@ -1036,7 +1036,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       ]}
                       onPress={() => void selecionarFotoItem('camera')}
                     >
-                      <Ionicons name="camera-outline" size={18} color={cores.primaria} />
+                      <AppIcon name="camera-outline" size={18} color={cores.primaria} />
                       <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>Câmera</Text>
                     </Pressable>
                   )}
@@ -1285,7 +1285,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                         accessibilityRole="button"
                         accessibilityLabel={`Remover item ${idx + 1}`}
                       >
-                        <Ionicons name="trash-outline" size={17} color={cores.erro} />
+                        <AppIcon name="trash-outline" size={17} color={cores.erro} />
                       </Pressable>
                     )}
                   </View>
@@ -1538,7 +1538,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               <ActivityIndicator color={cores.textoSobrePrimaria} />
             ) : (
               <>
-                <Ionicons
+                <AppIcon
                   name={emEdicao ? 'checkmark-circle-outline' : 'bag-check-outline'}
                   size={20}
                   color={cores.textoSobrePrimaria}

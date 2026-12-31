@@ -3,13 +3,11 @@
  * @description Bloco de KPI sólido estilo suíço, sem sombras ou efeitos translúcidos.
  */
 
-import { Ionicons } from '@expo/vector-icons';
-import React, { type ComponentProps } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
-
-type NomeIcone = ComponentProps<typeof Ionicons>['name'];
+import { AppIcon, type NomeIcone } from './AppIcon';
 
 interface Props {
   titulo: string;
@@ -38,7 +36,7 @@ export function CardResumo({ titulo, valor, subtitulo, icone, corDestaque }: Pro
         <Text style={[styles.titulo, { color: cores.textoSecundario }]} numberOfLines={1}>
           {titulo}
         </Text>
-        <Ionicons name={icone} size={20} color={cor} />
+        <AppIcon name={icone} size={20} color={cor} />
       </View>
 
       <Text

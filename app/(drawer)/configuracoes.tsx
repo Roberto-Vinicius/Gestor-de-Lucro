@@ -3,7 +3,7 @@
  * @description Configurações estilo suíço sólido: tema, meta mensal, alerta de estoque e sincronização.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../src/components/AppIcon';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -213,7 +213,7 @@ export default function ConfiguracoesScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
                   >
-                    <Ionicons
+                    <AppIcon
                       name={op.icone}
                       size={20}
                       color={ativo ? cores.primaria : cores.textoSecundario}
@@ -409,7 +409,7 @@ export default function ConfiguracoesScreen() {
                 <ActivityIndicator size="small" color={cores.primaria} />
               ) : (
                 <>
-                  <Ionicons name="sync-outline" size={18} color={cores.primariaTexto} />
+                  <AppIcon name="sync-outline" size={18} color={cores.primariaTexto} />
                   <Text style={[styles.btnSyncTexto, { color: cores.primariaTexto }]}>
                     {pendentes > 0 ? 'Sincronizar pendências agora' : 'Atualizar dados agora'}
                   </Text>
@@ -450,7 +450,7 @@ export default function ConfiguracoesScreen() {
                 }
                 accessibilityRole="button"
               >
-                <Ionicons name="log-out-outline" size={17} color={cores.erro} />
+                <AppIcon name="log-out-outline" size={17} color={cores.erro} />
                 <Text style={[styles.btnSairTexto, { color: cores.erro }]}>Sair</Text>
               </Pressable>
             </View>

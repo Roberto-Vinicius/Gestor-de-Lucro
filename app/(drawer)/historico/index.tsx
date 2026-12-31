@@ -3,7 +3,7 @@
  * @description Histórico estilo suíço sólido com filtros rápidos, faixa de resumo e contato WhatsApp.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../../src/components/AppIcon';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -290,7 +290,7 @@ export default function HistoricoScreen() {
               { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
             ]}
           >
-            <Ionicons name="search-outline" size={17} color={cores.textoTerciario} />
+            <AppIcon name="search-outline" size={17} color={cores.textoTerciario} />
             <TextInput
               style={[styles.buscaInput, { color: cores.texto }]}
               placeholder={
@@ -310,7 +310,7 @@ export default function HistoricoScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Limpar busca"
               >
-                <Ionicons name="close-circle" size={17} color={cores.textoTerciario} />
+                <AppIcon name="close-circle" size={17} color={cores.textoTerciario} />
               </Pressable>
             )}
           </View>
@@ -386,7 +386,7 @@ export default function HistoricoScreen() {
             }
             ListEmptyComponent={
               <View style={styles.emptyBox}>
-                <Ionicons name="bag-outline" size={30} color={cores.textoTerciario} />
+                <AppIcon name="bag-outline" size={30} color={cores.textoTerciario} />
                 <Text style={[styles.emptyText, { color: cores.textoSecundario }]}>
                   Nenhuma compra encontrada para este filtro.
                 </Text>
@@ -522,7 +522,7 @@ export default function HistoricoScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Mais ações para ${item.nomeProduto}`}
                         >
-                          <Ionicons
+                          <AppIcon
                             name="ellipsis-horizontal"
                             size={18}
                             color={cores.texto}
@@ -551,7 +551,7 @@ export default function HistoricoScreen() {
             }
             ListEmptyComponent={
               <View style={styles.emptyBox}>
-                <Ionicons name="receipt-outline" size={30} color={cores.textoTerciario} />
+                <AppIcon name="receipt-outline" size={30} color={cores.textoTerciario} />
                 <Text style={[styles.emptyText, { color: cores.textoSecundario }]}>
                   Nenhuma venda encontrada para este filtro.
                 </Text>
@@ -639,7 +639,7 @@ export default function HistoricoScreen() {
                           },
                         ]}
                       >
-                        <Ionicons
+                        <AppIcon
                           name="wallet-outline"
                           size={12}
                           color={cores.primariaTexto}
@@ -666,7 +666,7 @@ export default function HistoricoScreen() {
                           },
                         ]}
                       >
-                        <Ionicons
+                        <AppIcon
                           name="storefront-outline"
                           size={12}
                           color={cores.textoSecundario}
@@ -738,7 +738,7 @@ export default function HistoricoScreen() {
                           const ativo = pressed || hovered;
                           return (
                             <>
-                              <Ionicons
+                              <AppIcon
                                 name="document-text-outline"
                                 size={15}
                                 color={ativo ? cores.textoSobrePrimaria : cores.primariaTexto}
@@ -774,7 +774,7 @@ export default function HistoricoScreen() {
                           }
                           accessibilityRole="button"
                         >
-                          <Ionicons name="logo-whatsapp" size={15} color={cores.texto} />
+                          <AppIcon name="logo-whatsapp" size={15} color={cores.texto} />
                           <Text style={[styles.acaoTexto, { color: cores.texto }]}>
                             WhatsApp
                           </Text>
@@ -801,7 +801,7 @@ export default function HistoricoScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={`Mais ações para venda de ${nomeProduto}`}
                       >
-                        <Ionicons name="ellipsis-horizontal" size={18} color={cores.texto} />
+                        <AppIcon name="ellipsis-horizontal" size={18} color={cores.texto} />
                       </Pressable>
                     </View>
                   </View>
@@ -841,7 +841,7 @@ export default function HistoricoScreen() {
                 ]}
                 onPress={() => setAcaoMenuAberto(false)}
               >
-                <Ionicons name="close" size={20} color={cores.texto} />
+                <AppIcon name="close" size={20} color={cores.texto} />
               </Pressable>
             </View>
 
@@ -868,7 +868,7 @@ export default function HistoricoScreen() {
                   }
                 }}
               >
-                <Ionicons name="create-outline" size={20} color={cores.primaria} />
+                <AppIcon name="create-outline" size={20} color={cores.primaria} />
                 <Text style={[styles.menuAcaoTxt, { color: cores.texto }]}>
                   {acaoMenu.tipo === 'compra' ? 'Editar item' : 'Editar venda'}
                 </Text>
@@ -903,7 +903,7 @@ export default function HistoricoScreen() {
                   }
                 }}
               >
-                <Ionicons
+                <AppIcon
                   name={
                     acaoMenu.tipo === 'compra'
                       ? 'trash-outline'
@@ -938,7 +938,7 @@ export default function HistoricoScreen() {
               ]}
               onPress={() => setFiltrosAbertos(false)}
             >
-              <Ionicons name="close" size={20} color={cores.texto} />
+              <AppIcon name="close" size={20} color={cores.texto} />
             </Pressable>
           </View>
 
@@ -979,7 +979,7 @@ export default function HistoricoScreen() {
                   >
                     {op.label}
                   </Text>
-                  <Ionicons
+                  <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
                     size={20}
                     color={ativo ? cores.primaria : cores.bordaForte}

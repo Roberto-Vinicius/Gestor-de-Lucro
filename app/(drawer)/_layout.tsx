@@ -3,7 +3,7 @@
  * @description App Shell lateral (Drawer) estilo suíço sólido, com troca de tema 44pt+ e rodapé fixo.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../src/components/AppIcon';
 import { useNavigation } from 'expo-router';
 import {
   Drawer,
@@ -79,7 +79,7 @@ function BotaoMenuHeader() {
       accessibilityRole="button"
       accessibilityLabel="Abrir menu de navegação"
     >
-      <Ionicons name="menu" size={22} color={cores.texto} />
+      <AppIcon name="menu" size={22} color={cores.texto} />
     </Pressable>
   );
 }
@@ -108,7 +108,7 @@ function BotaoTemaHeader() {
       accessibilityRole="button"
       accessibilityLabel={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
     >
-      <Ionicons
+      <AppIcon
         name={isDark ? 'sunny-outline' : 'moon-outline'}
         size={18}
         color={cores.primaria}
@@ -326,7 +326,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                   accessibilityState={{ selected: ativo }}
                   accessibilityLabel={`Tema ${op.label}`}
                 >
-                  <Ionicons
+                  <AppIcon
                     name={op.icone}
                     size={14}
                     color={ativo ? cores.textoSobrePrimaria : cores.textoSecundario}
@@ -382,7 +382,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             accessibilityRole="button"
             accessibilityLabel="Sair da conta"
           >
-            <Ionicons name="log-out-outline" size={16} color={cores.erro} />
+            <AppIcon name="log-out-outline" size={16} color={cores.erro} />
             <Text style={[styles.sairTexto, { color: cores.erro }]}>Sair</Text>
           </Pressable>
         </View>
@@ -446,7 +446,7 @@ export default function DrawerLayout() {
           title: 'Início',
           drawerLabel: 'Início',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="grid-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -462,7 +462,7 @@ export default function DrawerLayout() {
           title: 'Estoque',
           drawerLabel: 'Estoque',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="cube-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -478,7 +478,7 @@ export default function DrawerLayout() {
           title: 'Nova compra',
           drawerLabel: 'Nova compra',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="bag-add-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -494,7 +494,7 @@ export default function DrawerLayout() {
           title: 'Registrar venda',
           drawerLabel: 'Registrar venda',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="cash-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -510,7 +510,7 @@ export default function DrawerLayout() {
           title: 'Histórico',
           drawerLabel: 'Histórico',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="receipt-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -526,7 +526,7 @@ export default function DrawerLayout() {
           title: 'Relatórios',
           drawerLabel: 'Relatórios',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="bar-chart-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -549,7 +549,7 @@ export default function DrawerLayout() {
               }
             : { display: 'none' },
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="hardware-chip-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}
@@ -565,7 +565,7 @@ export default function DrawerLayout() {
           title: 'Ajustes',
           drawerLabel: 'Ajustes',
           drawerIcon: ({ color }) => (
-            <Ionicons
+            <AppIcon
               name="settings-outline"
               size={20}
               color={typeof color === 'string' ? color : undefined}

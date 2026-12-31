@@ -3,7 +3,7 @@
  * @description Assistente financeiro e extrator visual integrado ao Meta Muse (foto ou texto → adiciona itens ao estoque).
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../src/components/AppIcon';
 import { Redirect } from 'expo-router';
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -178,7 +178,7 @@ function CardItensSugeridos({
               accessibilityState={{ checked: item.selecionado }}
               accessibilityLabel={`Selecionar ${item.nomeProduto}`}
             >
-              <Ionicons
+              <AppIcon
                 name={item.selecionado ? 'checkbox' : 'square-outline'}
                 size={20}
                 color={item.selecionado ? cores.primaria : cores.textoTerciario}
@@ -247,7 +247,7 @@ function CardItensSugeridos({
             { backgroundColor: cores.sucessoSuave, borderColor: cores.sucessoBorda },
           ]}
         >
-          <Ionicons name="checkmark-circle" size={17} color={cores.sucesso} />
+          <AppIcon name="checkmark-circle" size={17} color={cores.sucesso} />
           <Text style={[styles.confirmadoTexto, { color: cores.sucesso }]}>
             Adicionado ao estoque
           </Text>
@@ -274,7 +274,7 @@ function CardItensSugeridos({
             <ActivityIndicator size="small" color={cores.textoSobrePrimaria} />
           ) : (
             <>
-              <Ionicons name="add-circle-outline" size={17} color={cores.textoSobrePrimaria} />
+              <AppIcon name="add-circle-outline" size={17} color={cores.textoSobrePrimaria} />
               <Text style={[styles.btnConfirmarTexto, { color: cores.textoSobrePrimaria }]}>
                 Adicionar {qtdSelecionados}{' '}
                 {qtdSelecionados === 1 ? 'item ao estoque' : 'itens ao estoque'}
@@ -460,7 +460,7 @@ function AssistenteMuseConteudo() {
             <View style={styles.contextoInfo}>
               <View style={styles.contextoTituloRow}>
                 <View style={[styles.museTag, { backgroundColor: cores.primaria }]}>
-                  <Ionicons
+                  <AppIcon
                     name="hardware-chip-outline"
                     size={13}
                     color={cores.textoSobrePrimaria}
@@ -498,7 +498,7 @@ function AssistenteMuseConteudo() {
                 accessibilityRole="button"
                 accessibilityLabel="Limpar conversa"
               >
-                <Ionicons name="trash-outline" size={15} color={cores.textoSecundario} />
+                <AppIcon name="trash-outline" size={15} color={cores.textoSecundario} />
                 <Text style={[styles.btnLimparTexto, { color: cores.textoSecundario }]}>
                   Limpar
                 </Text>
@@ -514,7 +514,7 @@ function AssistenteMuseConteudo() {
               ]}
             >
               <View style={styles.configHeader}>
-                <Ionicons name="construct-outline" size={18} color={cores.aviso} />
+                <AppIcon name="construct-outline" size={18} color={cores.aviso} />
                 <Text style={[styles.configTitulo, { color: cores.aviso }]}>
                   Ativação pendente no Supabase
                 </Text>
@@ -543,7 +543,7 @@ function AssistenteMuseConteudo() {
               ]}
             >
               <View style={styles.configHeader}>
-                <Ionicons name="alert-circle-outline" size={18} color={cores.erro} />
+                <AppIcon name="alert-circle-outline" size={18} color={cores.erro} />
                 <Text style={[styles.configTitulo, { color: cores.erro }]}>
                   Erro ao chamar o Meta Muse
                 </Text>
@@ -588,7 +588,7 @@ function AssistenteMuseConteudo() {
                       onPress={() => void selecionarFoto('galeria')}
                       accessibilityRole="button"
                     >
-                      <Ionicons name="image-outline" size={18} color={cores.textoSobrePrimaria} />
+                      <AppIcon name="image-outline" size={18} color={cores.textoSobrePrimaria} />
                       <Text style={[styles.btnFotoHeroTexto, { color: cores.textoSobrePrimaria }]}>
                         Enviar foto / print
                       </Text>
@@ -606,7 +606,7 @@ function AssistenteMuseConteudo() {
                         onPress={() => void selecionarFoto('camera')}
                         accessibilityRole="button"
                       >
-                        <Ionicons name="camera-outline" size={18} color={cores.primaria} />
+                        <AppIcon name="camera-outline" size={18} color={cores.primaria} />
                         <Text style={[styles.btnFotoSecTexto, { color: cores.texto }]}>
                           Câmera
                         </Text>
@@ -752,7 +752,7 @@ function AssistenteMuseConteudo() {
                 accessibilityRole="button"
                 accessibilityLabel="Remover foto anexada"
               >
-                <Ionicons name="close" size={16} color={cores.texto} />
+                <AppIcon name="close" size={16} color={cores.texto} />
               </Pressable>
             </View>
           )}
@@ -777,7 +777,7 @@ function AssistenteMuseConteudo() {
               accessibilityRole="button"
               accessibilityLabel="Anexar foto ou print"
             >
-              <Ionicons
+              <AppIcon
                 name="image-outline"
                 size={20}
                 color={imagemAnexa ? cores.primaria : cores.textoSecundario}
@@ -798,7 +798,7 @@ function AssistenteMuseConteudo() {
                 accessibilityRole="button"
                 accessibilityLabel="Tirar foto com a câmera"
               >
-                <Ionicons name="camera-outline" size={20} color={cores.textoSecundario} />
+                <AppIcon name="camera-outline" size={20} color={cores.textoSecundario} />
               </Pressable>
             )}
 
@@ -841,7 +841,7 @@ function AssistenteMuseConteudo() {
               accessibilityRole="button"
               accessibilityLabel="Enviar mensagem"
             >
-              <Ionicons
+              <AppIcon
                 name="arrow-up"
                 size={20}
                 color={!podeEnviar ? cores.textoTerciario : cores.textoSobrePrimaria}

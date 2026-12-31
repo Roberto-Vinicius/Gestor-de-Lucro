@@ -5,7 +5,7 @@
  * visualizar o resumo ao vivo (lucro, faturamento, compras e estoque) e imprimir/salvar em PDF.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React, { useMemo, useState } from 'react';
 import {
   Platform,
@@ -215,7 +215,7 @@ function RelatorioImprimirConteudo({
           accessibilityRole="button"
           accessibilityLabel="Fechar impressão de relatório"
         >
-          <Ionicons name="close" size={20} color={cores.textoSecundario} />
+          <AppIcon name="close" size={20} color={cores.textoSecundario} />
         </Pressable>
       </View>
 
@@ -247,7 +247,7 @@ function RelatorioImprimirConteudo({
               accessibilityRole="button"
               accessibilityLabel="Mês anterior"
             >
-              <Ionicons name="chevron-back" size={18} color={cores.texto} />
+              <AppIcon name="chevron-back" size={18} color={cores.texto} />
             </Pressable>
 
             <Text style={[styles.mesTexto, { color: cores.texto }]}>
@@ -268,7 +268,7 @@ function RelatorioImprimirConteudo({
               accessibilityRole="button"
               accessibilityLabel="Próximo mês"
             >
-              <Ionicons name="chevron-forward" size={18} color={cores.texto} />
+              <AppIcon name="chevron-forward" size={18} color={cores.texto} />
             </Pressable>
           </View>
         </View>
@@ -558,7 +558,7 @@ function RelatorioImprimirConteudo({
           onPress={() => void imprimir()}
           accessibilityRole="button"
         >
-          <Ionicons name="print-outline" size={18} color={cores.textoSobrePrimaria} />
+          <AppIcon name="print-outline" size={18} color={cores.textoSobrePrimaria} />
           <Text style={[styles.btnPrimarioTxt, { color: cores.textoSobrePrimaria }]}>
             {Platform.OS === 'web' ? 'Imprimir / Salvar PDF' : 'Compartilhar / Imprimir'}
           </Text>

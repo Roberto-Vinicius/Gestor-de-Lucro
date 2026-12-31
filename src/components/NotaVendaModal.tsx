@@ -3,7 +3,7 @@
  * @description Gaveta de pré-visualização e emissão de comprovante/nota de venda (Imprimir/PDF, WhatsApp e Copiar).
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import {
   Image,
@@ -167,7 +167,7 @@ export function NotaVendaModal({
               accessibilityRole="button"
               accessibilityLabel="Fechar comprovante"
             >
-              <Ionicons name="close" size={18} color={cores.texto} />
+              <AppIcon name="close" size={18} color={cores.texto} />
             </Pressable>
           </View>
 
@@ -334,7 +334,7 @@ export function NotaVendaModal({
               onPress={() => void imprimirOuPdf()}
               accessibilityRole="button"
             >
-              <Ionicons
+              <AppIcon
                 name={Platform.OS === 'web' ? 'print-outline' : 'share-social-outline'}
                 size={18}
                 color={cores.textoSobrePrimaria}
@@ -356,7 +356,7 @@ export function NotaVendaModal({
                 onPress={() => void enviarWhatsApp()}
                 accessibilityRole="button"
               >
-                <Ionicons name="logo-whatsapp" size={17} color={cores.sucesso} />
+                <AppIcon name="logo-whatsapp" size={17} color={cores.sucesso} />
                 <Text style={[styles.btnSecTexto, { color: cores.sucesso }]}>WhatsApp</Text>
               </Pressable>
 
@@ -371,7 +371,7 @@ export function NotaVendaModal({
                 onPress={() => void copiarOuCompartilhar()}
                 accessibilityRole="button"
               >
-                <Ionicons name="copy-outline" size={17} color={cores.primaria} />
+                <AppIcon name="copy-outline" size={17} color={cores.primaria} />
                 <Text style={[styles.btnSecTexto, { color: cores.texto }]}>
                   {Platform.OS === 'web' ? 'Copiar texto' : 'Enviar texto'}
                 </Text>

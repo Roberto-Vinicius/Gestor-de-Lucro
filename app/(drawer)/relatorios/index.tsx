@@ -3,7 +3,7 @@
  * @description Relatórios executivos estilo suíço sólido: KPIs, gráfico interativo, ranking e exportação CSV/Resumo.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../../src/components/AppIcon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -627,7 +627,7 @@ export default function RelatoriosScreen() {
               accessibilityRole="button"
               accessibilityLabel="Imprimir relatório mensal em PDF"
             >
-              <Ionicons name="print-outline" size={18} color={cores.textoSobrePrimaria} />
+              <AppIcon name="print-outline" size={18} color={cores.textoSobrePrimaria} />
               <Text style={[styles.btnExportTexto, { color: cores.textoSobrePrimaria }]}>
                 Imprimir relatório
               </Text>
@@ -645,7 +645,7 @@ export default function RelatoriosScreen() {
               accessibilityRole="button"
               accessibilityLabel="Exportar dados em CSV"
             >
-              <Ionicons name="download-outline" size={18} color={cores.primaria} />
+              <AppIcon name="download-outline" size={18} color={cores.primaria} />
               <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
                 CSV
               </Text>
@@ -663,7 +663,7 @@ export default function RelatoriosScreen() {
               accessibilityRole="button"
               accessibilityLabel="Compartilhar resumo do período"
             >
-              <Ionicons name="share-social-outline" size={18} color={cores.primaria} />
+              <AppIcon name="share-social-outline" size={18} color={cores.primaria} />
               <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
                 Resumo
               </Text>

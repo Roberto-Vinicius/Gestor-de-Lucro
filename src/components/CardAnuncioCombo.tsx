@@ -4,7 +4,7 @@
  * (sem ratear nos itens), custo somado, lucro projetado em azul e ação direta "Vender combo".
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
@@ -52,7 +52,7 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
               { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
             ]}
           >
-            <Ionicons name="layers-outline" size={22} color={cores.primaria} />
+            <AppIcon name="layers-outline" size={22} color={cores.primaria} />
           </View>
 
           <View style={styles.tituloArea}>

@@ -4,7 +4,6 @@
  * Início, Estoque, botão central azul [+] (Nova compra / Registrar venda), Histórico e Relatórios.
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -12,14 +11,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { AnimatedSheetModal } from './AnimatedSheetModal';
+import { AppIcon, type NomeIcone } from './AppIcon';
 
 type RotaTab = '/' | '/estoque' | '/historico' | '/relatorios';
 
 interface TabItem {
   rota: RotaTab;
   label: string;
-  icone: React.ComponentProps<typeof Ionicons>['name'];
-  iconeAtivo: React.ComponentProps<typeof Ionicons>['name'];
+  icone: NomeIcone;
+  iconeAtivo: NomeIcone;
 }
 
 const TABS_ESQ: TabItem[] = [
@@ -67,7 +67,7 @@ export function MobileBottomBar() {
         accessibilityState={{ selected: ativo }}
         accessibilityLabel={tab.label}
       >
-        <Ionicons
+        <AppIcon
           name={ativo ? tab.iconeAtivo : tab.icone}
           size={21}
           color={ativo ? cores.primaria : cores.textoSecundario}
@@ -115,7 +115,7 @@ export function MobileBottomBar() {
             accessibilityRole="button"
             accessibilityLabel="Nova ação rápida: compra ou venda"
           >
-            <Ionicons name="add" size={26} color={cores.textoSobrePrimaria} />
+            <AppIcon name="add" size={26} color={cores.textoSobrePrimaria} />
           </Pressable>
         </View>
 
@@ -145,7 +145,7 @@ export function MobileBottomBar() {
             accessibilityRole="button"
           >
             <View style={[styles.acaoIconBox, { backgroundColor: cores.primaria }]}>
-              <Ionicons name="bag-add-outline" size={20} color={cores.textoSobrePrimaria} />
+              <AppIcon name="bag-add-outline" size={20} color={cores.textoSobrePrimaria} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.acaoTitulo, { color: cores.texto }]}>Nova compra</Text>
@@ -153,7 +153,7 @@ export function MobileBottomBar() {
                 Adicionar item único ou desmembrar um lote
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} />
+            <AppIcon name="chevron-forward" size={18} color={cores.textoSecundario} />
           </Pressable>
 
           <Pressable
@@ -176,7 +176,7 @@ export function MobileBottomBar() {
                 { backgroundColor: cores.primariaSuave, borderWidth: 1, borderColor: cores.primariaBorda },
               ]}
             >
-              <Ionicons name="cash-outline" size={20} color={cores.primaria} />
+              <AppIcon name="cash-outline" size={20} color={cores.primaria} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.acaoTitulo, { color: cores.texto }]}>Registrar venda</Text>
@@ -184,7 +184,7 @@ export function MobileBottomBar() {
                 Vender item ou combo e gerar comprovante
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} />
+            <AppIcon name="chevron-forward" size={18} color={cores.textoSecundario} />
           </Pressable>
         </View>
       </AnimatedSheetModal>

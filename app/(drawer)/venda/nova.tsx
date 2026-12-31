@@ -3,7 +3,7 @@
  * @description Formulário de Nova Venda / Edição com suporte a venda de 1 item ou combo (múltiplos itens/acessórios).
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type NomeIcone } from '../../../src/components/AppIcon';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -66,7 +66,7 @@ const ATALHOS_MARGEM = [20, 30, 50, 100];
 
 const FORMAS_PAGAMENTO: {
   valor: string;
-  icone: React.ComponentProps<typeof Ionicons>['name'];
+  icone: NomeIcone;
 }[] = [
   { valor: 'PIX', icone: 'qr-code-outline' },
   { valor: 'Dinheiro', icone: 'cash-outline' },
@@ -437,7 +437,7 @@ function FormularioVenda({
                             accessibilityRole="button"
                             accessibilityLabel={`Remover ${item.nomeProduto} da venda`}
                           >
-                            <Ionicons name="close-circle" size={20} color={cores.textoTerciario} />
+                            <AppIcon name="close-circle" size={20} color={cores.textoTerciario} />
                           </Pressable>
                         )}
                       </Animated.View>
@@ -460,7 +460,7 @@ function FormularioVenda({
                   accessibilityRole="button"
                 >
                   <View style={styles.selectButtonEsq}>
-                    <Ionicons
+                    <AppIcon
                       name={
                         itensSelecionados.length > 0 ? 'add-circle-outline' : 'cube-outline'
                       }
@@ -482,7 +482,7 @@ function FormularioVenda({
                         : 'Selecionar itens do estoque'}
                     </Text>
                   </View>
-                  <Ionicons name="chevron-down" size={18} color={cores.textoSecundario} />
+                  <AppIcon name="chevron-down" size={18} color={cores.textoSecundario} />
                 </Pressable>
               )}
             </View>
@@ -591,7 +591,7 @@ function FormularioVenda({
                     ]}
                   >
                     <View style={styles.lucroInfo}>
-                      <Ionicons
+                      <AppIcon
                         name={lucroReal >= 0 ? 'trending-up' : 'trending-down'}
                         size={18}
                         color={lucroReal >= 0 ? cores.sucesso : cores.erro}
@@ -783,7 +783,7 @@ function FormularioVenda({
                           accessibilityRole="button"
                           accessibilityState={{ selected: ativo }}
                         >
-                          <Ionicons
+                          <AppIcon
                             name={fp.icone}
                             size={15}
                             color={
@@ -864,7 +864,7 @@ function FormularioVenda({
                 <ActivityIndicator color={cores.textoSobrePrimaria} />
               ) : (
                 <>
-                  <Ionicons
+                  <AppIcon
                     name="checkmark-circle-outline"
                     size={20}
                     color={cores.textoSobrePrimaria}
@@ -929,7 +929,7 @@ function FormularioVenda({
                 accessibilityRole="button"
                 accessibilityLabel="Fechar lista de produtos"
               >
-                <Ionicons name="close" size={18} color={cores.texto} />
+                <AppIcon name="close" size={18} color={cores.texto} />
               </Pressable>
             </View>
 
@@ -941,7 +941,7 @@ function FormularioVenda({
                     { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
                   ]}
                 >
-                  <Ionicons name="search-outline" size={16} color={cores.textoTerciario} />
+                  <AppIcon name="search-outline" size={16} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.modalBuscaInput, { color: cores.texto }]}
                     placeholder="Buscar produto, acessório ou lote"
@@ -1041,7 +1041,7 @@ function FormularioVenda({
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: marcado }}
                     >
-                      <Ionicons
+                      <AppIcon
                         name={marcado ? 'checkbox' : 'square-outline'}
                         size={20}
                         color={marcado ? cores.primaria : cores.textoTerciario}

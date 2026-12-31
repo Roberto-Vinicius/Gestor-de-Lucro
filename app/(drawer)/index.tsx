@@ -3,7 +3,7 @@
  * @description Dashboard Swiss App Shell: barra de ações, grade unificada de KPIs, estoque filtrável e painel de detalhe.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../../src/components/AppIcon';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -429,7 +429,7 @@ export default function DashboardScreen() {
                   onPress={() => router.push('/(drawer)/venda/nova')}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="cash-outline" size={20} color={cores.primaria} />
+                  <AppIcon name="cash-outline" size={20} color={cores.primaria} />
                   <Text
                     style={[
                       styles.btnTexto,
@@ -449,7 +449,7 @@ export default function DashboardScreen() {
                   onPress={() => router.push('/(drawer)/compra/novo')}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
+                  <AppIcon name="add" size={20} color={cores.textoSobrePrimaria} />
                   <Text
                     style={[
                       styles.btnTexto,
@@ -511,7 +511,7 @@ export default function DashboardScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Configurar meta mensal"
                     >
-                      <Ionicons name="flag-outline" size={14} color={cores.primaria} />
+                      <AppIcon name="flag-outline" size={14} color={cores.primaria} />
                       <Text style={[styles.metaLinkTexto, { color: cores.textoSecundario }]}>
                         {metaMensalLucro > 0
                           ? `${formatarPorcentagem(progressoMeta, 0)} da meta`
@@ -623,7 +623,7 @@ export default function DashboardScreen() {
                 onPress={() => setOrdenacao('antigos')}
                 accessibilityRole="button"
               >
-                <Ionicons name="time-outline" size={17} color={cores.aviso} />
+                <AppIcon name="time-outline" size={17} color={cores.aviso} />
                 <Text style={[styles.alertaParadoTexto, { color: cores.aviso }]}>
                   {itensParadosCount}{' '}
                   {itensParadosCount === 1
@@ -666,7 +666,7 @@ export default function DashboardScreen() {
                     { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
                   ]}
                 >
-                  <Ionicons name="search-outline" size={18} color={cores.textoTerciario} />
+                  <AppIcon name="search-outline" size={18} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
                     placeholder="Buscar produto, categoria ou lote"
@@ -682,7 +682,7 @@ export default function DashboardScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Limpar busca"
                     >
-                      <Ionicons name="close-circle" size={17} color={cores.textoTerciario} />
+                      <AppIcon name="close-circle" size={17} color={cores.textoTerciario} />
                     </Pressable>
                   )}
                 </View>
@@ -710,7 +710,7 @@ export default function DashboardScreen() {
                   { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
                 ]}
               >
-                <Ionicons
+                <AppIcon
                   name={temFiltroOuBusca ? 'options-outline' : 'cube-outline'}
                   size={24}
                   color={cores.primaria}
@@ -802,7 +802,7 @@ export default function DashboardScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Fechar detalhes"
                   >
-                    <Ionicons name="close" size={18} color={cores.texto} />
+                    <AppIcon name="close" size={18} color={cores.texto} />
                   </Pressable>
                 </View>
 
@@ -966,7 +966,7 @@ export default function DashboardScreen() {
                             <ActivityIndicator size="small" color={cores.primaria} />
                           ) : (
                             <>
-                              <Ionicons
+                              <AppIcon
                                 name="hardware-chip-outline"
                                 size={14}
                                 color={cores.primariaTexto}
@@ -1081,7 +1081,7 @@ export default function DashboardScreen() {
                   onPress={() => abrirVenda(itemDetalhe)}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="cash-outline" size={18} color={cores.textoSobrePrimaria} />
+                  <AppIcon name="cash-outline" size={18} color={cores.textoSobrePrimaria} />
                   <Text style={[styles.modalBtnTexto, { color: cores.textoSobrePrimaria }]}>
                     Marcar como vendido
                   </Text>
@@ -1099,7 +1099,7 @@ export default function DashboardScreen() {
                     onPress={() => abrirEdicao(itemDetalhe)}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="create-outline" size={17} color={cores.primaria} />
+                    <AppIcon name="create-outline" size={17} color={cores.primaria} />
                     <Text style={[styles.modalBtnSecTexto, { color: cores.texto }]}>Editar</Text>
                   </Pressable>
 
@@ -1114,7 +1114,7 @@ export default function DashboardScreen() {
                     onPress={() => confirmarExclusao(itemDetalhe)}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="trash-outline" size={17} color={cores.erro} />
+                    <AppIcon name="trash-outline" size={17} color={cores.erro} />
                     <Text style={[styles.modalBtnSecTexto, { color: cores.erro }]}>Excluir</Text>
                   </Pressable>
                 </View>

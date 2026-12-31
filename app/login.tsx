@@ -4,7 +4,7 @@
  * entrar, criar conta (com confirmação de senha), solicitar recuperação de senha e redefinir senha.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '../src/components/AppIcon';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -158,7 +158,7 @@ export default function LoginScreen() {
           accessibilityRole="button"
           accessibilityLabel={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
         >
-          <Ionicons
+          <AppIcon
             name={isDark ? 'sunny-outline' : 'moon-outline'}
             size={20}
             color="#FFFFFF"
@@ -218,7 +218,7 @@ export default function LoginScreen() {
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
                       ]}
                     >
-                      <Ionicons name="lock-closed-outline" size={18} color={cores.textoTerciario} />
+                      <AppIcon name="lock-closed-outline" size={18} color={cores.textoTerciario} />
                       <TextInput
                         style={[styles.input, { color: cores.texto }]}
                         placeholder="Mínimo 6 caracteres"
@@ -236,7 +236,7 @@ export default function LoginScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
                       >
-                        <Ionicons
+                        <AppIcon
                           name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
                           size={19}
                           color={cores.textoSecundario}
@@ -256,7 +256,7 @@ export default function LoginScreen() {
                         },
                       ]}
                     >
-                      <Ionicons
+                      <AppIcon
                         name="shield-checkmark-outline"
                         size={18}
                         color={senhasDiferentes ? cores.erro : cores.textoTerciario}
@@ -281,7 +281,7 @@ export default function LoginScreen() {
                           mostrarConfirmarSenha ? 'Ocultar confirmação' : 'Mostrar confirmação'
                         }
                       >
-                        <Ionicons
+                        <AppIcon
                           name={mostrarConfirmarSenha ? 'eye-off-outline' : 'eye-outline'}
                           size={19}
                           color={cores.textoSecundario}
@@ -352,7 +352,7 @@ export default function LoginScreen() {
                         },
                       ]}
                     >
-                      <Ionicons name="mail-open-outline" size={22} color={cores.primaria} />
+                      <AppIcon name="mail-open-outline" size={22} color={cores.primaria} />
                       <View style={{ flex: 1, gap: 3 }}>
                         <Text style={[styles.avisoTitulo, { color: cores.primariaTexto }]}>
                           Verifique seu email
@@ -373,7 +373,7 @@ export default function LoginScreen() {
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
                       ]}
                     >
-                      <Ionicons name="mail-outline" size={18} color={cores.textoTerciario} />
+                      <AppIcon name="mail-outline" size={18} color={cores.textoTerciario} />
                       <TextInput
                         style={[styles.input, { color: cores.texto }]}
                         placeholder="voce@exemplo.com"
@@ -415,7 +415,7 @@ export default function LoginScreen() {
                     onPress={() => trocarModo('entrar')}
                     accessibilityRole="button"
                   >
-                    <Ionicons name="arrow-back" size={15} color={cores.primaria} />
+                    <AppIcon name="arrow-back" size={15} color={cores.primaria} />
                     <Text style={[styles.linkInline, { color: cores.primaria }]}>
                       Voltar para entrar
                     </Text>
@@ -486,7 +486,7 @@ export default function LoginScreen() {
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
                       ]}
                     >
-                      <Ionicons name="mail-outline" size={18} color={cores.textoTerciario} />
+                      <AppIcon name="mail-outline" size={18} color={cores.textoTerciario} />
                       <TextInput
                         style={[styles.input, { color: cores.texto }]}
                         placeholder="voce@exemplo.com"
@@ -522,7 +522,7 @@ export default function LoginScreen() {
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
                       ]}
                     >
-                      <Ionicons name="lock-closed-outline" size={18} color={cores.textoTerciario} />
+                      <AppIcon name="lock-closed-outline" size={18} color={cores.textoTerciario} />
                       <TextInput
                         style={[styles.input, { color: cores.texto }]}
                         placeholder="Mínimo 6 caracteres"
@@ -541,7 +541,7 @@ export default function LoginScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
                       >
-                        <Ionicons
+                        <AppIcon
                           name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
                           size={19}
                           color={cores.textoSecundario}
@@ -562,7 +562,7 @@ export default function LoginScreen() {
                           },
                         ]}
                       >
-                        <Ionicons
+                        <AppIcon
                           name="shield-checkmark-outline"
                           size={18}
                           color={senhasDiferentes ? cores.erro : cores.textoTerciario}
@@ -589,7 +589,7 @@ export default function LoginScreen() {
                               : 'Mostrar confirmação de senha'
                           }
                         >
-                          <Ionicons
+                          <AppIcon
                             name={mostrarConfirmarSenha ? 'eye-off-outline' : 'eye-outline'}
                             size={19}
                             color={cores.textoSecundario}

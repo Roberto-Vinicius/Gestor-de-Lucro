@@ -4,7 +4,7 @@
  * múltiplos itens do estoque e definir um preço único para o combo, sem ratear nos itens.
  */
 
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from './AppIcon';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -200,7 +200,7 @@ function AnuncioLoteForm({
           accessibilityRole="button"
           accessibilityLabel="Fechar anúncio em lote"
         >
-          <Ionicons name="close" size={20} color={cores.texto} />
+          <AppIcon name="close" size={20} color={cores.texto} />
         </Pressable>
       </View>
 
@@ -226,7 +226,7 @@ function AnuncioLoteForm({
                 { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
               ]}
             >
-              <Ionicons name="search-outline" size={16} color={cores.textoSecundario} />
+              <AppIcon name="search-outline" size={16} color={cores.textoSecundario} />
               <TextInput
                 style={[styles.buscaInput, { color: cores.texto }]}
                 placeholder="Buscar item do estoque"
@@ -236,7 +236,7 @@ function AnuncioLoteForm({
               />
               {busca.length > 0 && (
                 <Pressable onPress={() => setBusca('')} hitSlop={8}>
-                  <Ionicons name="close-circle" size={16} color={cores.textoSecundario} />
+                  <AppIcon name="close-circle" size={16} color={cores.textoSecundario} />
                 </Pressable>
               )}
             </View>
@@ -249,7 +249,7 @@ function AnuncioLoteForm({
                 { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
               ]}
             >
-              <Ionicons name="cube-outline" size={20} color={cores.textoSecundario} />
+              <AppIcon name="cube-outline" size={20} color={cores.textoSecundario} />
               <Text style={[styles.avisoTxt, { color: cores.textoSecundario }]}>
                 Cadastre pelo menos 2 itens ativos no estoque para criar um anúncio em lote.
               </Text>
@@ -286,7 +286,7 @@ function AnuncioLoteForm({
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: marcado, disabled: bloqueado }}
                   >
-                    <Ionicons
+                    <AppIcon
                       name={marcado ? 'checkbox' : 'square-outline'}
                       size={20}
                       color={
@@ -523,7 +523,7 @@ function AnuncioLoteForm({
             <ActivityIndicator color={cores.textoSobrePrimaria} />
           ) : (
             <>
-              <Ionicons name="layers-outline" size={18} color={cores.textoSobrePrimaria} />
+              <AppIcon name="layers-outline" size={18} color={cores.textoSobrePrimaria} />
               <Text style={[styles.btnSalvarTxt, { color: cores.textoSobrePrimaria }]}>
                 {anuncioEmEdicao
                   ? 'Salvar alterações'

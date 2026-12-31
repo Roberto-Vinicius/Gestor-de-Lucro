@@ -3,7 +3,6 @@
  * @description Popup central animado de confirmação e aviso (substitui Alert/window.confirm).
  */
 
-import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -24,10 +23,9 @@ import Animated, {
 import { ESPACAMENTO, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore, type DialogoEstado } from '../store/useUIStore';
+import { AppIcon, type NomeIcone } from './AppIcon';
 
-function iconeDoDialogo(
-  dialogo: DialogoEstado
-): React.ComponentProps<typeof Ionicons>['name'] {
+function iconeDoDialogo(dialogo: DialogoEstado): NomeIcone {
   if (dialogo.tipo === 'aviso') return 'information-circle-outline';
   const acao = dialogo.textoConfirmar.toLowerCase();
   if (acao.includes('excluir') || acao.includes('remover')) return 'trash-outline';
@@ -172,7 +170,7 @@ export function ConfirmDialog() {
                 },
               ]}
             >
-              <Ionicons
+              <AppIcon
                 name={iconeDoDialogo(snapshot)}
                 size={20}
                 color={ehDestrutivo ? cores.erro : cores.primaria}
