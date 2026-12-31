@@ -81,6 +81,14 @@ export const CORES_CLARO: TemaCores = {
   divisor: '#E2E8F0',
 };
 
+/** Paleta Claro (Desktop >= 1024px) — maior contraste em texto secundário e alertas */
+export const CORES_CLARO_DESKTOP: TemaCores = {
+  ...CORES_CLARO,
+  textoSecundario: '#475569',
+  textoTerciario: '#475569',
+  aviso: '#B45309',
+};
+
 /** Paleta Escuro — Slate fosco com bordas legíveis e alto contraste WCAG AA+ */
 export const CORES_ESCURO: TemaCores = {
   fundo: '#0F172A',
@@ -170,11 +178,16 @@ export const RAIO = {
   full: 9999,
 } as const;
 
-/** Larguras máximas responsivas */
+/** Larguras máximas responsivas (mobile/padrão preservados; desktop >= 1024px usa LARGURA_MAXIMA_DESKTOP) */
 export const LARGURA_MAXIMA = {
   conteudo: 880,
   formulario: 620,
   login: 420,
+} as const;
+
+export const LARGURA_MAXIMA_DESKTOP = {
+  conteudo: 1100,
+  formulario: 720,
 } as const;
 
 /** Marca oficial */

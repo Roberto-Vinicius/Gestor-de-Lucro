@@ -8,12 +8,14 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
 import {
   calcularDiasEntre,
   formatarDataBr,
   formatarMoeda,
+  formatarPorcentagem,
   formatarTempoEstoque,
 } from '../utils/format';
 import { infoTipoItem, labelStatusItem } from '../utils/lote';
@@ -37,6 +39,7 @@ export function CardCompra({
   onVender,
 }: Props) {
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const isVendido = compra.status === 'vendido';
   const infoTipo = infoTipoItem(compra);
   const dias = calcularDiasEntre(compra.dataCompra);
@@ -114,56 +117,111 @@ export function CardCompra({
           {/* Título e metadados */}
           <View style={styles.tituloArea}>
             <Text
-              style={[styles.nome, { color: isVendido ? cores.textoSecundario : cores.texto }]}
+              style={[
+                styles.nome,
+                isDesktop && styles.nomeDesktop,
+                { color: isVendido ? cores.textoSecundario : cores.texto },
+              ]}
               numberOfLines={2}
             >
               {compra.nomeProduto}
             </Text>
-            <Text style={[styles.submeta, { color: cores.textoSecundario }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.submeta,
+                isDesktop && styles.textoPequenoDesktop,
+                { color: cores.textoSecundario },
+              ]}
+              numberOfLines={1}
+            >
               {subtituloMeta}
             </Text>
             {compra.detalhes ? (
-              <Text style={[styles.detalhes, { color: cores.textoTerciario }]} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.detalhes,
+                  isDesktop && styles.textoPequenoDesktop,
+                  { color: cores.textoTerciario },
+                ]}
+                numberOfLines={1}
+              >
                 {compra.detalhes}
               </Text>
             ) : null}
           </View>
 
-          {/* Valores alinhados à direita (Custo + Anunciado / Lucro projetado) */}
+          {/* Valores alinhados à direita: destaca Preço Anunciado ou identifica Custo */}
           <View style={styles.valorArea}>
-            <Text
-              style={[
-                styles.valor,
-                { color: isVendido ? cores.textoSecundario : cores.texto },
-              ]}
-            >
-              {formatarMoeda(compra.valorCompra)}
-            </Text>
-            {temAnuncio && projecao ? (
-              <Text
-                style={[
-                  styles.lucroInline,
-                  { color: projecao.lucro < 0 ? cores.erro : cores.primariaTexto },
-                ]}
-                numberOfLines={1}
-              >
-                {projecao.lucro >= 0 ? '+' : ''}
-                {formatarMoeda(projecao.lucro)}
-                {compra.valorCompra > 0
-                  ? ` (${projecao.margem.toFixed(0)}%)`
-                  : ' · custo zero'}
-              </Text>
-            ) : anuncioCombo && !isVendido ? (
-              <Text
-                style={[styles.lucroInline, { color: cores.primariaTexto }]}
-                numberOfLines={1}
-              >
-                Combo {formatarMoeda(anuncioCombo.precoAnunciado)}
-              </Text>
+            {temAnuncio && !isVendido && projecao ? (
+              <>
+                <Text
+                  style={[
+                    styles.valorRotulo,
+                    isDesktop && styles.valorRotuloDesktop,
+                    { color: cores.primariaTexto },
+                  ]}
+                >
+                  Anunciado
+                </Text>
+                <Text style={[styles.valor, { color: cores.primaria }]}>
+                  {formatarMoeda(compra.precoAnunciado as number)}
+                </Text>
+                <Text
+                  style={[
+                    styles.lucroInline,
+                    isDesktop && styles.textoPequenoDesktop,
+                    { color: projecao.lucro < 0 ? cores.erro : cores.textoSecundario },
+                  ]}
+                  numberOfLines={1}
+                >
+                  Custo {formatarMoeda(compra.valorCompra)}
+                  {compra.valorCompra > 0
+                    ? ` · ${projecao.lucro >= 0 ? '+' : ''}${formatarPorcentagem(projecao.margem, 0)}`
+                    : ''}
+                </Text>
+              </>
             ) : (
-              <Text style={[styles.dataTexto, { color: cores.textoSecundario }]}>
-                {formatarDataBr(compra.dataCompra)}
-              </Text>
+              <>
+                <Text
+                  style={[
+                    styles.valorRotulo,
+                    isDesktop && styles.valorRotuloDesktop,
+                    { color: cores.textoSecundario },
+                  ]}
+                >
+                  Custo
+                </Text>
+                <Text
+                  style={[
+                    styles.valor,
+                    { color: isVendido ? cores.textoSecundario : cores.texto },
+                  ]}
+                >
+                  {formatarMoeda(compra.valorCompra)}
+                </Text>
+                {anuncioCombo && !isVendido ? (
+                  <Text
+                    style={[
+                      styles.lucroInline,
+                      isDesktop && styles.textoPequenoDesktop,
+                      { color: cores.primariaTexto },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    Combo {formatarMoeda(anuncioCombo.precoAnunciado)}
+                  </Text>
+                ) : (
+                  <Text
+                    style={[
+                      styles.dataTexto,
+                      isDesktop && styles.textoPequenoDesktop,
+                      { color: cores.textoSecundario },
+                    ]}
+                  >
+                    {formatarDataBr(compra.dataCompra)}
+                  </Text>
+                )}
+              </>
             )}
           </View>
         </Pressable>
@@ -182,7 +240,13 @@ export function CardCompra({
                 { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
               ]}
             >
-              <Text style={[styles.statusBadgeTexto, { color: statusEstilo.txt }]}>
+              <Text
+                style={[
+                  styles.statusBadgeTexto,
+                  isDesktop && styles.statusBadgeTextoDesktop,
+                  { color: statusEstilo.txt },
+                ]}
+              >
                 {labelStatusItem(compra.status)}
               </Text>
             </View>
@@ -190,14 +254,15 @@ export function CardCompra({
             <Text
               style={[
                 styles.tempoTexto,
+                isDesktop && styles.textoPequenoDesktop,
                 { color: paradoMuitoTempo ? cores.aviso : cores.textoSecundario },
               ]}
               numberOfLines={1}
             >
               {isVendido
                 ? formatarDataBr(compra.dataCompra)
-                : temAnuncio
-                  ? `Anún. ${formatarMoeda(compra.precoAnunciado as number)} · ${formatarTempoEstoque(dias)}`
+                : temAnuncio && projecao
+                  ? `${projecao.lucro >= 0 ? '+' : ''}${formatarMoeda(projecao.lucro)} pot. · ${formatarTempoEstoque(dias)}`
                   : anuncioCombo
                     ? `No combo: ${anuncioCombo.titulo}`
                     : paradoMuitoTempo
@@ -235,6 +300,7 @@ export function CardCompra({
                   <Text
                     style={[
                       styles.btnVenderTexto,
+                      isDesktop && styles.btnVenderTextoDesktop,
                       { color: ativo ? cores.textoSobrePrimaria : cores.primariaTexto },
                     ]}
                   >
@@ -311,6 +377,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: FONTES.sans,
   },
+  nomeDesktop: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
   submeta: {
     fontSize: 12,
     fontWeight: '400',
@@ -318,10 +388,22 @@ const styles = StyleSheet.create({
   detalhes: {
     fontSize: 12,
   },
+  textoPequenoDesktop: {
+    fontSize: 14,
+    fontWeight: '400',
+  },
   valorArea: {
     alignItems: 'flex-end',
     gap: 2,
     flexShrink: 0,
+  },
+  valorRotulo: {
+    fontSize: 11,
+    fontWeight: '500',
+    textAlign: 'right',
+  },
+  valorRotuloDesktop: {
+    fontSize: 12,
   },
   valor: {
     fontSize: 16,
@@ -366,6 +448,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
+  statusBadgeTextoDesktop: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
   tempoTexto: {
     fontSize: 12,
     flexShrink: 1,
@@ -384,5 +470,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: FONTES.sans,
     letterSpacing: 0.1,
+  },
+  btnVenderTextoDesktop: {
+    fontSize: 15,
+    fontWeight: '600',
   },
 });

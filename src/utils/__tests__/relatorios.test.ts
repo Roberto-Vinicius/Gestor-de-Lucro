@@ -121,6 +121,7 @@ describe('calcularIndicadoresPeriodo', () => {
     expect(r.faturamento).toBe(350);
     expect(r.lucroLiquido).toBe(150);
     expect(r.ticketMedio).toBe(175);
+    expect(r.margemMedia).toBeCloseTo((150 / 350) * 100, 2);
     expect(r.tempoMedioGiroDias).toBe(15);
   });
 });
@@ -154,6 +155,8 @@ describe('itensEstoqueParado e gerarResumoTexto', () => {
     expect(cats).toHaveLength(2);
     expect(cats[0].nome).toBe('PlayStation');
     expect(cats[0].lucro).toBe(600);
+    expect(cats[0].margemMedia).toBeCloseTo((600 / 700) * 100, 2);
     expect(cats[1].nome).toBe('Acessório');
+    expect(cats[1].margemMedia).toBeCloseTo((100 / 200) * 100, 2);
   });
 });

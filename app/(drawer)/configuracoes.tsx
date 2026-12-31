@@ -4,7 +4,7 @@
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,9 +14,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, MARCA, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, MARCA, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
@@ -50,6 +58,37 @@ const OPCOES_DIAS = [15, 30, 45, 60];
 
 export default function ConfiguracoesScreen() {
   const { cores, modo, definirModo } = useTheme();
+  const isDesktop = useIsDesktop();
+  const reduzirMovimento = useReducedMotion();
+
+  // Destaque deslizante horizontal entre Claro / Escuro / Automático
+  const [larguraTemaGrid, setLarguraTemaGrid] = useState(0);
+  const idxTema = Math.max(
+    0,
+    OPCOES_TEMA.findIndex((op) => op.valor === modo)
+  );
+  const larguraCardTema =
+    larguraTemaGrid > 0 ? (larguraTemaGrid - ESPACAMENTO.sm * (OPCOES_TEMA.length - 1)) / OPCOES_TEMA.length : 0;
+  const temaCardX = useSharedValue(0);
+  const temaGridMontadoRef = useRef(false);
+
+  useEffect(() => {
+    if (larguraCardTema <= 0) return;
+    const alvoX = idxTema * (larguraCardTema + ESPACAMENTO.sm);
+    if (!temaGridMontadoRef.current || reduzirMovimento) {
+      temaGridMontadoRef.current = true;
+      temaCardX.value = alvoX;
+      return;
+    }
+    temaCardX.value = withTiming(alvoX, {
+      duration: 260,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+    });
+  }, [idxTema, larguraCardTema, reduzirMovimento, temaCardX]);
+
+  const estiloDestaqueTema = useAnimatedStyle(() => ({
+    transform: [{ translateX: temaCardX.value }],
+  }));
   const { session, sair } = useAuthStore();
   const { online, pendentes, sincronizando, ultimaSincronizacao, sincronizar, carregarDados } =
     useEstoqueStore();
@@ -100,7 +139,7 @@ export default function ConfiguracoesScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.wrapper}>
+        <View style={[styles.wrapper, isDesktop && styles.wrapperDesktop]}>
           {/* Aparência */}
           <View
             style={[
@@ -116,7 +155,30 @@ export default function ConfiguracoesScreen() {
               </Text>
             </View>
 
-            <View style={styles.temaGrid}>
+            <View
+              style={styles.temaGrid}
+              onLayout={(e) => {
+                const w = e.nativeEvent.layout.width;
+                if (w > 0 && Math.abs(w - larguraTemaGrid) > 0.5) {
+                  setLarguraTemaGrid(w);
+                }
+              }}
+            >
+              {larguraCardTema > 0 && (
+                <Animated.View
+                  style={[
+                    styles.temaDestaqueAtivo,
+                    {
+                      width: larguraCardTema,
+                      backgroundColor: cores.primariaSuave,
+                      borderColor: cores.primaria,
+                      pointerEvents: 'none',
+                    },
+                    estiloDestaqueTema,
+                  ]}
+                />
+              )}
+
               {OPCOES_TEMA.map((op) => {
                 const ativo = modo === op.valor;
                 return (
@@ -125,12 +187,26 @@ export default function ConfiguracoesScreen() {
                     style={({ pressed }) => [
                       styles.temaCard,
                       {
-                        backgroundColor: ativo
-                          ? cores.primariaSuave
-                          : pressed
-                            ? cores.fundoSutil
-                            : cores.fundoInput,
-                        borderColor: ativo ? cores.primaria : cores.borda,
+                        backgroundColor:
+                          larguraCardTema > 0
+                            ? ativo
+                              ? 'transparent'
+                              : pressed
+                                ? cores.fundoSutil
+                                : cores.fundoInput
+                            : ativo
+                              ? cores.primariaSuave
+                              : pressed
+                                ? cores.fundoSutil
+                                : cores.fundoInput,
+                        borderColor:
+                          larguraCardTema > 0
+                            ? ativo
+                              ? 'transparent'
+                              : cores.borda
+                            : ativo
+                              ? cores.primaria
+                              : cores.borda,
                       },
                     ]}
                     onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
@@ -402,6 +478,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: ESPACAMENTO.md,
   },
+  wrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+  },
   card: {
     borderRadius: RAIO.lg,
     borderWidth: 1,
@@ -420,8 +499,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   temaGrid: {
+    position: 'relative',
     flexDirection: 'row',
     gap: ESPACAMENTO.sm,
+  },
+  temaDestaqueAtivo: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: RAIO.md,
+    borderWidth: 1.5,
+    zIndex: 1,
   },
   temaCard: {
     flex: 1,
@@ -430,6 +519,7 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
     gap: 5,
+    zIndex: 2,
   },
   temaTitulo: {
     fontSize: 13,

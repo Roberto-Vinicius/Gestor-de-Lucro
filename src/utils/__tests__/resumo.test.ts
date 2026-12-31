@@ -11,10 +11,10 @@ const compra = (valor: number, status: Compra['status']): Compra => ({
   status,
 });
 
-const venda = (data: Date, lucro: number, margem: number): Venda => ({
+const venda = (data: Date, lucro: number, valorVenda: number, margem = 0): Venda => ({
   id: String(Math.random()),
   compraId: 'c',
-  valorVenda: 0,
+  valorVenda,
   compradorNome: '',
   compradorTelefone: '',
   observacaoVenda: '',
@@ -32,16 +32,26 @@ describe('calcularResumo', () => {
     expect(r.valorInvestido).toBe(100);
   });
 
-  it('separa lucro do mês e do ano e ignora anos anteriores', () => {
+  it('separa lucro do mês e do ano e calcula margem pelos totais sobre faturamento', () => {
     const vendas = [
-      venda(new Date(2026, 5, 1), 100, 10),
-      venda(new Date(2026, 1, 1), 50, 20),
-      venda(new Date(2025, 5, 1), 999, 30),
+      venda(new Date(2026, 5, 1), 279, 1000, 38.7),
+      venda(new Date(2026, 1, 1), 100, 380, 35.7),
+    ];
+    const r = calcularResumo([], vendas, agora);
+    expect(r.lucroMes).toBe(279);
+    expect(r.lucroAno).toBe(379);
+    // 379 / 1380 = 27.4637...%
+    expect(r.mediaMargemLucro).toBeCloseTo((379 / 1380) * 100, 2);
+  });
+
+  it('ignora anos anteriores no lucro do mês e do ano', () => {
+    const vendas = [
+      venda(new Date(2026, 5, 1), 100, 400),
+      venda(new Date(2025, 5, 1), 999, 2000),
     ];
     const r = calcularResumo([], vendas, agora);
     expect(r.lucroMes).toBe(100);
-    expect(r.lucroAno).toBe(150);
-    expect(r.mediaMargemLucro).toBeCloseTo(20);
+    expect(r.lucroAno).toBe(100);
   });
 
   it('retorna zeros sem dados', () => {

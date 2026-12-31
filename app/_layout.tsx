@@ -84,6 +84,19 @@ export default function RootLayout() {
             filter: brightness(0.97);
           }
         }
+        @media (min-width: 1024px) {
+          :root {
+            --fs-hero: 2rem;
+            --fs-title: 1.5rem;
+            --fs-section: 1.125rem;
+            --fs-body: 0.9375rem;
+            --fs-small: 0.875rem;
+            --fs-badge: 0.8125rem;
+          }
+          .valor {
+            font-variant-numeric: tabular-nums;
+          }
+        }
       `;
       document.head.appendChild(baseStyle);
     }

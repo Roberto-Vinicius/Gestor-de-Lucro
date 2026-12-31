@@ -28,7 +28,8 @@ import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { RelatorioImprimirModal } from '../../../src/components/RelatorioImprimirModal';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -36,6 +37,7 @@ import { useUIStore } from '../../../src/store/useUIStore';
 import {
   formatarMoeda,
   formatarMoedaCompacta,
+  formatarPorcentagem,
   formatarTempoEstoque,
 } from '../../../src/utils/format';
 import {
@@ -93,6 +95,7 @@ export default function RelatoriosScreen() {
   const { alertaDiasEstoque } = usePreferenciasStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const router = useRouter();
   const reduzirMovimento = useReducedMotion();
 
@@ -156,9 +159,17 @@ export default function RelatoriosScreen() {
       <OfflineBanner />
       <ScreenTransition>
         <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.wrapper}>
+        <View style={[styles.wrapper, isDesktop && styles.wrapperDesktop]}>
           <View style={styles.headerRow}>
-            <Text style={[styles.tituloPagina, { color: cores.texto }]}>Desempenho</Text>
+            <Text
+              style={[
+                styles.tituloPagina,
+                isDesktop && styles.tituloPaginaDesktop,
+                { color: cores.texto },
+              ]}
+            >
+              Desempenho
+            </Text>
             <View
               style={[
                 styles.periodoSwitch,
@@ -215,8 +226,8 @@ export default function RelatoriosScreen() {
           <View style={styles.kpiGrid}>
             <CardResumo
               titulo="Margem média"
-              valor={`${kpis.margemMedia.toFixed(1)}%`}
-              subtitulo={`Últimos ${periodo} meses`}
+              valor={formatarPorcentagem(kpis.margemMedia, 1)}
+              subtitulo={`Sobre o faturamento · ${periodo}M`}
               icone="pie-chart-outline"
               corDestaque={cores.primaria}
             />
@@ -241,7 +252,13 @@ export default function RelatoriosScreen() {
             ]}
           >
             <View style={styles.cardTopo}>
-              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+              <Text
+                style={[
+                  styles.secaoTitulo,
+                  isDesktop && styles.secaoTituloDesktop,
+                  { color: cores.texto },
+                ]}
+              >
                 Lucro por mês
               </Text>
               <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
@@ -378,11 +395,17 @@ export default function RelatoriosScreen() {
               ]}
             >
               <View style={styles.cardTopo}>
-                <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                <Text
+                  style={[
+                    styles.secaoTitulo,
+                    isDesktop && styles.secaoTituloDesktop,
+                    { color: cores.texto },
+                  ]}
+                >
                   Lucro por categoria
                 </Text>
                 <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
-                  Últimos {periodo} meses
+                  Margem sobre faturamento · {periodo}M
                 </Text>
               </View>
 
@@ -413,7 +436,7 @@ export default function RelatoriosScreen() {
                       {formatarMoeda(cat.lucro)}
                     </Text>
                     <Text style={[styles.metaItem, { color: cores.textoSecundario }]}>
-                      {cat.margemMedia.toFixed(1)}%
+                      {formatarPorcentagem(cat.margemMedia, 1)}
                     </Text>
                   </View>
                 </View>
@@ -429,7 +452,13 @@ export default function RelatoriosScreen() {
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
-            <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+            <Text
+              style={[
+                styles.secaoTitulo,
+                isDesktop && styles.secaoTituloDesktop,
+                { color: cores.texto },
+              ]}
+            >
               Melhores vendas
             </Text>
             {ranking.length === 0 ? (
@@ -492,7 +521,7 @@ export default function RelatoriosScreen() {
                       {formatarMoeda(r.lucro)}
                     </Text>
                     <Text style={[styles.metaItem, { color: cores.textoSecundario }]}>
-                      {r.margem.toFixed(1)}%
+                      {formatarPorcentagem(r.margem, 1)}
                     </Text>
                   </View>
                 </View>
@@ -509,7 +538,13 @@ export default function RelatoriosScreen() {
               ]}
             >
               <View style={styles.cardTopo}>
-                <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+                <Text
+                  style={[
+                    styles.secaoTitulo,
+                    isDesktop && styles.secaoTituloDesktop,
+                    { color: cores.texto },
+                  ]}
+                >
                   Mais tempo em estoque
                 </Text>
                 <Text style={[styles.secaoSub, { color: cores.textoSecundario }]}>
@@ -661,6 +696,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: ESPACAMENTO.md,
   },
+  wrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -671,6 +709,14 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.3,
+  },
+  tituloPaginaDesktop: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  secaoTituloDesktop: {
+    fontSize: 18,
+    fontWeight: '600',
   },
   periodoSwitch: {
     flexDirection: 'row',

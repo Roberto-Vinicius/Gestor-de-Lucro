@@ -9,7 +9,7 @@
  */
 
 import type { Compra, Venda } from '../types';
-import { calcularDiasEntre, formatarDataBr, formatarMoeda } from './format';
+import { calcularDiasEntre, formatarDataBr, formatarMoeda, formatarPorcentagem } from './format';
 import {
   formatarTituloVenda,
   infoTipoItem,
@@ -123,11 +123,9 @@ export function montarDadosRelatorioMensal(params: {
   const totalComprasMes = comprasMes.reduce((acc, c) => acc + c.valorCompra, 0);
   const ticketMedioMes = vendasMes.length > 0 ? faturamentoMes / vendasMes.length : 0;
 
-  // Margem média sobre vendas que possuem custo base > 0 (ou média das margens registradas)
+  // Margem sobre o faturamento total do mês (lucro do mês / faturamento do mês)
   const margemMediaMes =
-    vendasMes.length > 0
-      ? vendasMes.reduce((acc, v) => acc + v.margemLucroPorcentagem, 0) / vendasMes.length
-      : null;
+    faturamentoMes > 0 ? (lucroMes / faturamentoMes) * 100 : null;
 
   const estoqueFiltrado = filtrarItensEstoque(compras, filtrosEstoque);
   const capitalEstoqueFiltrado = estoqueFiltrado.reduce((acc, c) => acc + c.valorCompra, 0);
@@ -388,7 +386,7 @@ export function montarHtmlRelatorioMensal(
       <div class="kpi">
         <div class="kpi-label">Lucro líquido do mês</div>
         <div class="kpi-value" style="color: ${corLucro};">${escaparHtml(formatarMoeda(dados.lucroMes))}</div>
-        <div class="kpi-sub">${dados.margemMediaMes !== null ? `Margem média ${dados.margemMediaMes.toFixed(1)}%` : 'Sem vendas no mês'}</div>
+        <div class="kpi-sub">${dados.margemMediaMes !== null ? `Margem s/ faturamento ${escaparHtml(formatarPorcentagem(dados.margemMediaMes, 1))}` : 'Sem vendas no mês'}</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Compras no mês</div>

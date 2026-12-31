@@ -11,19 +11,26 @@ import {
   useDrawerStatus,
   type DrawerContentComponentProps,
 } from 'expo-router/drawer';
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   Platform,
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { BrandLogo } from '../../src/components/BrandLogo';
 import { MobileBottomBar } from '../../src/components/MobileBottomBar';
 import { ESPACAMENTO, MARCA, RAIO, RECURSOS } from '../../src/constants';
+import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import {
@@ -118,10 +125,73 @@ function renderDrawerContent(props: DrawerContentComponentProps) {
   return <CustomDrawerContent {...props} />;
 }
 
+const MENU_ITEM_ALTURA = 46;
+const MENU_ITEM_GAP = 2;
+const MENU_ITEM_PASSO = MENU_ITEM_ALTURA + MENU_ITEM_GAP;
+const CURVA_DESLIZE = Easing.bezier(0.22, 1, 0.36, 1);
+
 function CustomDrawerContent(props: DrawerContentComponentProps) {
   const { session, sair } = useAuthStore();
   const { online, pendentes } = useEstoqueStore();
   const { cores, modo, definirModo } = useTheme();
+  const isDesktop = useIsDesktop();
+  const reduzirMovimento = useReducedMotion();
+
+  const rotasVisiveis = useMemo(
+    () =>
+      props.state.routes
+        .map((route, originalIndex) => ({ route, originalIndex }))
+        .filter(({ route }) => !(route.name === 'assistente' && !RECURSOS.assistenteIA)),
+    [props.state.routes]
+  );
+
+  const indiceMenuAtivo = Math.max(
+    0,
+    rotasVisiveis.findIndex(({ originalIndex }) => originalIndex === props.state.index)
+  );
+
+  // Indicador deslizante vertical do menu lateral
+  const menuY = useSharedValue(indiceMenuAtivo * MENU_ITEM_PASSO);
+  const menuMontadoRef = useRef(false);
+
+  useEffect(() => {
+    const alvoY = indiceMenuAtivo * MENU_ITEM_PASSO;
+    if (!menuMontadoRef.current || reduzirMovimento) {
+      menuMontadoRef.current = true;
+      menuY.value = alvoY;
+      return;
+    }
+    menuY.value = withTiming(alvoY, { duration: 240, easing: CURVA_DESLIZE });
+  }, [indiceMenuAtivo, reduzirMovimento, menuY]);
+
+  const estiloIndicadorMenu = useAnimatedStyle(() => ({
+    transform: [{ translateY: menuY.value }],
+  }));
+
+  // Pílula deslizante horizontal do seletor de tema (Claro / Escuro / Auto)
+  const [larguraTemaInner, setLarguraTemaInner] = useState(0);
+  const idxTema = Math.max(
+    0,
+    OPCOES_TEMA.findIndex((op) => op.valor === modo)
+  );
+  const larguraPilulaTema = larguraTemaInner > 0 ? (larguraTemaInner - 6) / OPCOES_TEMA.length : 0;
+  const temaX = useSharedValue(0);
+  const temaMontadoRef = useRef(false);
+
+  useEffect(() => {
+    if (larguraPilulaTema <= 0) return;
+    const alvoX = idxTema * (larguraPilulaTema + 3);
+    if (!temaMontadoRef.current || reduzirMovimento) {
+      temaMontadoRef.current = true;
+      temaX.value = alvoX;
+      return;
+    }
+    temaX.value = withTiming(alvoX, { duration: 260, easing: CURVA_DESLIZE });
+  }, [idxTema, larguraPilulaTema, reduzirMovimento, temaX]);
+
+  const estiloPilulaTema = useAnimatedStyle(() => ({
+    transform: [{ translateX: temaX.value }],
+  }));
 
   return (
     <View style={[styles.drawerRoot, { backgroundColor: cores.fundoSecundario }]}>
@@ -140,11 +210,28 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
 
         <View style={styles.menuLista}>
-          {props.state.routes.map((route, idx) => {
-            if (route.name === 'assistente' && !RECURSOS.assistenteIA) return null;
+          <Animated.View
+            style={[
+              styles.menuIndicadorAtivo,
+              {
+                backgroundColor: cores.primariaSuave,
+                pointerEvents: 'none',
+              },
+              estiloIndicadorMenu,
+            ]}
+          >
+            <View
+              style={[
+                styles.menuIndicadorBarra,
+                { backgroundColor: cores.primaria },
+              ]}
+            />
+          </Animated.View>
+
+          {rotasVisiveis.map(({ route, originalIndex }) => {
             const descriptor = props.descriptors[route.key];
             const options = descriptor?.options ?? {};
-            const focado = props.state.index === idx;
+            const focado = props.state.index === originalIndex;
             const label =
               typeof options.drawerLabel === 'string'
                 ? options.drawerLabel
@@ -156,7 +243,6 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                 key={route.key}
                 style={({ pressed }) => [
                   styles.menuItemBtn,
-                  focado && { backgroundColor: cores.primariaSuave },
                   pressed && !focado && { backgroundColor: cores.fundoSutil },
                 ]}
                 onPress={() => {
@@ -177,7 +263,8 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                 <Text
                   style={[
                     styles.menuItemTexto,
-                    { color: corItem, fontWeight: focado ? '700' : '500' },
+                    isDesktop && styles.menuItemTextoDesktop,
+                    { color: corItem, fontWeight: focado ? '600' : '500' },
                   ]}
                   numberOfLines={1}
                 >
@@ -202,36 +289,60 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
           ]}
         >
-          {OPCOES_TEMA.map((op) => {
-            const ativo = modo === op.valor;
-            return (
-              <Pressable
-                key={op.valor}
+          <View
+            style={styles.temaSwitchInner}
+            onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 0 && Math.abs(w - larguraTemaInner) > 0.5) {
+                setLarguraTemaInner(w);
+              }
+            }}
+          >
+            {larguraPilulaTema > 0 && (
+              <Animated.View
                 style={[
-                  styles.temaOpcao,
-                  ativo && { backgroundColor: cores.primaria },
+                  styles.temaPilulaAtiva,
+                  {
+                    width: larguraPilulaTema,
+                    backgroundColor: cores.primaria,
+                    pointerEvents: 'none',
+                  },
+                  estiloPilulaTema,
                 ]}
-                onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
-                accessibilityRole="button"
-                accessibilityState={{ selected: ativo }}
-                accessibilityLabel={`Tema ${op.label}`}
-              >
-                <Ionicons
-                  name={op.icone}
-                  size={14}
-                  color={ativo ? cores.textoSobrePrimaria : cores.textoSecundario}
-                />
-                <Text
+              />
+            )}
+
+            {OPCOES_TEMA.map((op) => {
+              const ativo = modo === op.valor;
+              return (
+                <Pressable
+                  key={op.valor}
                   style={[
-                    styles.temaOpcaoTexto,
-                    { color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario },
+                    styles.temaOpcao,
+                    larguraPilulaTema === 0 && ativo && { backgroundColor: cores.primaria },
                   ]}
+                  onPress={(e) => void definirModo(op.valor, extrairOrigemEvento(e))}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: ativo }}
+                  accessibilityLabel={`Tema ${op.label}`}
                 >
-                  {op.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Ionicons
+                    name={op.icone}
+                    size={14}
+                    color={ativo ? cores.textoSobrePrimaria : cores.textoSecundario}
+                  />
+                  <Text
+                    style={[
+                      styles.temaOpcaoTexto,
+                      { color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario },
+                    ]}
+                  >
+                    {op.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
         <View style={styles.contaRow}>
@@ -282,14 +393,14 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 
 export default function DrawerLayout() {
   const { cores } = useTheme();
-  const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === 'web' && width >= 1024;
+  const isDesktop = useIsDesktop();
 
   return (
     <View style={{ flex: 1 }}>
       <Drawer
         drawerContent={renderDrawerContent}
       screenOptions={{
+        headerShown: !isDesktop,
         drawerType: isDesktop ? 'permanent' : Platform.OS === 'web' ? 'front' : 'slide',
         overlayColor: cores.overlay,
         swipeEnabled: !isDesktop && Platform.OS !== 'web',
@@ -492,19 +603,38 @@ const styles = StyleSheet.create({
     marginBottom: ESPACAMENTO.sm,
   },
   menuLista: {
-    gap: 2,
+    position: 'relative',
+    gap: MENU_ITEM_GAP,
     paddingHorizontal: ESPACAMENTO.sm,
+  },
+  menuIndicadorAtivo: {
+    position: 'absolute',
+    top: 0,
+    left: ESPACAMENTO.sm,
+    right: ESPACAMENTO.sm,
+    height: MENU_ITEM_ALTURA,
+    borderRadius: RAIO.md,
+    justifyContent: 'center',
+  },
+  menuIndicadorBarra: {
+    width: 3,
+    height: 22,
+    borderRadius: RAIO.full,
+    marginLeft: 2,
   },
   menuItemBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 46,
+    height: MENU_ITEM_ALTURA,
     paddingHorizontal: 12,
     borderRadius: RAIO.md,
   },
   menuItemTexto: {
     fontSize: 14,
+  },
+  menuItemTextoDesktop: {
+    fontSize: 15,
   },
   drawerRodape: {
     borderTopWidth: 1,
@@ -512,11 +642,21 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   temaSwitch: {
-    flexDirection: 'row',
     borderRadius: RAIO.md,
     borderWidth: 1,
     padding: 3,
+  },
+  temaSwitchInner: {
+    position: 'relative',
+    flexDirection: 'row',
     gap: 3,
+  },
+  temaPilulaAtiva: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: RAIO.sm,
   },
   temaOpcao: {
     flex: 1,

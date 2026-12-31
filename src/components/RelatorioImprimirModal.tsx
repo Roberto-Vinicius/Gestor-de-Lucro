@@ -20,7 +20,7 @@ import { ESPACAMENTO, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import { useUIStore } from '../store/useUIStore';
 import type { Compra, Venda } from '../types';
-import { formatarMoeda } from '../utils/format';
+import { formatarMoeda, formatarPorcentagem } from '../utils/format';
 import { itemEmEstoque, TIPOS_ITEM } from '../utils/lote';
 import {
   formatarMesAno,
@@ -311,7 +311,7 @@ function RelatorioImprimirConteudo({
             </Text>
             <Text style={[styles.previewSub, { color: cores.textoSecundario }]}>
               {dados.margemMediaMes !== null
-                ? `Margem ${dados.margemMediaMes.toFixed(1)}%`
+                ? `Margem s/ fat. ${formatarPorcentagem(dados.margemMediaMes, 1)}`
                 : 'Sem vendas'}
             </Text>
           </View>

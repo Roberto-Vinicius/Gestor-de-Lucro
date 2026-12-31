@@ -4,7 +4,7 @@
  */
 
 import type { Compra, Venda } from '../types';
-import { calcularDiasEntre, formatarMoeda } from './format';
+import { calcularDiasEntre, formatarMoeda, formatarPorcentagem } from './format';
 import {
   formatarTituloVenda,
   infoTipoItem,
@@ -79,7 +79,7 @@ export interface CategoriaResumo {
   margemMedia: number;
 }
 
-/** Agrupa lucro, faturamento e margem média por categoria (ou tipo do item se sem categoria). */
+/** Agrupa lucro, faturamento e margem sobre faturamento por categoria (ou tipo do item se sem categoria). */
 export function lucroPorCategoria(
   compras: Compra[],
   vendas: Venda[],
@@ -87,7 +87,7 @@ export function lucroPorCategoria(
   agora: Date = new Date()
 ): CategoriaResumo[] {
   const inicio = new Date(agora.getFullYear(), agora.getMonth() - (meses - 1), 1, 0, 0, 0, 0);
-  const mapa = new Map<string, { vendas: number; faturamento: number; lucro: number; somaMargem: number }>();
+  const mapa = new Map<string, { vendas: number; faturamento: number; lucro: number }>();
 
   for (const v of vendas) {
     if (v.dataVenda < inicio) continue;
@@ -96,11 +96,10 @@ export function lucroPorCategoria(
     const chave =
       principal?.categoria?.trim() || (principal ? infoTipoItem(principal).label : 'Outro');
 
-    const atual = mapa.get(chave) ?? { vendas: 0, faturamento: 0, lucro: 0, somaMargem: 0 };
+    const atual = mapa.get(chave) ?? { vendas: 0, faturamento: 0, lucro: 0 };
     atual.vendas += 1;
     atual.faturamento += v.valorVenda;
     atual.lucro += v.lucroReais;
-    atual.somaMargem += v.margemLucroPorcentagem;
     mapa.set(chave, atual);
   }
 
@@ -110,7 +109,7 @@ export function lucroPorCategoria(
       vendas: d.vendas,
       faturamento: d.faturamento,
       lucro: d.lucro,
-      margemMedia: d.vendas > 0 ? d.somaMargem / d.vendas : 0,
+      margemMedia: d.faturamento > 0 ? (d.lucro / d.faturamento) * 100 : 0,
     }))
     .sort((a, b) => b.lucro - a.lucro);
 }
@@ -149,14 +148,12 @@ export function calcularIndicadoresPeriodo(
   const mapaCompras = new Map(compras.map((c) => [c.id, c]));
   let faturamento = 0;
   let lucroLiquido = 0;
-  let somaMargem = 0;
   let somaDiasGiro = 0;
   let qtdComGiro = 0;
 
   for (const v of vendasPeriodo) {
     faturamento += v.valorVenda;
     lucroLiquido += v.lucroReais;
-    somaMargem += v.margemLucroPorcentagem;
     const compra = mapaCompras.get(v.compraId);
     if (compra) {
       somaDiasGiro += calcularDiasEntre(compra.dataCompra, v.dataVenda);
@@ -169,7 +166,7 @@ export function calcularIndicadoresPeriodo(
     lucroLiquido,
     totalVendas,
     ticketMedio: faturamento / totalVendas,
-    margemMedia: somaMargem / totalVendas,
+    margemMedia: faturamento > 0 ? (lucroLiquido / faturamento) * 100 : 0,
     tempoMedioGiroDias: qtdComGiro > 0 ? Math.round(somaDiasGiro / qtdComGiro) : null,
   };
 }
@@ -214,7 +211,7 @@ export function gerarResumoTexto(
     `Lucro líquido: ${formatarMoeda(kpis.lucroLiquido)}`,
     `Vendas realizadas: ${kpis.totalVendas}`,
     `Ticket médio: ${formatarMoeda(kpis.ticketMedio)}`,
-    `Margem média: ${kpis.margemMedia.toFixed(1)}%`,
+    `Margem s/ faturamento: ${formatarPorcentagem(kpis.margemMedia, 1)}`,
     ...(kpis.tempoMedioGiroDias !== null
       ? [`Giro médio de estoque: ${kpis.tempoMedioGiroDias} dias`]
       : []),

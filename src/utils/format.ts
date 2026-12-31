@@ -9,6 +9,15 @@ export function formatarMoeda(valor: number): string {
   return seguro.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+/** Formata porcentagem no padrão brasileiro com vírgula (ex: 27,5%, 65%). */
+export function formatarPorcentagem(valor: number, casasDecimais = 1): string {
+  const seguro = Number.isFinite(valor) ? valor : 0;
+  return `${new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: casasDecimais,
+    maximumFractionDigits: casasDecimais,
+  }).format(seguro)}%`;
+}
+
 /** Formata valor de forma compacta para gráficos (ex: 1,2k, -450). */
 export function formatarMoedaCompacta(valor: number): string {
   if (!Number.isFinite(valor) || valor === 0) return '';

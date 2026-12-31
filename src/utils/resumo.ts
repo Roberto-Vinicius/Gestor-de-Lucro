@@ -20,21 +20,24 @@ export function calcularResumo(
 
   let lucroMes = 0;
   let lucroAno = 0;
-  let somaMargem = 0;
+  let lucroTotal = 0;
+  let faturamentoTotal = 0;
 
   for (const v of vendas) {
     if (v.dataVenda.getFullYear() === anoAtual) {
       lucroAno += v.lucroReais;
       if (v.dataVenda.getMonth() === mesAtual) lucroMes += v.lucroReais;
     }
-    somaMargem += v.margemLucroPorcentagem;
+    lucroTotal += v.lucroReais;
+    faturamentoTotal += v.valorVenda;
   }
 
   return {
     valorInvestido,
     lucroMes,
     lucroAno,
-    mediaMargemLucro: vendas.length > 0 ? somaMargem / vendas.length : 0,
+    // Margem média sobre o faturamento total (lucro total / faturamento total)
+    mediaMargemLucro: faturamentoTotal > 0 ? (lucroTotal / faturamentoTotal) * 100 : 0,
   };
 }
 

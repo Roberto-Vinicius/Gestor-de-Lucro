@@ -10,7 +10,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
-import { formatarDataBr, formatarMoeda } from '../utils/format';
+import { formatarDataBr, formatarMoeda, formatarPorcentagem } from '../utils/format';
 import { somarCustoCompras } from '../utils/lote';
 import { calcularLucro } from '../utils/resumo';
 
@@ -84,7 +84,7 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
             >
               {projecao.lucro >= 0 ? '+' : ''}
               {formatarMoeda(projecao.lucro)}
-              {custoTotal > 0 ? ` (${projecao.margem.toFixed(0)}%)` : ' · custo zero'}
+              {custoTotal > 0 ? ` (${formatarPorcentagem(projecao.margem, 0)})` : ' · custo zero'}
             </Text>
           </View>
         </Pressable>

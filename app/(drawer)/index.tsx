@@ -31,7 +31,8 @@ import {
 import { LoadingOverlay } from '../../src/components/LoadingOverlay';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, RECURSOS, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, RECURSOS, SOMBRA_CARD } from '../../src/constants';
+import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { sugerirPrecoComMuse } from '../../src/services/museService';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -45,6 +46,7 @@ import {
   calcularPrecoPorMargem,
   formatarDataBr,
   formatarMoeda,
+  formatarPorcentagem,
   formatarTempoEstoque,
 } from '../../src/utils/format';
 import {
@@ -64,6 +66,7 @@ const MARGENS_SIMULACAO = [20, 35, 50];
 export default function DashboardScreen() {
   const router = useRouter();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const { mostrarSnackbar } = useUIStore();
   const { metaMensalLucro, alertaDiasEstoque } = usePreferenciasStore();
   const session = useAuthStore((s) => s.session);
@@ -308,19 +311,60 @@ export default function DashboardScreen() {
     [excluirCompra, mostrarSnackbar]
   );
 
-  const renderCompra = useCallback(
-    ({ item }: { item: Compra }) => (
-      <View style={styles.itemWrapper}>
-        <CardCompra
-          compra={item}
-          alertaDias={alertaDiasEstoque}
-          anuncioCombo={comboPorItem.get(item.id)}
-          onPress={abrirDetalhe}
-          onVender={abrirVenda}
-        />
-      </View>
-    ),
-    [alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
+  const linhasEstoque = useMemo<Compra[][]>(() => {
+    if (!isDesktop) return comprasDisponiveis.map((c) => [c]);
+    const pares: Compra[][] = [];
+    for (let i = 0; i < comprasDisponiveis.length; i += 2) {
+      pares.push(comprasDisponiveis.slice(i, i + 2));
+    }
+    return pares;
+  }, [comprasDisponiveis, isDesktop]);
+
+  const renderLinhaCompra = useCallback(
+    ({ item: par }: { item: Compra[] }) => {
+      if (!isDesktop) {
+        const c = par[0];
+        return (
+          <View style={styles.itemWrapper}>
+            <CardCompra
+              compra={c}
+              alertaDias={alertaDiasEstoque}
+              anuncioCombo={comboPorItem.get(c.id)}
+              onPress={abrirDetalhe}
+              onVender={abrirVenda}
+            />
+          </View>
+        );
+      }
+
+      return (
+        <View style={[styles.itemWrapper, styles.wrapperDesktop, styles.gridRowDesktop]}>
+          <View style={styles.gridColDesktop}>
+            <CardCompra
+              compra={par[0]}
+              alertaDias={alertaDiasEstoque}
+              anuncioCombo={comboPorItem.get(par[0].id)}
+              onPress={abrirDetalhe}
+              onVender={abrirVenda}
+            />
+          </View>
+          {par[1] ? (
+            <View style={styles.gridColDesktop}>
+              <CardCompra
+                compra={par[1]}
+                alertaDias={alertaDiasEstoque}
+                anuncioCombo={comboPorItem.get(par[1].id)}
+                onPress={abrirDetalhe}
+                onVender={abrirVenda}
+              />
+            </View>
+          ) : (
+            <View style={styles.gridColDesktop} />
+          )}
+        </View>
+      );
+    },
+    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
   );
 
   if (status === 'carregando' && compras.length === 0) {
@@ -333,11 +377,11 @@ export default function DashboardScreen() {
 
       <ScreenTransition>
         <FlashList
-          data={comprasDisponiveis}
-          renderItem={renderCompra}
-          keyExtractor={(item) => item.id}
+          data={linhasEstoque}
+          renderItem={renderLinhaCompra}
+          keyExtractor={(par) => par.map((c) => c.id).join('_')}
           keyboardShouldPersistTaps="handled"
-        ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          ItemSeparatorComponent={() => <View style={{ height: isDesktop ? 12 : 8 }} />}
         refreshControl={
           <RefreshControl
             refreshing={atualizando}
@@ -348,34 +392,32 @@ export default function DashboardScreen() {
         }
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={
-          <View style={styles.headerWrapper}>
-            {/* 1. Barra de título e ações primárias (App Shell) */}
+          <View style={[styles.headerWrapper, isDesktop && styles.wrapperDesktop]}>
+            {/* 1. Barra de título e ações (secundário à esquerda, principal azul à direita) */}
             <View style={styles.toolbar}>
               <View style={styles.toolbarTituloArea}>
-                <Text style={[styles.paginaTitulo, { color: cores.texto }]}>
+                <Text
+                  style={[
+                    styles.paginaTitulo,
+                    isDesktop && styles.paginaTituloDesktop,
+                    { color: cores.texto },
+                  ]}
+                >
                   Início
                 </Text>
-                <Text style={[styles.paginaSubtitulo, { color: cores.textoSecundario }]}>
+                <Text
+                  style={[
+                    styles.paginaSubtitulo,
+                    isDesktop && styles.rotuloDesktop,
+                    { color: cores.textoSecundario },
+                  ]}
+                >
                   {totalDisponiveis}{' '}
                   {totalDisponiveis === 1 ? 'item em estoque' : 'itens em estoque'}
                 </Text>
               </View>
 
               <View style={styles.toolbarAcoes}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.btnPrimario,
-                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                  ]}
-                  onPress={() => router.push('/(drawer)/compra/novo')}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
-                  <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
-                    Nova compra
-                  </Text>
-                </Pressable>
-
                 <Pressable
                   style={({ pressed }) => [
                     styles.btnSecundario,
@@ -388,7 +430,35 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                 >
                   <Ionicons name="cash-outline" size={20} color={cores.primaria} />
-                  <Text style={[styles.btnTexto, { color: cores.texto }]}>Registrar venda</Text>
+                  <Text
+                    style={[
+                      styles.btnTexto,
+                      isDesktop && styles.btnTextoDesktop,
+                      { color: cores.texto },
+                    ]}
+                  >
+                    Registrar venda
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.btnPrimario,
+                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
+                  ]}
+                  onPress={() => router.push('/(drawer)/compra/novo')}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
+                  <Text
+                    style={[
+                      styles.btnTexto,
+                      isDesktop && styles.btnTextoDesktop,
+                      { color: cores.textoSobrePrimaria },
+                    ]}
+                  >
+                    Nova compra
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -407,12 +477,19 @@ export default function DashboardScreen() {
                 <View style={styles.kpiDestaqueConteudo}>
                   <View style={styles.kpiDestaqueTopo}>
                     <View style={{ gap: 2 }}>
-                      <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
+                      <Text
+                        style={[
+                          styles.kpiLabel,
+                          isDesktop && styles.rotuloDesktop,
+                          { color: cores.textoSecundario },
+                        ]}
+                      >
                         Lucro do mês
                       </Text>
                       <Text
                         style={[
                           styles.kpiValorPrincipal,
+                          isDesktop && styles.kpiValorPrincipalDesktop,
                           { color: resumo.lucroMes < 0 ? cores.erro : cores.texto },
                         ]}
                         numberOfLines={1}
@@ -436,7 +513,9 @@ export default function DashboardScreen() {
                     >
                       <Ionicons name="flag-outline" size={14} color={cores.primaria} />
                       <Text style={[styles.metaLinkTexto, { color: cores.textoSecundario }]}>
-                        {metaMensalLucro > 0 ? `${progressoMeta.toFixed(0)}% da meta` : 'Definir meta'}
+                        {metaMensalLucro > 0
+                          ? `${formatarPorcentagem(progressoMeta, 0)} da meta`
+                          : 'Definir meta'}
                       </Text>
                     </Pressable>
                   </View>
@@ -466,7 +545,13 @@ export default function DashboardScreen() {
               {/* Linha secundária: 3 métricas alinhadas com divisores verticais */}
               <View style={[styles.kpiSubRow, { borderTopColor: cores.divisor }]}>
                 <View style={styles.kpiCelula}>
-                  <Text style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}>
+                  <Text
+                    style={[
+                      styles.kpiSubLabel,
+                      isDesktop && styles.rotuloDesktop,
+                      { color: cores.textoSecundario },
+                    ]}
+                  >
                     Em estoque
                   </Text>
                   <Text
@@ -481,7 +566,13 @@ export default function DashboardScreen() {
                 <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
 
                 <View style={styles.kpiCelula}>
-                  <Text style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}>
+                  <Text
+                    style={[
+                      styles.kpiSubLabel,
+                      isDesktop && styles.rotuloDesktop,
+                      { color: cores.textoSecundario },
+                    ]}
+                  >
                     Lucro no ano
                   </Text>
                   <Text
@@ -499,14 +590,21 @@ export default function DashboardScreen() {
                 <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
 
                 <View style={styles.kpiCelula}>
-                  <Text style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}>
-                    Margem média
+                  <Text
+                    style={[
+                      styles.kpiSubLabel,
+                      isDesktop && styles.rotuloDesktop,
+                      { color: cores.textoSecundario },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {isDesktop ? 'Margem s/ faturamento' : 'Margem s/ fat.'}
                   </Text>
                   <Text
                     style={[styles.kpiSubValor, { color: cores.primaria }]}
                     numberOfLines={1}
                   >
-                    {resumo.mediaMargemLucro.toFixed(1)}%
+                    {formatarPorcentagem(resumo.mediaMargemLucro, 1)}
                   </Text>
                 </View>
               </View>
@@ -538,11 +636,23 @@ export default function DashboardScreen() {
 
             {/* 3. Barra de filtros do estoque */}
             <View style={styles.secaoRow}>
-              <Text style={[styles.secaoTitulo, { color: cores.texto }]}>
+              <Text
+                style={[
+                  styles.secaoTitulo,
+                  isDesktop && styles.secaoTituloDesktop,
+                  { color: cores.texto },
+                ]}
+              >
                 Estoque disponível
               </Text>
               {totalDisponiveis > 0 && (
-                <Text style={[styles.secaoContagem, { color: cores.textoSecundario }]}>
+                <Text
+                  style={[
+                    styles.secaoContagem,
+                    isDesktop && styles.rotuloDesktop,
+                    { color: cores.textoSecundario },
+                  ]}
+                >
                   {comprasDisponiveis.length} de {totalDisponiveis}
                 </Text>
               )}
@@ -832,134 +942,136 @@ export default function DashboardScreen() {
                   ) : null}
                 </View>
 
-                {/* Simulador rápido de preço */}
-                <View style={styles.simuladorBloco}>
-                  <View style={styles.simuladorHeaderRow}>
-                    <Text style={[styles.simuladorTitulo, { color: cores.texto }]}>
-                      Simulador de margem
-                    </Text>
-                    {RECURSOS.assistenteIA && (
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.btnMuseInline,
-                          {
-                            backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
-                            borderColor: cores.primariaBorda,
-                          },
-                        ]}
-                        onPress={() => void pedirSugestaoMuse()}
-                        disabled={carregandoMuse}
-                        accessibilityRole="button"
-                      >
-                        {carregandoMuse ? (
-                          <ActivityIndicator size="small" color={cores.primaria} />
-                        ) : (
-                          <>
-                            <Ionicons
-                              name="hardware-chip-outline"
-                              size={14}
-                              color={cores.primariaTexto}
-                            />
-                            <Text style={[styles.btnMuseInlineTexto, { color: cores.primariaTexto }]}>
-                              Sugerir com Muse
-                            </Text>
-                          </>
-                        )}
-                      </Pressable>
-                    )}
-                  </View>
+                {/* Simulador rápido de preço (oculto quando o custo é zero) */}
+                {itemDetalhe.valorCompra > 0 && (
+                  <View style={styles.simuladorBloco}>
+                    <View style={styles.simuladorHeaderRow}>
+                      <Text style={[styles.simuladorTitulo, { color: cores.texto }]}>
+                        Simulador de margem
+                      </Text>
+                      {RECURSOS.assistenteIA && (
+                        <Pressable
+                          style={({ pressed }) => [
+                            styles.btnMuseInline,
+                            {
+                              backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
+                              borderColor: cores.primariaBorda,
+                            },
+                          ]}
+                          onPress={() => void pedirSugestaoMuse()}
+                          disabled={carregandoMuse}
+                          accessibilityRole="button"
+                        >
+                          {carregandoMuse ? (
+                            <ActivityIndicator size="small" color={cores.primaria} />
+                          ) : (
+                            <>
+                              <Ionicons
+                                name="hardware-chip-outline"
+                                size={14}
+                                color={cores.primariaTexto}
+                              />
+                              <Text style={[styles.btnMuseInlineTexto, { color: cores.primariaTexto }]}>
+                                Sugerir com Muse
+                              </Text>
+                            </>
+                          )}
+                        </Pressable>
+                      )}
+                    </View>
 
-                  {sugestaoMuse ? (
-                    <View style={styles.museSugestaoWrap}>
+                    {sugestaoMuse ? (
+                      <View style={styles.museSugestaoWrap}>
+                        <View style={styles.simuladorGrid}>
+                          {(
+                            [
+                              sugestaoMuse.rapido,
+                              sugestaoMuse.recomendado,
+                              sugestaoMuse.margemAlta,
+                            ] as const
+                          ).map((faixa, idx) => {
+                            const lucro = faixa.preco - itemDetalhe.valorCompra;
+                            const destaque = idx === 1;
+                            return (
+                              <Pressable
+                                key={faixa.rotulo + idx}
+                                style={({ pressed }) => [
+                                  styles.simuladorCard,
+                                  {
+                                    backgroundColor: pressed
+                                      ? cores.fundoSutil
+                                      : destaque
+                                        ? cores.primariaSuave
+                                        : cores.fundoCard,
+                                    borderColor: destaque ? cores.primaria : cores.borda,
+                                  },
+                                ]}
+                                onPress={() => abrirVenda(itemDetalhe, faixa.preco)}
+                                accessibilityRole="button"
+                              >
+                                <Text
+                                  style={[
+                                    styles.simuladorMargem,
+                                    { color: destaque ? cores.primariaTexto : cores.primaria },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {faixa.rotulo}
+                                </Text>
+                                <Text style={[styles.simuladorPreco, { color: cores.texto }]}>
+                                  {formatarMoeda(faixa.preco)}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.simuladorLucro,
+                                    { color: lucro >= 0 ? cores.sucesso : cores.erro },
+                                  ]}
+                                >
+                                  {lucro >= 0 ? '+' : ''}
+                                  {formatarMoeda(lucro)}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                        <Text style={[styles.museJustificativa, { color: cores.textoSecundario }]}>
+                          {sugestaoMuse.justificativa}
+                        </Text>
+                      </View>
+                    ) : (
                       <View style={styles.simuladorGrid}>
-                        {(
-                          [
-                            sugestaoMuse.rapido,
-                            sugestaoMuse.recomendado,
-                            sugestaoMuse.margemAlta,
-                          ] as const
-                        ).map((faixa, idx) => {
-                          const lucro = faixa.preco - itemDetalhe.valorCompra;
-                          const destaque = idx === 1;
+                        {MARGENS_SIMULACAO.map((m) => {
+                          const preco = calcularPrecoPorMargem(itemDetalhe.valorCompra, m);
+                          const lucro = preco - itemDetalhe.valorCompra;
                           return (
                             <Pressable
-                              key={faixa.rotulo + idx}
+                              key={m}
                               style={({ pressed }) => [
                                 styles.simuladorCard,
                                 {
-                                  backgroundColor: pressed
-                                    ? cores.fundoSutil
-                                    : destaque
-                                      ? cores.primariaSuave
-                                      : cores.fundoCard,
-                                  borderColor: destaque ? cores.primaria : cores.borda,
+                                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                                  borderColor: cores.borda,
                                 },
                               ]}
-                              onPress={() => abrirVenda(itemDetalhe, faixa.preco)}
+                              onPress={() => abrirVenda(itemDetalhe, preco)}
                               accessibilityRole="button"
                             >
-                              <Text
-                                style={[
-                                  styles.simuladorMargem,
-                                  { color: destaque ? cores.primariaTexto : cores.primaria },
-                                ]}
-                                numberOfLines={1}
-                              >
-                                {faixa.rotulo}
+                              <Text style={[styles.simuladorMargem, { color: cores.primaria }]}>
+                                +{m}%
                               </Text>
                               <Text style={[styles.simuladorPreco, { color: cores.texto }]}>
-                                {formatarMoeda(faixa.preco)}
+                                {formatarMoeda(preco)}
                               </Text>
-                              <Text
-                                style={[
-                                  styles.simuladorLucro,
-                                  { color: lucro >= 0 ? cores.sucesso : cores.erro },
-                                ]}
-                              >
-                                {lucro >= 0 ? '+' : ''}
-                                {formatarMoeda(lucro)}
+                              <Text style={[styles.simuladorLucro, { color: cores.sucesso }]}>
+                                +{formatarMoeda(lucro)}
                               </Text>
                             </Pressable>
                           );
                         })}
                       </View>
-                      <Text style={[styles.museJustificativa, { color: cores.textoSecundario }]}>
-                        {sugestaoMuse.justificativa}
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={styles.simuladorGrid}>
-                      {MARGENS_SIMULACAO.map((m) => {
-                        const preco = calcularPrecoPorMargem(itemDetalhe.valorCompra, m);
-                        const lucro = preco - itemDetalhe.valorCompra;
-                        return (
-                          <Pressable
-                            key={m}
-                            style={({ pressed }) => [
-                              styles.simuladorCard,
-                              {
-                                backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                                borderColor: cores.borda,
-                              },
-                            ]}
-                            onPress={() => abrirVenda(itemDetalhe, preco)}
-                            accessibilityRole="button"
-                          >
-                            <Text style={[styles.simuladorMargem, { color: cores.primaria }]}>
-                              +{m}%
-                            </Text>
-                            <Text style={[styles.simuladorPreco, { color: cores.texto }]}>
-                              {formatarMoeda(preco)}
-                            </Text>
-                            <Text style={[styles.simuladorLucro, { color: cores.sucesso }]}>
-                              +{formatarMoeda(lucro)}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  )}
-                </View>
+                    )}
+                  </View>
+                )}
 
                 <Pressable
                   style={({ pressed }) => [
@@ -1034,6 +1146,18 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: ESPACAMENTO.md,
   },
+  wrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+  },
+  gridRowDesktop: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+  },
+  gridColDesktop: {
+    flex: 1,
+    minWidth: 0,
+  },
   toolbar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1050,9 +1174,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -0.4,
   },
+  paginaTituloDesktop: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
   paginaSubtitulo: {
     fontSize: 13,
     fontWeight: '500',
+  },
+  rotuloDesktop: {
+    fontSize: 14,
+    fontWeight: '400',
   },
   toolbarAcoes: {
     flexDirection: 'row',
@@ -1080,6 +1212,14 @@ const styles = StyleSheet.create({
   btnTexto: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  btnTextoDesktop: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  secaoTituloDesktop: {
+    fontSize: 18,
+    fontWeight: '600',
   },
   kpiLedger: {
     borderRadius: RAIO.lg,
@@ -1114,6 +1254,10 @@ const styles = StyleSheet.create({
     fontFamily: FONTES.mono,
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
+  },
+  kpiValorPrincipalDesktop: {
+    fontSize: 32,
+    fontWeight: '700',
   },
   metaLinkBtn: {
     flexDirection: 'row',

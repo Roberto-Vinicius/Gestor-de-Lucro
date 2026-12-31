@@ -19,7 +19,7 @@ import {
 import { ESPACAMENTO, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra, NovoAnuncioCombo } from '../types';
-import { calcularPrecoPorMargem, formatarMoeda } from '../utils/format';
+import { calcularPrecoPorMargem, formatarMoeda, formatarPorcentagem } from '../utils/format';
 import {
   anuncioComboAtivo,
   gerarTituloAnuncioCombo,
@@ -485,7 +485,7 @@ function AnuncioLoteForm({
                   {projecao.lucro >= 0 ? '+' : ''}
                   {formatarMoeda(projecao.lucro)}
                   {custoTotal > 0
-                    ? ` (${projecao.margem.toFixed(1)}%)`
+                    ? ` (${formatarPorcentagem(projecao.margem, 1)})`
                     : ' · custo zero'}
                 </Text>
               </View>

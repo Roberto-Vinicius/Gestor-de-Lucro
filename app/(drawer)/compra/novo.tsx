@@ -33,10 +33,12 @@ import {
   ESPACAMENTO,
   FONTES,
   LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
   RAIO,
   RECURSOS,
   SOMBRA_CARD,
 } from '../../../src/constants';
+import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import {
   extrairCompraComMuse,
   extrairItensPorFotoComMuse,
@@ -45,7 +47,7 @@ import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
 import type { Compra, NovaCompra } from '../../../src/types';
-import { formatarDataBr, formatarMoeda } from '../../../src/utils/format';
+import { formatarDataBr, formatarMoeda, formatarPorcentagem } from '../../../src/utils/format';
 import { escolherFotoItem, escolherImagemParaMuse } from '../../../src/utils/imagem';
 import {
   calcularRestanteParaPrincipal,
@@ -110,6 +112,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   const { compras, adicionarCompra, adicionarLote, editarCompra, online } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const reduzirMovimento = useReducedMotion();
   const { width } = useWindowDimensions();
   const ehMobile = width < 480;
@@ -469,7 +472,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-      <View style={styles.formWrapper}>
+      <View style={[styles.formWrapper, isDesktop && styles.formWrapperDesktop]}>
         <View style={styles.cabecalho}>
           <Text style={[styles.titulo, { color: cores.texto }]}>
             {emEdicao ? 'Editar item' : 'Registrar compra'}
@@ -864,7 +867,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       ]}
                     >
                       {formatarMoeda(proj.lucro)}
-                      {custoNum > 0 ? ` (${proj.margem.toFixed(1)}%)` : ' · custo zero'}
+                      {custoNum > 0 ? ` (${formatarPorcentagem(proj.margem, 1)})` : ' · custo zero'}
                     </Text>
                   </View>
                 );
@@ -1142,8 +1145,8 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 />
               </View>
 
-              <View style={styles.rowDupla}>
-                <View style={[styles.formGroup, { flex: 1 }]}>
+              <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
+                <View style={[styles.formGroup, !ehMobile && { flex: 1, minWidth: 0 }]}>
                   <Text style={[styles.label, { color: cores.texto }]}>
                     Total pago no lote (R$)
                   </Text>
@@ -1165,7 +1168,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   />
                 </View>
 
-                <View style={[styles.formGroup, { flex: 1 }]}>
+                <View style={[styles.formGroup, !ehMobile && { flex: 1, minWidth: 0 }]}>
                   <Text style={[styles.label, { color: cores.texto }]}>Data</Text>
                   <TextInput
                     style={[
@@ -1274,40 +1277,9 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       Item #{idx + 1}
                     </Text>
 
-                    <View style={styles.itemLoteTipoGroup}>
-                      {TIPOS_ITEM.slice(0, 4).map((tp) => (
-                        <Pressable
-                          key={tp.valor}
-                          style={[
-                            styles.miniTipoBtn,
-                            {
-                              backgroundColor:
-                                item.tipo === tp.valor ? cores.primaria : cores.fundoCard,
-                              borderColor:
-                                item.tipo === tp.valor ? cores.primaria : cores.borda,
-                            },
-                          ]}
-                          onPress={() => atualizarItemLote(item.chave, { tipo: tp.valor })}
-                        >
-                          <Text
-                            style={[
-                              styles.miniTipoTexto,
-                              {
-                                color:
-                                  item.tipo === tp.valor
-                                    ? cores.textoSobrePrimaria
-                                    : cores.textoSecundario,
-                              },
-                            ]}
-                          >
-                            {tp.label}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
-
                     {itensLote.length > 1 && (
                       <Pressable
+                        style={styles.btnRemoverLoteItem}
                         onPress={() => removerItemLote(item.chave)}
                         hitSlop={8}
                         accessibilityRole="button"
@@ -1318,12 +1290,44 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     )}
                   </View>
 
-                  <View style={styles.rowDupla}>
+                  <View style={styles.itemLoteTipoGroup}>
+                    {TIPOS_ITEM.slice(0, 4).map((tp) => (
+                      <Pressable
+                        key={tp.valor}
+                        style={[
+                          styles.miniTipoBtn,
+                          {
+                            backgroundColor:
+                              item.tipo === tp.valor ? cores.primaria : cores.fundoCard,
+                            borderColor:
+                              item.tipo === tp.valor ? cores.primaria : cores.borda,
+                          },
+                        ]}
+                        onPress={() => atualizarItemLote(item.chave, { tipo: tp.valor })}
+                      >
+                        <Text
+                          style={[
+                            styles.miniTipoTexto,
+                            {
+                              color:
+                                item.tipo === tp.valor
+                                  ? cores.textoSobrePrimaria
+                                  : cores.textoSecundario,
+                            },
+                          ]}
+                        >
+                          {tp.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+
+                  <View style={[styles.rowDupla, ehMobile && styles.colMobile]}>
                     <TextInput
                       style={[
                         styles.inputCompacto,
+                        !ehMobile && { flex: 1.5, minWidth: 0 },
                         {
-                          flex: 1.5,
                           backgroundColor: cores.fundoInput,
                           borderColor: cores.bordaForte,
                           color: cores.texto,
@@ -1344,8 +1348,8 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       style={[
                         styles.inputCompacto,
                         styles.inputNumero,
+                        !ehMobile && { flex: 0.9, minWidth: 0 },
                         {
-                          flex: 0.9,
                           backgroundColor: cores.fundoInput,
                           borderColor: cores.bordaForte,
                           color: cores.texto,
@@ -1517,7 +1521,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
           { backgroundColor: cores.fundoSecundario, borderTopColor: cores.borda },
         ]}
       >
-        <View style={styles.stickyFooterInner}>
+        <View style={[styles.stickyFooterInner, isDesktop && styles.formWrapperDesktop]}>
           <Pressable
             style={({ pressed }) => [
               styles.btnSalvar,
@@ -1739,6 +1743,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: ESPACAMENTO.md,
   },
+  formWrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.formulario,
+  },
   cabecalho: {
     gap: 4,
     paddingHorizontal: 2,
@@ -1816,14 +1823,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
     minHeight: 46,
+    minWidth: 0,
+    width: '100%',
   },
   inputCompacto: {
     borderWidth: 1,
     borderRadius: RAIO.sm,
     paddingHorizontal: 11,
     paddingVertical: 9,
-    fontSize: 14,
-    minHeight: 40,
+    fontSize: 16,
+    minHeight: 42,
+    minWidth: 0,
+    width: '100%',
   },
   inputNumero: {
     fontFamily: FONTES.mono,
@@ -1835,7 +1846,7 @@ const styles = StyleSheet.create({
   atalhosRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: -6,
+    paddingVertical: 2,
   },
   atalhosBloco: {
     gap: 8,
@@ -1875,11 +1886,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
     gap: 8,
+    overflow: 'hidden',
   },
   itemLoteTopo: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
+  },
+  btnRemoverLoteItem: {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   itemLoteIndice: {
     fontSize: 12,
@@ -1888,8 +1907,8 @@ const styles = StyleSheet.create({
   },
   itemLoteTipoGroup: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
-    flex: 1,
   },
   miniTipoBtn: {
     paddingHorizontal: 9,

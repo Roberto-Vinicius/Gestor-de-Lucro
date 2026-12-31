@@ -33,7 +33,8 @@ import {
 } from '../../src/components/FiltrosEstoqueModal';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../src/constants';
+import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
 import { useTheme } from '../../src/store/useThemeStore';
@@ -50,6 +51,7 @@ import {
   calcularPrecoPorMargem,
   formatarDataBr,
   formatarMoeda,
+  formatarPorcentagem,
   formatarTempoEstoque,
 } from '../../src/utils/format';
 import {
@@ -69,6 +71,7 @@ const MARGENS_SIMULACAO = [20, 35, 50];
 export default function EstoqueScreen() {
   const router = useRouter();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const { mostrarSnackbar } = useUIStore();
   const { alertaDiasEstoque } = usePreferenciasStore();
   const {
@@ -387,19 +390,60 @@ export default function EstoqueScreen() {
     [excluirAnuncioCombo, mostrarSnackbar]
   );
 
-  const renderItem = useCallback(
-    ({ item }: { item: Compra }) => (
-      <View style={styles.itemWrapper}>
-        <CardCompra
-          compra={item}
-          alertaDias={alertaDiasEstoque}
-          anuncioCombo={comboPorItem.get(item.id)}
-          onPress={abrirDetalhe}
-          onVender={abrirVenda}
-        />
-      </View>
-    ),
-    [alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
+  const linhasItens = useMemo<Compra[][]>(() => {
+    if (!isDesktop) return itensFiltrados.map((c) => [c]);
+    const pares: Compra[][] = [];
+    for (let i = 0; i < itensFiltrados.length; i += 2) {
+      pares.push(itensFiltrados.slice(i, i + 2));
+    }
+    return pares;
+  }, [itensFiltrados, isDesktop]);
+
+  const renderLinhaItem = useCallback(
+    ({ item: par }: { item: Compra[] }) => {
+      if (!isDesktop) {
+        const c = par[0];
+        return (
+          <View style={styles.itemWrapper}>
+            <CardCompra
+              compra={c}
+              alertaDias={alertaDiasEstoque}
+              anuncioCombo={comboPorItem.get(c.id)}
+              onPress={abrirDetalhe}
+              onVender={abrirVenda}
+            />
+          </View>
+        );
+      }
+
+      return (
+        <View style={[styles.itemWrapper, styles.wrapperDesktop, styles.gridRowDesktop]}>
+          <View style={styles.gridColDesktop}>
+            <CardCompra
+              compra={par[0]}
+              alertaDias={alertaDiasEstoque}
+              anuncioCombo={comboPorItem.get(par[0].id)}
+              onPress={abrirDetalhe}
+              onVender={abrirVenda}
+            />
+          </View>
+          {par[1] ? (
+            <View style={styles.gridColDesktop}>
+              <CardCompra
+                compra={par[1]}
+                alertaDias={alertaDiasEstoque}
+                anuncioCombo={comboPorItem.get(par[1].id)}
+                onPress={abrirDetalhe}
+                onVender={abrirVenda}
+              />
+            </View>
+          ) : (
+            <View style={styles.gridColDesktop} />
+          )}
+        </View>
+      );
+    },
+    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
   );
 
   return (
@@ -408,11 +452,11 @@ export default function EstoqueScreen() {
 
       <ScreenTransition>
         <FlashList
-          data={itensFiltrados}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id}
+          data={linhasItens}
+          renderItem={renderLinhaItem}
+          keyExtractor={(par) => par.map((c) => c.id).join('_')}
           keyboardShouldPersistTaps="handled"
-          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          ItemSeparatorComponent={() => <View style={{ height: isDesktop ? 12 : 8 }} />}
           refreshControl={
             <RefreshControl
               refreshing={atualizando}
@@ -423,12 +467,26 @@ export default function EstoqueScreen() {
           }
           contentContainerStyle={styles.listContent}
           ListHeaderComponent={
-            <View style={styles.headerWrapper}>
-              {/* Barra superior: título + único botão primário azul */}
+            <View style={[styles.headerWrapper, isDesktop && styles.wrapperDesktop]}>
+              {/* Barra superior: título + secundário à esquerda + único botão primário azul à direita */}
               <View style={styles.toolbar}>
                 <View style={{ gap: 2, flexShrink: 1 }}>
-                  <Text style={[styles.paginaTitulo, { color: cores.texto }]}>Estoque</Text>
-                  <Text style={[styles.paginaSub, { color: cores.textoSecundario }]}>
+                  <Text
+                    style={[
+                      styles.paginaTitulo,
+                      isDesktop && styles.paginaTituloDesktop,
+                      { color: cores.texto },
+                    ]}
+                  >
+                    Estoque
+                  </Text>
+                  <Text
+                    style={[
+                      styles.paginaSub,
+                      isDesktop && styles.rotuloDesktop,
+                      { color: cores.textoSecundario },
+                    ]}
+                  >
                     {itensFiltrados.length}{' '}
                     {itensFiltrados.length === 1 ? 'item' : 'itens'} ·{' '}
                     {formatarMoeda(valorTotalFiltrado)} investido
@@ -450,7 +508,13 @@ export default function EstoqueScreen() {
                     accessibilityLabel="Anunciar itens em lote"
                   >
                     <Ionicons name="layers-outline" size={18} color={cores.primaria} />
-                    <Text style={[styles.btnSecundarioTexto, { color: cores.texto }]}>
+                    <Text
+                      style={[
+                        styles.btnSecundarioTexto,
+                        isDesktop && styles.btnTextoDesktop,
+                        { color: cores.texto },
+                      ]}
+                    >
                       Anunciar em lote
                     </Text>
                   </Pressable>
@@ -464,7 +528,13 @@ export default function EstoqueScreen() {
                     accessibilityRole="button"
                   >
                     <Ionicons name="add" size={20} color={cores.textoSobrePrimaria} />
-                    <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                    <Text
+                      style={[
+                        styles.btnTexto,
+                        isDesktop && styles.btnTextoDesktop,
+                        { color: cores.textoSobrePrimaria },
+                      ]}
+                    >
                       Adicionar item
                     </Text>
                   </Pressable>
@@ -505,7 +575,13 @@ export default function EstoqueScreen() {
               {combosFiltrados.length > 0 && (
                 <View style={styles.combosSecao}>
                   <View style={styles.combosHeader}>
-                    <Text style={[styles.combosTitulo, { color: cores.textoSecundario }]}>
+                    <Text
+                      style={[
+                        styles.combosTitulo,
+                        isDesktop && styles.secaoTituloDesktop,
+                        { color: isDesktop ? cores.texto : cores.textoSecundario },
+                      ]}
+                    >
                       Anúncios em lote ({combosFiltrados.length})
                     </Text>
                   </View>
@@ -719,7 +795,9 @@ export default function EstoqueScreen() {
                         ]}
                       >
                         {formatarMoeda(p.lucro)}
-                        {itemDetalhe.valorCompra > 0 ? ` (${p.margem.toFixed(1)}%)` : ' · custo zero'}
+                        {itemDetalhe.valorCompra > 0
+                          ? ` (${formatarPorcentagem(p.margem, 1)})`
+                          : ' · custo zero'}
                       </Text>
                     </View>
                   );
@@ -939,7 +1017,7 @@ export default function EstoqueScreen() {
                     {projCombo.lucro >= 0 ? '+' : ''}
                     {formatarMoeda(projCombo.lucro)}
                     {custoCombo > 0
-                      ? ` (${projCombo.margem.toFixed(1)}%)`
+                      ? ` (${formatarPorcentagem(projCombo.margem, 1)})`
                       : ' · custo zero'}
                   </Text>
                 </View>
@@ -1035,6 +1113,18 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: ESPACAMENTO.md,
   },
+  wrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+  },
+  gridRowDesktop: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+  },
+  gridColDesktop: {
+    flex: 1,
+    minWidth: 0,
+  },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1048,9 +1138,25 @@ const styles = StyleSheet.create({
     fontFamily: FONTES.sans,
     letterSpacing: -0.3,
   },
+  paginaTituloDesktop: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
   paginaSub: {
     fontSize: 13,
     fontVariant: ['tabular-nums'],
+  },
+  rotuloDesktop: {
+    fontSize: 14,
+    fontWeight: '400',
+  },
+  btnTextoDesktop: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  secaoTituloDesktop: {
+    fontSize: 18,
+    fontWeight: '600',
   },
   btnPrimario: {
     flexDirection: 'row',

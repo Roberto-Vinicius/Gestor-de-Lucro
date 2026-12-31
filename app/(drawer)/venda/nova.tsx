@@ -31,7 +31,8 @@ import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
@@ -40,6 +41,7 @@ import {
   calcularPrecoPorMargem,
   formatarDataBr,
   formatarMoeda,
+  formatarPorcentagem,
 } from '../../../src/utils/format';
 import {
   CANAIS_VENDA,
@@ -121,6 +123,7 @@ function FormularioVenda({
   const { compras, registrarVenda, editarVenda } = useEstoqueStore();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const reduzirMovimento = useReducedMotion();
   const { width } = useWindowDimensions();
   const ehMobile = width < 480;
@@ -344,7 +347,7 @@ function FormularioVenda({
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.formWrapper}>
+        <View style={[styles.formWrapper, isDesktop && styles.formWrapperDesktop]}>
           <View style={styles.cabecalho}>
             <Text style={[styles.titulo, { color: cores.texto }]}>
               {vendaEmEdicao ? 'Editar venda' : 'Registrar venda'}
@@ -610,7 +613,7 @@ function FormularioVenda({
                     >
                       {formatarMoeda(lucroReal)}
                       {custoTotal > 0 || valorVendaNum > 0
-                        ? ` (${margemLucro.toFixed(1)}%)`
+                        ? ` (${formatarPorcentagem(margemLucro, 1)})`
                         : ''}
                     </Text>
                   </Animated.View>
@@ -844,7 +847,7 @@ function FormularioVenda({
             { backgroundColor: cores.fundoSecundario, borderTopColor: cores.borda },
           ]}
         >
-          <View style={styles.stickyFooterInner}>
+          <View style={[styles.stickyFooterInner, isDesktop && styles.formWrapperDesktop]}>
             <Pressable
               style={({ pressed }) => [
                 styles.btnSalvar,
@@ -1219,6 +1222,9 @@ const styles = StyleSheet.create({
     maxWidth: LARGURA_MAXIMA.formulario,
     alignSelf: 'center',
     gap: ESPACAMENTO.md,
+  },
+  formWrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.formulario,
   },
   cabecalho: {
     gap: 4,

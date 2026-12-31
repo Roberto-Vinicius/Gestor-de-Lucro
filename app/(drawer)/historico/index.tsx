@@ -27,7 +27,8 @@ import { BotaoFiltros } from '../../../src/components/FiltrosEstoqueModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, RAIO } from '../../../src/constants';
+import { ESPACAMENTO, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO } from '../../../src/constants';
+import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
 import { useUIStore } from '../../../src/store/useUIStore';
@@ -36,6 +37,7 @@ import { confirmar } from '../../../src/utils/alert';
 import {
   formatarDataBr,
   formatarMoeda,
+  formatarPorcentagem,
   telefoneParaWhatsApp,
 } from '../../../src/utils/format';
 import {
@@ -55,6 +57,7 @@ export default function HistoricoScreen() {
   const router = useRouter();
   const { mostrarSnackbar } = useUIStore();
   const { cores } = useTheme();
+  const isDesktop = useIsDesktop();
   const reduzirMovimento = useReducedMotion();
 
   const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
@@ -224,7 +227,7 @@ export default function HistoricoScreen() {
       <OfflineBanner />
 
       <ScreenTransition>
-        <View style={styles.topoWrapper}>
+        <View style={[styles.topoWrapper, isDesktop && styles.wrapperDesktop]}>
         <View
           style={[
             styles.tabsContainer,
@@ -372,7 +375,7 @@ export default function HistoricoScreen() {
             data={comprasFiltradas}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.flatlistContent}
+            contentContainerStyle={[styles.flatlistContent, isDesktop && styles.wrapperDesktop]}
             refreshControl={
               <RefreshControl
                 refreshing={atualizando}
@@ -537,7 +540,7 @@ export default function HistoricoScreen() {
             data={vendasFiltradas}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.flatlistContent}
+            contentContainerStyle={[styles.flatlistContent, isDesktop && styles.wrapperDesktop]}
             refreshControl={
               <RefreshControl
                 refreshing={atualizando}
@@ -622,7 +625,7 @@ export default function HistoricoScreen() {
                         ]}
                       >
                         {temLucro ? 'Lucro' : 'Prejuízo'}: {formatarMoeda(item.lucroReais)} (
-                        {item.margemLucroPorcentagem.toFixed(1)}%)
+                        {formatarPorcentagem(item.margemLucroPorcentagem, 1)})
                       </Text>
                     </View>
 
@@ -1140,6 +1143,9 @@ const styles = StyleSheet.create({
     paddingTop: ESPACAMENTO.md,
     paddingBottom: ESPACAMENTO.sm,
     gap: 10,
+  },
+  wrapperDesktop: {
+    maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
   },
   tabsContainer: {
     flexDirection: 'row',

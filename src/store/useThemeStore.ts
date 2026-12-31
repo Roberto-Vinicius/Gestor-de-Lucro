@@ -11,10 +11,11 @@ import {
   Dimensions,
   Platform,
   useColorScheme,
+  useWindowDimensions,
   type GestureResponderEvent,
 } from 'react-native';
 import { create } from 'zustand';
-import { CORES_CLARO, CORES_ESCURO, type TemaCores } from '../constants';
+import { CORES_CLARO, CORES_CLARO_DESKTOP, CORES_ESCURO, type TemaCores } from '../constants';
 import { flushSyncCompat } from '../utils/flushSync';
 
 export type ModoTema = 'sistema' | 'claro' | 'escuro';
@@ -276,12 +277,18 @@ export interface ThemeContextValue {
 /** Hook principal de tema para telas e componentes. */
 export function useTheme(): ThemeContextValue {
   const esquemaSistema = useColorScheme();
+  const { width } = useWindowDimensions();
   const modo = useThemeStore((s) => s.modo);
   const definirModo = useThemeStore((s) => s.definirModo);
 
   const temaEfetivo: TemaEfetivo = resolverTemaEfetivo(modo, esquemaSistema);
   const isDark = temaEfetivo === 'escuro';
-  const cores = isDark ? CORES_ESCURO : CORES_CLARO;
+  const isDesktop = Platform.OS === 'web' && width >= 1024;
+  const cores = isDark
+    ? CORES_ESCURO
+    : isDesktop
+      ? CORES_CLARO_DESKTOP
+      : CORES_CLARO;
 
   const alternarTema = (origem?: OrigemTransicao) =>
     definirModo(isDark ? 'claro' : 'escuro', origem);
