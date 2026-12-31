@@ -558,7 +558,6 @@ function RelatorioImprimirConteudo({
           onPress={() => void imprimir()}
           accessibilityRole="button"
         >
-          <AppIcon name="print-outline" size={18} color={cores.textoSobrePrimaria} />
           <Text style={[styles.btnPrimarioTxt, { color: cores.textoSobrePrimaria }]}>
             {Platform.OS === 'web' ? 'Imprimir / Salvar PDF' : 'Compartilhar / Imprimir'}
           </Text>

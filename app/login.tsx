@@ -21,7 +21,7 @@ import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../src/components/BrandLogo';
 import { XmbBackground } from '../src/components/XmbBackground';
-import { ESPACAMENTO, LARGURA_MAXIMA, MARCA, RAIO, SOMBRA_CARD } from '../src/constants';
+import { ESPACAMENTO, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
@@ -182,12 +182,9 @@ export default function LoginScreen() {
             }
             style={styles.cardWrapper}
           >
-            {/* Marca LootLedger sobre o fundo XMB azul */}
+            {/* Nome LootLedger centralizado sobre o fundo XMB azul */}
             <View style={styles.brand}>
               <BrandLogo tamanho="lg" sobreAzul />
-              <Text style={[styles.subtitulo, styles.subtituloSobreAzul]}>
-                {MARCA.slogan}
-              </Text>
             </View>
 
             {/* Formulário sólido */}
@@ -665,20 +662,7 @@ const styles = StyleSheet.create({
   },
   brand: {
     alignItems: 'center',
-    gap: 8,
-  },
-  subtitulo: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 290,
-  },
-  subtituloSobreAzul: {
-    color: '#FFFFFF',
-    fontWeight: '500',
-    textShadowColor: 'rgba(9, 27, 66, 0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
+    justifyContent: 'center',
   },
   card: {
     borderRadius: RAIO.lg,

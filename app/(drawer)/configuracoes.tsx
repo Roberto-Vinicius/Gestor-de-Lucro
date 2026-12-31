@@ -408,12 +408,9 @@ export default function ConfiguracoesScreen() {
               {sincronizando || recarregando ? (
                 <ActivityIndicator size="small" color={cores.primaria} />
               ) : (
-                <>
-                  <AppIcon name="sync-outline" size={18} color={cores.primariaTexto} />
-                  <Text style={[styles.btnSyncTexto, { color: cores.primariaTexto }]}>
-                    {pendentes > 0 ? 'Sincronizar pendências agora' : 'Atualizar dados agora'}
-                  </Text>
-                </>
+                <Text style={[styles.btnSyncTexto, { color: cores.primariaTexto }]}>
+                  {pendentes > 0 ? 'Sincronizar pendências agora' : 'Atualizar dados agora'}
+                </Text>
               )}
             </Pressable>
           </View>
@@ -450,14 +447,13 @@ export default function ConfiguracoesScreen() {
                 }
                 accessibilityRole="button"
               >
-                <AppIcon name="log-out-outline" size={17} color={cores.erro} />
                 <Text style={[styles.btnSairTexto, { color: cores.erro }]}>Sair</Text>
               </Pressable>
             </View>
           </View>
 
           <Text style={[styles.versao, { color: cores.textoTerciario }]}>
-            {MARCA.nome} · v{MARCA.versao} · {MARCA.slogan}
+            {MARCA.nome} · v{MARCA.versao}
           </Text>
         </View>
         </ScrollView>

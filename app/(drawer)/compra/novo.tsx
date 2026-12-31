@@ -505,11 +505,6 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'unico' }}
             >
-              <AppIcon
-                name="cube-outline"
-                size={16}
-                color={modo === 'unico' ? cores.textoSobrePrimaria : cores.textoSecundario}
-              />
               <Text
                 style={[
                   styles.modoTexto,
@@ -529,11 +524,6 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
               accessibilityRole="button"
               accessibilityState={{ selected: modo === 'lote' }}
             >
-              <AppIcon
-                name="git-branch-outline"
-                size={16}
-                color={modo === 'lote' ? cores.textoSobrePrimaria : cores.textoSecundario}
-              />
               <Text
                 style={[
                   styles.modoTexto,
@@ -1014,10 +1004,8 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     ]}
                     onPress={() => void selecionarFotoItem('galeria')}
                   >
-                    {enviandoFoto ? (
+                    {enviandoFoto && (
                       <ActivityIndicator size="small" color={cores.primaria} />
-                    ) : (
-                      <AppIcon name="image-outline" size={18} color={cores.primaria} />
                     )}
                     <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
                       {enviandoFoto ? 'Enviando...' : 'Escolher foto'}
@@ -1036,7 +1024,6 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                       ]}
                       onPress={() => void selecionarFotoItem('camera')}
                     >
-                      <AppIcon name="camera-outline" size={18} color={cores.primaria} />
                       <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>Câmera</Text>
                     </Pressable>
                   )}
@@ -1537,20 +1524,13 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
             {salvando ? (
               <ActivityIndicator color={cores.textoSobrePrimaria} />
             ) : (
-              <>
-                <AppIcon
-                  name={emEdicao ? 'checkmark-circle-outline' : 'bag-check-outline'}
-                  size={20}
-                  color={cores.textoSobrePrimaria}
-                />
-                <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
-                  {emEdicao
-                    ? 'Salvar alterações'
-                    : modo === 'lote'
-                      ? `Confirmar lote (${itensLote.length} ${itensLote.length === 1 ? 'item' : 'itens'})`
-                      : 'Confirmar compra'}
-                </Text>
-              </>
+              <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
+                {emEdicao
+                  ? 'Salvar alterações'
+                  : modo === 'lote'
+                    ? `Confirmar lote (${itensLote.length} ${itensLote.length === 1 ? 'item' : 'itens'})`
+                    : 'Confirmar compra'}
+              </Text>
             )}
           </Pressable>
 

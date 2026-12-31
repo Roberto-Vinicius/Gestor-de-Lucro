@@ -507,7 +507,6 @@ export default function EstoqueScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Anunciar itens em lote"
                   >
-                    <AppIcon name="layers-outline" size={18} color={cores.primaria} />
                     <Text
                       style={[
                         styles.btnSecundarioTexto,
@@ -527,7 +526,6 @@ export default function EstoqueScreen() {
                     onPress={() => router.push('/(drawer)/compra/novo')}
                     accessibilityRole="button"
                   >
-                    <AppIcon name="add" size={20} color={cores.textoSobrePrimaria} />
                     <Text
                       style={[
                         styles.btnTexto,
@@ -887,7 +885,6 @@ export default function EstoqueScreen() {
               ]}
               onPress={() => abrirVenda(itemDetalhe)}
             >
-              <AppIcon name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
               <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
                 Marcar como vendido
               </Text>
@@ -901,7 +898,6 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => abrirEdicao(itemDetalhe)}
               >
-                <AppIcon name="create-outline" size={18} color={cores.primaria} />
                 <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
               </Pressable>
 
@@ -912,7 +908,6 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => confirmarExclusao(itemDetalhe)}
               >
-                <AppIcon name="trash-outline" size={18} color={cores.erro} />
                 <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Excluir</Text>
               </Pressable>
             </View>
@@ -1060,7 +1055,6 @@ export default function EstoqueScreen() {
                 ]}
                 onPress={() => abrirVendaCombo(anuncioDetalhe, itensDoAnuncioDetalhe)}
               >
-                <AppIcon name="cash-outline" size={20} color={cores.textoSobrePrimaria} />
                 <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
                   Vender combo ({formatarMoeda(anuncioDetalhe.precoAnunciado)})
                 </Text>
@@ -1074,7 +1068,6 @@ export default function EstoqueScreen() {
                   ]}
                   onPress={() => abrirEdicaoCombo(anuncioDetalhe)}
                 >
-                  <AppIcon name="create-outline" size={18} color={cores.primaria} />
                   <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
                 </Pressable>
 
@@ -1085,7 +1078,6 @@ export default function EstoqueScreen() {
                   ]}
                   onPress={() => confirmarExclusaoCombo(anuncioDetalhe)}
                 >
-                  <AppIcon name="trash-outline" size={18} color={cores.erro} />
                   <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Remover</Text>
                 </Pressable>
               </View>

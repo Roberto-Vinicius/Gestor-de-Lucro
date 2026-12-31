@@ -57,11 +57,6 @@ export function BotaoFiltros({
         temAtivos ? `Abrir filtros (${ativos} ativos)` : 'Abrir filtros'
       }
     >
-      <AppIcon
-        name="options-outline"
-        size={19}
-        color={temAtivos ? cores.primaria : cores.texto}
-      />
       <Text
         style={[
           styles.btnFiltroTexto,

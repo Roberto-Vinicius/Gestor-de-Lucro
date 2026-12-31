@@ -429,7 +429,6 @@ export default function DashboardScreen() {
                   onPress={() => router.push('/(drawer)/venda/nova')}
                   accessibilityRole="button"
                 >
-                  <AppIcon name="cash-outline" size={20} color={cores.primaria} />
                   <Text
                     style={[
                       styles.btnTexto,
@@ -449,7 +448,6 @@ export default function DashboardScreen() {
                   onPress={() => router.push('/(drawer)/compra/novo')}
                   accessibilityRole="button"
                 >
-                  <AppIcon name="add" size={20} color={cores.textoSobrePrimaria} />
                   <Text
                     style={[
                       styles.btnTexto,
@@ -1081,7 +1079,6 @@ export default function DashboardScreen() {
                   onPress={() => abrirVenda(itemDetalhe)}
                   accessibilityRole="button"
                 >
-                  <AppIcon name="cash-outline" size={18} color={cores.textoSobrePrimaria} />
                   <Text style={[styles.modalBtnTexto, { color: cores.textoSobrePrimaria }]}>
                     Marcar como vendido
                   </Text>
@@ -1099,7 +1096,6 @@ export default function DashboardScreen() {
                     onPress={() => abrirEdicao(itemDetalhe)}
                     accessibilityRole="button"
                   >
-                    <AppIcon name="create-outline" size={17} color={cores.primaria} />
                     <Text style={[styles.modalBtnSecTexto, { color: cores.texto }]}>Editar</Text>
                   </Pressable>
 
@@ -1114,7 +1110,6 @@ export default function DashboardScreen() {
                     onPress={() => confirmarExclusao(itemDetalhe)}
                     accessibilityRole="button"
                   >
-                    <AppIcon name="trash-outline" size={17} color={cores.erro} />
                     <Text style={[styles.modalBtnSecTexto, { color: cores.erro }]}>Excluir</Text>
                   </Pressable>
                 </View>

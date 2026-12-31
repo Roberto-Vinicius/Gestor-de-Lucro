@@ -29,7 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BrandLogo } from '../../src/components/BrandLogo';
 import { MobileBottomBar } from '../../src/components/MobileBottomBar';
-import { ESPACAMENTO, MARCA, RAIO, RECURSOS } from '../../src/constants';
+import { ESPACAMENTO, RAIO, RECURSOS } from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -42,11 +42,10 @@ import {
 const OPCOES_TEMA: {
   valor: ModoTema;
   label: string;
-  icone: 'sunny-outline' | 'moon-outline' | 'contrast-outline';
 }[] = [
-  { valor: 'claro', label: 'Claro', icone: 'sunny-outline' },
-  { valor: 'escuro', label: 'Escuro', icone: 'moon-outline' },
-  { valor: 'sistema', label: 'Auto', icone: 'contrast-outline' },
+  { valor: 'claro', label: 'Claro' },
+  { valor: 'escuro', label: 'Escuro' },
+  { valor: 'sistema', label: 'Auto' },
 ];
 
 function BotaoMenuHeader() {
@@ -199,12 +198,9 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         {...props}
         contentContainerStyle={styles.drawerScrollContent}
       >
-        {/* Marca LootLedger */}
+        {/* Nome LootLedger centralizado */}
         <View style={styles.drawerHeader}>
           <BrandLogo tamanho="md" />
-          <Text style={[styles.drawerHeaderSubtitulo, { color: cores.textoSecundario }]}>
-            {MARCA.slogan}
-          </Text>
         </View>
 
         <View style={[styles.divisor, { backgroundColor: cores.divisor }]} />
@@ -326,11 +322,6 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                   accessibilityState={{ selected: ativo }}
                   accessibilityLabel={`Tema ${op.label}`}
                 >
-                  <AppIcon
-                    name={op.icone}
-                    size={14}
-                    color={ativo ? cores.textoSobrePrimaria : cores.textoSecundario}
-                  />
                   <Text
                     style={[
                       styles.temaOpcaoTexto,
@@ -382,7 +373,6 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             accessibilityRole="button"
             accessibilityLabel="Sair da conta"
           >
-            <AppIcon name="log-out-outline" size={16} color={cores.erro} />
             <Text style={[styles.sairTexto, { color: cores.erro }]}>Sair</Text>
           </Pressable>
         </View>
@@ -452,7 +442,7 @@ export default function DrawerLayout() {
               color={typeof color === 'string' ? color : undefined}
             />
           ),
-          headerTitle: () => <BrandLogo tamanho="sm" mostrarIcone={false} />,
+          headerTitle: () => <BrandLogo tamanho="sm" />,
         }}
       />
 
@@ -591,11 +581,8 @@ const styles = StyleSheet.create({
   drawerHeader: {
     paddingHorizontal: ESPACAMENTO.md,
     paddingBottom: ESPACAMENTO.md,
-    gap: 6,
-  },
-  drawerHeaderSubtitulo: {
-    fontSize: 12,
-    fontWeight: '400',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   divisor: {
     height: 1,

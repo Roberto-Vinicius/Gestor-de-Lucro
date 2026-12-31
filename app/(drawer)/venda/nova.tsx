@@ -3,7 +3,7 @@
  * @description Formulário de Nova Venda / Edição com suporte a venda de 1 item ou combo (múltiplos itens/acessórios).
  */
 
-import { AppIcon, type NomeIcone } from '../../../src/components/AppIcon';
+import { AppIcon } from '../../../src/components/AppIcon';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -64,17 +64,14 @@ import { calcularLucro } from '../../../src/utils/resumo';
 
 const ATALHOS_MARGEM = [20, 30, 50, 100];
 
-const FORMAS_PAGAMENTO: {
-  valor: string;
-  icone: NomeIcone;
-}[] = [
-  { valor: 'PIX', icone: 'qr-code-outline' },
-  { valor: 'Dinheiro', icone: 'cash-outline' },
-  { valor: 'Cartão de Crédito', icone: 'card-outline' },
-  { valor: 'Cartão de Débito', icone: 'card-outline' },
-  { valor: 'Parcelado', icone: 'calendar-outline' },
-  { valor: 'Transferência', icone: 'swap-horizontal-outline' },
-  { valor: 'Outro', icone: 'ellipsis-horizontal-circle-outline' },
+const FORMAS_PAGAMENTO: { valor: string }[] = [
+  { valor: 'PIX' },
+  { valor: 'Dinheiro' },
+  { valor: 'Cartão de Crédito' },
+  { valor: 'Cartão de Débito' },
+  { valor: 'Parcelado' },
+  { valor: 'Transferência' },
+  { valor: 'Outro' },
 ];
 
 const FORMAS_FIXAS = new Set(
@@ -783,13 +780,6 @@ function FormularioVenda({
                           accessibilityRole="button"
                           accessibilityState={{ selected: ativo }}
                         >
-                          <AppIcon
-                            name={fp.icone}
-                            size={15}
-                            color={
-                              ativo ? cores.textoSobrePrimaria : cores.textoSecundario
-                            }
-                          />
                           <Text
                             style={[
                               styles.pagamentoChipTexto,
@@ -863,20 +853,13 @@ function FormularioVenda({
               {salvando ? (
                 <ActivityIndicator color={cores.textoSobrePrimaria} />
               ) : (
-                <>
-                  <AppIcon
-                    name="checkmark-circle-outline"
-                    size={20}
-                    color={cores.textoSobrePrimaria}
-                  />
-                  <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
-                    {vendaEmEdicao
-                      ? 'Salvar alterações'
-                      : itensSelecionados.length > 1
-                        ? `Confirmar combo (${itensSelecionados.length} itens)`
-                        : 'Confirmar venda'}
-                  </Text>
-                </>
+                <Text style={[styles.btnSalvarTexto, { color: cores.textoSobrePrimaria }]}>
+                  {vendaEmEdicao
+                    ? 'Salvar alterações'
+                    : itensSelecionados.length > 1
+                      ? `Confirmar combo (${itensSelecionados.length} itens)`
+                      : 'Confirmar venda'}
+                </Text>
               )}
             </Pressable>
 

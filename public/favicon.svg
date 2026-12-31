@@ -1,32 +1,161 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect x="0" y="0" width="64" height="64" rx="14" fill="#2563EB"/>
-  <!-- Caixa de estoque aberta (branca, flat e geométrica) -->
-  <!-- Aba esquerda aberta -->
-  <path d="M11 23 L17.5 14 H30 L26.5 23 Z" fill="#FFFFFF"/>
-  <!-- Aba direita aberta -->
-  <path d="M53 23 L46.5 14 H34 L37.5 23 Z" fill="#FFFFFF"/>
-  <!-- Corpo externo da caixa -->
-  <path
-    d="M14 25.5 H50 V48 C50 50.2 48.2 52 46 52 H18 C15.8 52 14 50.2 14 48 Z"
-    fill="#FFFFFF"
-  />
-  <!-- Recorte interno da caixa para destacar a seta -->
-  <rect x="19" y="29" width="26" height="18" rx="3" fill="#2563EB"/>
-  <!-- Seta de gráfico subindo (azul claro #60A5FA) -->
-  <path
-    d="M22.5 43.5 L29.5 36.5 L34 40.5 L42.5 31.5"
-    fill="none"
-    stroke="#60A5FA"
-    stroke-width="3.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M36.5 31.5 H42.5 V37.5"
-    fill="none"
-    stroke="#60A5FA"
-    stroke-width="3.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    
+    <linearGradient id="indigoFront" x1="210" y1="260" x2="395" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E407D" />
+      <stop offset="100%" stop-color="#2B2C5E" />
+    </linearGradient>
+    <linearGradient id="indigoSide" x1="120" y1="260" x2="210" y2="395" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E2F63" />
+      <stop offset="100%" stop-color="#1E1F47" />
+    </linearGradient>
+    <linearGradient id="indigoLid" x1="160" y1="110" x2="375" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A4C8F" />
+      <stop offset="55%" stop-color="#35366B" />
+      <stop offset="100%" stop-color="#292A59" />
+    </linearGradient>
+
+    
+    <linearGradient id="goldLight" x1="150" y1="120" x2="400" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE07D" />
+      <stop offset="50%" stop-color="#F6C24C" />
+      <stop offset="100%" stop-color="#E59B30" />
+    </linearGradient>
+    <linearGradient id="goldDark" x1="110" y1="220" x2="240" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E59D32" />
+      <stop offset="100%" stop-color="#C86F20" />
+    </linearGradient>
+    <linearGradient id="goldRim" x1="210" y1="240" x2="395" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FCD568" />
+      <stop offset="100%" stop-color="#E8A035" />
+    </linearGradient>
+
+    
+    <linearGradient id="coinTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF0A8" />
+      <stop offset="55%" stop-color="#F6C24C" />
+      <stop offset="100%" stop-color="#E09428" />
+    </linearGradient>
+    <linearGradient id="glowBeam" x1="280" y1="285" x2="350" y2="145" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2C2" stop-opacity="0.72" />
+      <stop offset="60%" stop-color="#FFE58F" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFF2C2" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#0F172A" />
+  <g transform="translate(256 256) scale(1.24) translate(-256 -256)">
+
+  
+  <path d="M122 254 L310 198 L392 162 L212 214 Z" fill="#6E4427" />
+
+  
+  <path d="M168 142 L322 100 C354 108 378 134 392 164 L212 214 C198 182 184 156 168 142 Z" fill="url(#indigoLid)" />
+  
+  <path d="M180 154 L334 112 C347 118 358 128 367 139 L203 185 C196 173 188 162 180 154 Z" fill="#5A5DA8" opacity="0.35" />
+
+  
+  <path d="M312 103 L328 99 C362 108 386 136 398 165 L380 170 C369 142 346 114 312 103 Z" fill="url(#goldLight)" />
+
+  
+  <path d="M122 254 C102 204 118 150 158 140 C192 132 220 162 232 208 L212 214 L122 254 Z" fill="url(#goldDark)" />
+  <path d="M135 236 C122 200 132 164 160 156 C183 150 203 172 213 206 L135 236 Z" fill="url(#indigoSide)" />
+
+  
+  <path d="M210 200 L392 149 L398 165 L212 216 Z" fill="url(#goldLight)" />
+  <path d="M212 216 L398 165 L384 176 L202 227 Z" fill="#D67D29" />
+
+  
+  <path d="M282 174 L314 165 C318 164 322 167 323 171 L326 184 C327 188 324 192 320 193 L288 202 C284 203 280 200 279 196 L276 183 C275 179 278 175 282 174 Z" fill="url(#goldLight)" stroke="#D67D29" stroke-width="3" />
+
+  
+  <polygon points="134,256 306,208 382,250 212,298" fill="#462F4D" />
+
+  
+  <polygon points="172,265 362,248 398,166 226,210" fill="url(#glowBeam)" />
+
+  
+  <g id="coins">
+    
+    <g transform="translate(268 232)">
+      <ellipse cx="0" cy="6" rx="22" ry="13" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="22" ry="13" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="15" ry="8.5" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(314 236)">
+      <ellipse cx="0" cy="6" rx="22" ry="13" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="22" ry="13" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="15" ry="8.5" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(222 244)">
+      <ellipse cx="0" cy="6" rx="23" ry="13.5" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="23" ry="13.5" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="16" ry="9" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    
+    <g transform="translate(188 262)">
+      <ellipse cx="0" cy="6" rx="22" ry="13" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="22" ry="13" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="15" ry="8.5" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(254 256)">
+      <ellipse cx="0" cy="6" rx="23" ry="13.5" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="23" ry="13.5" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="16" ry="9" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(298 256)">
+      <ellipse cx="0" cy="6" rx="23" ry="13.5" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="23" ry="13.5" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="16" ry="9" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(342 250)">
+      <ellipse cx="0" cy="6" rx="21" ry="12.5" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="21" ry="12.5" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="14" ry="8" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    
+    <g transform="translate(222 274)">
+      <ellipse cx="0" cy="6" rx="23" ry="13.5" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="23" ry="13.5" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="16" ry="9" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+    <g transform="translate(284 270)">
+      <ellipse cx="0" cy="6" rx="22" ry="13" fill="#CC7A22" />
+      <ellipse cx="0" cy="0" rx="22" ry="13" fill="url(#coinTop)" />
+      <ellipse cx="0" cy="0" rx="15" ry="8.5" stroke="#DF9527" stroke-width="2.5" />
+    </g>
+  </g>
+
+  
+  
+  <polygon points="122,254 212,304 212,410 122,360" fill="url(#goldDark)" />
+  
+  <polygon points="136,278 198,312 198,386 136,352" fill="url(#indigoSide)" />
+
+  
+  <polygon points="212,304 398,252 398,358 212,410" fill="url(#goldLight)" />
+  
+  <polygon points="228,315 382,272 382,346 228,389" fill="url(#indigoFront)" />
+
+  
+  <polygon points="122,254 136,250 212,292 384,244 398,252 212,304" fill="url(#goldRim)" />
+
+  
+  <path d="M122 338 L144 350 L144 372 L122 360 Z" fill="#D67D29" />
+  <path d="M192 378 L212 388 L232 382 L232 404 L212 410 L192 399 Z" fill="#E59B30" />
+  <path d="M378 340 L398 334 L398 358 L378 364 Z" fill="#E59B30" />
+
+  
+  <g transform="translate(306 286)">
+    <path d="M-21 -12 L21 -24 L21 4 C21 17 10 27 0 30 C-10 33 -21 25 -21 12 Z" fill="url(#goldLight)" stroke="#D67D29" stroke-width="3" stroke-linejoin="round" />
+    <circle cx="0" cy="0" r="5" fill="#2A2B5C" />
+    <path d="M-2.5 2 L2.5 0.5 L4.5 14 L-4.5 16.5 Z" fill="#2A2B5C" />
+  </g>
+
+  
+  <path d="M352 198 L356 208 L366 212 L356 216 L352 226 L348 216 L338 212 L348 208 Z" fill="#FFE07D" />
+  <path d="M330 226 L334 235 L343 239 L334 243 L330 252 L326 243 L317 239 L326 235 Z" fill="#FFF2C2" />
+  <path d="M306 192 L308.5 198.5 L315 201 L308.5 203.5 L306 210 L303.5 203.5 L297 201 L303.5 198.5 Z" fill="#FFE07D" />
+  <path d="M244 210 L246 215 L251 217 L246 219 L244 224 L242 219 L237 217 L242 215 Z" fill="#FFF2C2" />
+  <path d="M194 252 L196 257 L201 259 L196 261 L194 266 L192 261 L187 259 L192 257 Z" fill="#FFF2C2" />
+  </g>
 </svg>

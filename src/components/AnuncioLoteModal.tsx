@@ -522,16 +522,13 @@ function AnuncioLoteForm({
           {salvando ? (
             <ActivityIndicator color={cores.textoSobrePrimaria} />
           ) : (
-            <>
-              <AppIcon name="layers-outline" size={18} color={cores.textoSobrePrimaria} />
-              <Text style={[styles.btnSalvarTxt, { color: cores.textoSobrePrimaria }]}>
-                {anuncioEmEdicao
-                  ? 'Salvar alterações'
-                  : itensSelecionados.length >= 2
-                    ? `Anunciar combo (${itensSelecionados.length} itens)`
-                    : 'Selecione pelo menos 2 itens'}
-              </Text>
-            </>
+            <Text style={[styles.btnSalvarTxt, { color: cores.textoSobrePrimaria }]}>
+              {anuncioEmEdicao
+                ? 'Salvar alterações'
+                : itensSelecionados.length >= 2
+                  ? `Anunciar combo (${itensSelecionados.length} itens)`
+                  : 'Selecione pelo menos 2 itens'}
+            </Text>
           )}
         </Pressable>
       </View>
