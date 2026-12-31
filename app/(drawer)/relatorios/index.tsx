@@ -610,7 +610,43 @@ export default function RelatoriosScreen() {
           )}
 
           {/* Exportações e Impressão */}
-          <View style={styles.exportRow}>
+          <View style={styles.exportGroup}>
+            <View style={styles.exportSecRow}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.btnExportSec,
+                  {
+                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                    borderColor: cores.bordaForte,
+                  },
+                ]}
+                onPress={() => void compartilharResumo()}
+                accessibilityRole="button"
+                accessibilityLabel="Compartilhar resumo do período"
+              >
+                <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
+                  Resumo
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.btnExportSec,
+                  {
+                    backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
+                    borderColor: cores.bordaForte,
+                  },
+                ]}
+                onPress={() => void exportarCsv()}
+                accessibilityRole="button"
+                accessibilityLabel="Exportar dados em CSV"
+              >
+                <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
+                  CSV
+                </Text>
+              </Pressable>
+            </View>
+
             <Pressable
               style={(state) => {
                 const hovered = (state as { pressed: boolean; hovered?: boolean }).hovered;
@@ -628,40 +664,6 @@ export default function RelatoriosScreen() {
             >
               <Text style={[styles.btnExportTexto, { color: cores.textoSobrePrimaria }]}>
                 Imprimir relatório
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.btnExportSec,
-                {
-                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                  borderColor: cores.bordaForte,
-                },
-              ]}
-              onPress={() => void exportarCsv()}
-              accessibilityRole="button"
-              accessibilityLabel="Exportar dados em CSV"
-            >
-              <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
-                CSV
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.btnExportSec,
-                {
-                  backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                  borderColor: cores.bordaForte,
-                },
-              ]}
-              onPress={() => void compartilharResumo()}
-              accessibilityRole="button"
-              accessibilityLabel="Compartilhar resumo do período"
-            >
-              <Text style={[styles.btnExportTexto, { color: cores.texto }]}>
-                Resumo
               </Text>
             </Pressable>
           </View>
@@ -874,29 +876,27 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  exportRow: {
+  exportGroup: {
+    gap: ESPACAMENTO.sm,
+  },
+  exportSecRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: ESPACAMENTO.sm,
   },
   btnExportPrimario: {
-    flexGrow: 2,
-    flexBasis: 190,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
     minHeight: 48,
     paddingHorizontal: 16,
     borderRadius: RAIO.md,
   },
   btnExportSec: {
-    flexGrow: 1,
-    flexBasis: 100,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     minHeight: 48,
     paddingHorizontal: 12,
     borderRadius: RAIO.md,

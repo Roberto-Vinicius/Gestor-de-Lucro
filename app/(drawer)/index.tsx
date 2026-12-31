@@ -103,6 +103,8 @@ export default function DashboardScreen() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [itemDetalhe, setItemDetalhe] = useState<Compra | null>(null);
   const [modalDetalheAberto, setModalDetalheAberto] = useState(false);
+  const [alertaParadoFechado, setAlertaParadoFechado] = useState(false);
+  const [modalParadosAberto, setModalParadosAberto] = useState(false);
   const [sugestaoMuse, setSugestaoMuse] = useState<SugestaoPrecoMuse | null>(null);
   const [carregandoMuse, setCarregandoMuse] = useState(false);
 
@@ -222,13 +224,17 @@ export default function DashboardScreen() {
     [compras]
   );
 
-  const itensParadosCount = useMemo(
+  const itensParados = useMemo(
     () =>
-      compras.filter(
-        (c) => itemEmEstoque(c) && calcularDiasEntre(c.dataCompra) >= alertaDiasEstoque
-      ).length,
+      compras
+        .filter(
+          (c) => itemEmEstoque(c) && calcularDiasEntre(c.dataCompra) >= alertaDiasEstoque
+        )
+        .sort((a, b) => a.dataCompra.getTime() - b.dataCompra.getTime()),
     [compras, alertaDiasEstoque]
   );
+
+  const itensParadosCount = itensParados.length;
 
   const alterarStatusRapido = useCallback(
     async (compra: Compra, novoStatus: Exclude<StatusItemEstoque, 'vendido'>) => {
@@ -608,28 +614,53 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {/* Alerta sólido de itens parados */}
-            {itensParadosCount > 0 && (
-              <Pressable
-                style={({ pressed }) => [
+            {/* Alerta dispensável de itens parados */}
+            {itensParadosCount > 0 && !alertaParadoFechado && (
+              <View
+                style={[
                   styles.alertaParado,
                   {
-                    backgroundColor: pressed ? cores.avisoBorda : cores.avisoSuave,
+                    backgroundColor: cores.avisoSuave,
                     borderColor: cores.avisoBorda,
                   },
                 ]}
-                onPress={() => setOrdenacao('antigos')}
-                accessibilityRole="button"
               >
-                <AppIcon name="time-outline" size={17} color={cores.aviso} />
-                <Text style={[styles.alertaParadoTexto, { color: cores.aviso }]}>
-                  {itensParadosCount}{' '}
-                  {itensParadosCount === 1
-                    ? `item há mais de ${alertaDiasEstoque} dias em estoque`
-                    : `itens há mais de ${alertaDiasEstoque} dias em estoque`}
-                </Text>
-                <Text style={[styles.alertaParadoAcao, { color: cores.aviso }]}>Ver</Text>
-              </Pressable>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.alertaParadoConteudo,
+                    pressed && { opacity: 0.72 },
+                  ]}
+                  onPress={() => setModalParadosAberto(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ver ${itensParadosCount} itens há mais de ${alertaDiasEstoque} dias em estoque`}
+                >
+                  <AppIcon name="time-outline" size={17} color={cores.aviso} />
+                  <Text style={[styles.alertaParadoTexto, { color: cores.aviso }]}>
+                    {itensParadosCount}{' '}
+                    {itensParadosCount === 1
+                      ? `item há mais de ${alertaDiasEstoque} dias em estoque`
+                      : `itens há mais de ${alertaDiasEstoque} dias em estoque`}
+                  </Text>
+                  <Text style={[styles.alertaParadoAcao, { color: cores.aviso }]}>Ver</Text>
+                </Pressable>
+
+                <View
+                  style={[styles.alertaParadoDivisor, { backgroundColor: cores.avisoBorda }]}
+                />
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.alertaParadoFechar,
+                    pressed && { opacity: 0.65 },
+                  ]}
+                  onPress={() => setAlertaParadoFechado(true)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar alerta de itens parados"
+                >
+                  <AppIcon name="close" size={16} color={cores.aviso} />
+                </Pressable>
+              </View>
             )}
 
             {/* 3. Barra de filtros do estoque */}
@@ -1116,6 +1147,112 @@ export default function DashboardScreen() {
           </ScrollView>
         )}
       </AnimatedSheetModal>
+
+      {/* Modal com a lista de itens parados */}
+      <AnimatedSheetModal
+        visible={modalParadosAberto}
+        onClose={() => setModalParadosAberto(false)}
+      >
+        <View style={styles.paradosModalContainer}>
+          <View style={styles.paradosHeader}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.paradosTitulo, { color: cores.texto }]}>
+                Itens há mais de {alertaDiasEstoque} dias
+              </Text>
+              <Text style={[styles.paradosSub, { color: cores.textoSecundario }]}>
+                {itensParadosCount}{' '}
+                {itensParadosCount === 1 ? 'item parado' : 'itens parados'} · toque para ver
+                detalhes
+              </Text>
+            </View>
+            <Pressable
+              style={[
+                styles.paradosCloseBtn,
+                { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+              ]}
+              onPress={() => setModalParadosAberto(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar lista de itens parados"
+            >
+              <AppIcon name="close" size={18} color={cores.texto} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.paradosLista}>
+            {itensParados.map((item, idx) => {
+              const dias = calcularDiasEntre(item.dataCompra);
+              const info = infoTipoItem(item);
+              return (
+                <Pressable
+                  key={item.id}
+                  style={({ pressed }) => [
+                    styles.paradosRow,
+                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                    pressed && { backgroundColor: cores.fundoSutil },
+                  ]}
+                  onPress={() => {
+                    setModalParadosAberto(false);
+                    abrirDetalhe(item);
+                  }}
+                  accessibilityRole="button"
+                >
+                  {item.fotoUrl ? (
+                    <Image
+                      source={{ uri: item.fotoUrl }}
+                      style={[styles.paradosThumb, { borderColor: cores.borda }]}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View
+                      style={[
+                        styles.paradosMonograma,
+                        { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                      ]}
+                    >
+                      <Text style={[styles.paradosMonogramaTxt, { color: cores.textoSecundario }]}>
+                        {info.monograma}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.paradosNome, { color: cores.texto }]} numberOfLines={1}>
+                      {item.nomeProduto}
+                    </Text>
+                    <Text style={[styles.paradosDias, { color: cores.aviso }]}>
+                      {formatarTempoEstoque(dias)} · {formatarDataBr(item.dataCompra)}
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.paradosValor, { color: cores.texto }]}>
+                    {formatarMoeda(item.valorCompra)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={[styles.paradosRodape, { borderTopColor: cores.divisor }]}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.paradosBtnOrdenar,
+                {
+                  backgroundColor: pressed ? cores.primariaEscura : cores.primaria,
+                },
+              ]}
+              onPress={() => {
+                setOrdenacao('antigos');
+                setModalParadosAberto(false);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.paradosBtnOrdenarTxt, { color: cores.textoSobrePrimaria }]}>
+                Ordenar estoque por mais antigos
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </AnimatedSheetModal>
     </SafeAreaView>
   );
 }
@@ -1313,12 +1450,19 @@ const styles = StyleSheet.create({
   alertaParado: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
     minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 6,
     borderRadius: RAIO.md,
     borderWidth: 1,
+    gap: 6,
+  },
+  alertaParadoConteudo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
   },
   alertaParadoTexto: {
     flex: 1,
@@ -1328,6 +1472,107 @@ const styles = StyleSheet.create({
   alertaParadoAcao: {
     fontSize: 13,
     fontWeight: '700',
+    paddingRight: 4,
+  },
+  alertaParadoDivisor: {
+    width: 1,
+    height: 20,
+  },
+  alertaParadoFechar: {
+    width: 32,
+    height: 32,
+    borderRadius: RAIO.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paradosModalContainer: {
+    maxHeight: '100%',
+    flexShrink: 1,
+  },
+  paradosHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: ESPACAMENTO.lg,
+    paddingTop: ESPACAMENTO.sm,
+    paddingBottom: 12,
+  },
+  paradosTitulo: {
+    fontSize: 18,
+    fontWeight: '700',
+    fontFamily: FONTES.sans,
+  },
+  paradosSub: {
+    fontSize: 12,
+  },
+  paradosCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paradosLista: {
+    paddingHorizontal: ESPACAMENTO.lg,
+    paddingBottom: ESPACAMENTO.md,
+  },
+  paradosRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+  },
+  paradosThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+  },
+  paradosMonograma: {
+    width: 40,
+    height: 40,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paradosMonogramaTxt: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  paradosNome: {
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: FONTES.sans,
+  },
+  paradosDias: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  paradosValor: {
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  paradosRodape: {
+    padding: ESPACAMENTO.md,
+    paddingHorizontal: ESPACAMENTO.lg,
+    borderTopWidth: 1,
+  },
+  paradosBtnOrdenar: {
+    minHeight: 44,
+    borderRadius: RAIO.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  paradosBtnOrdenarTxt: {
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: FONTES.sans,
   },
   secaoRow: {
     flexDirection: 'row',
