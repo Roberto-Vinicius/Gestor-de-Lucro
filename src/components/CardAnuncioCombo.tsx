@@ -6,7 +6,7 @@
 
 import { AppIcon } from './AppIcon';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
@@ -35,7 +35,7 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
         SOMBRA_CARD,
         {
           backgroundColor: cores.fundoCard,
-          borderColor: cores.primariaBorda,
+          borderColor: cores.borda,
         },
       ]}
     >
@@ -46,14 +46,22 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
           accessibilityRole="button"
           accessibilityLabel={`Anúncio em lote ${anuncio.titulo}, preço ${formatarMoeda(anuncio.precoAnunciado)}`}
         >
-          <View
-            style={[
-              styles.iconeBox,
-              { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
-            ]}
-          >
-            <AppIcon name="layers-outline" size={22} color={cores.primaria} />
-          </View>
+          {anuncio.fotoUrl ? (
+            <Image
+              source={{ uri: anuncio.fotoUrl }}
+              style={[styles.thumbImg, { borderColor: cores.borda }]}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={[
+                styles.iconeBox,
+                { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
+              ]}
+            >
+              <AppIcon name="layers-outline" size={22} color={cores.primaria} />
+            </View>
+          )}
 
           <View style={styles.tituloArea}>
             <Text style={[styles.titulo, { color: cores.texto }]} numberOfLines={2}>
@@ -186,7 +194,7 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RAIO.lg,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -202,10 +210,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  thumbImg: {
+    width: 56,
+    height: 56,
+    borderRadius: RAIO.sm,
+    borderWidth: 1,
+    flexShrink: 0,
+  },
   iconeBox: {
-    width: 48,
-    height: 48,
-    borderRadius: RAIO.md,
+    width: 56,
+    height: 56,
+    borderRadius: RAIO.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -285,13 +300,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RAIO.sm,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: RAIO.md,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBadgeTexto: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   metaTexto: {
@@ -300,9 +317,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   btnVender: {
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 38,
     paddingHorizontal: 14,
     borderRadius: RAIO.md,
     borderWidth: 1,

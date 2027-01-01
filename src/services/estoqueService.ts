@@ -311,6 +311,7 @@ export function mapAnuncioCombo(r: any, compraIds: string[] = []): AnuncioCombo 
     precoAnunciado: Number(r.preco_anunciado),
     compraIds: Array.from(new Set(compraIds.filter(Boolean))),
     observacao: r.observacao ?? '',
+    fotoUrl: r.foto_url ?? '',
     criadoEm: new Date(r.criado_em),
   };
 }
@@ -369,13 +370,39 @@ export async function salvarAnuncioCombo(
   id: string
 ): Promise<AnuncioCombo> {
   const compraIds = Array.from(new Set(dados.compraIds.filter(Boolean)));
+  const fotoUrl = (dados.fotoUrl ?? '').trim();
+
   const { data, error } = await supabase.rpc('salvar_anuncio_combo', {
     p_id: id,
     p_titulo: dados.titulo,
     p_preco_anunciado: dados.precoAnunciado,
     p_compra_ids: compraIds,
     p_observacao: dados.observacao ?? '',
+    p_foto_url: fotoUrl,
   });
+
+  // Fallback transparente caso o banco ainda esteja na 0009 (sem p_foto_url)
+  if (
+    error &&
+    (error.code === 'PGRST202' || /salvar_anuncio_combo|p_foto_url/i.test(error.message))
+  ) {
+    if (fotoUrl) {
+      throw new Error(
+        'Para salvar foto no anúncio em lote, execute supabase/migrations/0010_anuncio_combo_foto.sql no SQL Editor do Supabase.'
+      );
+    }
+    const fallback = await supabase.rpc('salvar_anuncio_combo', {
+      p_id: id,
+      p_titulo: dados.titulo,
+      p_preco_anunciado: dados.precoAnunciado,
+      p_compra_ids: compraIds,
+      p_observacao: dados.observacao ?? '',
+    });
+    lancar(fallback.error);
+    tabelaAnunciosIndisponivel = false;
+    return mapAnuncioCombo(fallback.data, compraIds);
+  }
+
   lancar(error);
   tabelaAnunciosIndisponivel = false;
   return mapAnuncioCombo(data, compraIds);

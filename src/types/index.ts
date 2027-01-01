@@ -73,6 +73,8 @@ export interface AnuncioCombo {
   compraIds: string[];
   /** Observação ou detalhes extras do anúncio */
   observacao: string;
+  /** Foto opcional do combo (URL no Storage ou data URL comprimida) */
+  fotoUrl?: string;
   /** Data de criação do anúncio */
   criadoEm: Date;
 }

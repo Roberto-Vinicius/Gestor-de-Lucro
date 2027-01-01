@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
+import { AnuncioComboDetalheModal } from '../../src/components/AnuncioComboDetalheModal';
 import { AnuncioLoteModal } from '../../src/components/AnuncioLoteModal';
 import { CardAnuncioCombo } from '../../src/components/CardAnuncioCombo';
 import { CardCompra } from '../../src/components/CardCompra';
@@ -60,7 +61,6 @@ import {
   itemEmEstoque,
   obterAnuncioComboDoItem,
   obterComprasAtivasDoAnuncioCombo,
-  somarCustoCompras,
   STATUS_ESTOQUE_ATIVOS,
   tipoCanonicoDoItem,
 } from '../../src/utils/lote';
@@ -411,6 +411,7 @@ export default function EstoqueScreen() {
               anuncioCombo={comboPorItem.get(c.id)}
               onPress={abrirDetalhe}
               onVender={abrirVenda}
+              onAbrirCombo={abrirDetalheCombo}
             />
           </View>
         );
@@ -425,6 +426,7 @@ export default function EstoqueScreen() {
               anuncioCombo={comboPorItem.get(par[0].id)}
               onPress={abrirDetalhe}
               onVender={abrirVenda}
+              onAbrirCombo={abrirDetalheCombo}
             />
           </View>
           {par[1] ? (
@@ -435,6 +437,7 @@ export default function EstoqueScreen() {
                 anuncioCombo={comboPorItem.get(par[1].id)}
                 onPress={abrirDetalhe}
                 onVender={abrirVenda}
+                onAbrirCombo={abrirDetalheCombo}
               />
             </View>
           ) : (
@@ -443,7 +446,7 @@ export default function EstoqueScreen() {
         </View>
       );
     },
-    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
+    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda, abrirDetalheCombo]
   );
 
   return (
@@ -978,182 +981,16 @@ export default function EstoqueScreen() {
         onSalvar={salvarAnuncioLote}
       />
 
-      {/* Detalhes do anúncio em lote */}
-      <AnimatedSheetModal
+      {/* Detalhes / Preview do anúncio em lote */}
+      <AnuncioComboDetalheModal
         visible={modalComboAberto}
+        anuncio={anuncioDetalhe}
+        itens={itensDoAnuncioDetalhe}
         onClose={() => setModalComboAberto(false)}
-      >
-        {anuncioDetalhe && (() => {
-          const custoCombo = somarCustoCompras(itensDoAnuncioDetalhe);
-          const projCombo = calcularLucro(custoCombo, anuncioDetalhe.precoAnunciado);
-          return (
-            <ScrollView contentContainerStyle={styles.modalScroll}>
-              <View style={styles.modalHeader}>
-                <View
-                  style={[
-                    styles.modalMonograma,
-                    { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
-                  ]}
-                >
-                  <AppIcon name="layers-outline" size={22} color={cores.primaria} />
-                </View>
-
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.modalTitulo, { color: cores.texto }]}>
-                    {anuncioDetalhe.titulo}
-                  </Text>
-                  <Text style={[styles.modalSub, { color: cores.textoSecundario }]}>
-                    Anúncio em lote · {itensDoAnuncioDetalhe.length}{' '}
-                    {itensDoAnuncioDetalhe.length === 1 ? 'item' : 'itens'} ·{' '}
-                    {formatarDataBr(anuncioDetalhe.criadoEm)}
-                  </Text>
-                </View>
-
-                <Pressable
-                  style={[
-                    styles.modalClose,
-                    { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                  ]}
-                  onPress={() => setModalComboAberto(false)}
-                >
-                  <AppIcon name="close" size={20} color={cores.texto} />
-                </Pressable>
-              </View>
-
-              <View
-                style={[
-                  styles.detalheCard,
-                  { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-                ]}
-              >
-                <View style={styles.detalheLinha}>
-                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                    Preço anunciado do combo
-                  </Text>
-                  <Text style={[styles.detalheValor, { color: cores.primaria }]}>
-                    {formatarMoeda(anuncioDetalhe.precoAnunciado)}
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.detalheLinha,
-                    { borderTopWidth: 1, borderTopColor: cores.divisor, paddingTop: 10 },
-                  ]}
-                >
-                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                    Custo total dos itens
-                  </Text>
-                  <Text style={[styles.detalheValor, { color: cores.texto }]}>
-                    {formatarMoeda(custoCombo)}
-                  </Text>
-                </View>
-
-                <View style={styles.detalheLinha}>
-                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                    Lucro potencial do combo
-                  </Text>
-                  <Text
-                    style={[
-                      styles.detalheValor,
-                      { color: projCombo.lucro < 0 ? cores.erro : cores.primariaTexto },
-                    ]}
-                  >
-                    {projCombo.lucro >= 0 ? '+' : ''}
-                    {formatarMoeda(projCombo.lucro)}
-                    {custoCombo > 0
-                      ? ` (${formatarPorcentagem(projCombo.margem, 1)})`
-                      : ' · custo zero'}
-                  </Text>
-                </View>
-
-                <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
-                  <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                    Itens incluídos (valor não rateado)
-                  </Text>
-                  {itensDoAnuncioDetalhe.map((it) => (
-                    <View key={it.id} style={styles.comboItemDetalheLinha}>
-                      <Text
-                        style={[styles.comboItemDetalheNome, { color: cores.texto }]}
-                        numberOfLines={1}
-                      >
-                        {it.nomeProduto}
-                      </Text>
-                      <Text style={[styles.comboItemDetalheCusto, { color: cores.textoSecundario }]}>
-                        {formatarMoeda(it.valorCompra)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-
-                {anuncioDetalhe.observacao ? (
-                  <View style={[styles.detalheBloco, { borderTopColor: cores.divisor }]}>
-                    <Text style={[styles.detalheLabel, { color: cores.textoSecundario }]}>
-                      Observação
-                    </Text>
-                    <Text style={[styles.detalheTxt, { color: cores.texto }]}>
-                      {anuncioDetalhe.observacao}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <Pressable
-                style={(state) => {
-                  const { ativo } = estaInteragindo(state);
-                  return [
-                    styles.modalBtnPrimario,
-                    { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
-                  ];
-                }}
-                onPress={() => abrirVendaCombo(anuncioDetalhe, itensDoAnuncioDetalhe)}
-              >
-                <Text style={[styles.modalBtnTxt, { color: cores.textoSobrePrimaria }]}>
-                  Vender combo ({formatarMoeda(anuncioDetalhe.precoAnunciado)})
-                </Text>
-              </Pressable>
-
-              <View style={styles.modalAcoesSec}>
-                <Pressable
-                  style={(state) => {
-                    const { pressed, hovered, ativo } = estaInteragindo(state);
-                    return [
-                      styles.modalBtnSec,
-                      {
-                        backgroundColor: pressed
-                          ? cores.fundoPressionado
-                          : hovered
-                            ? cores.primariaSuave
-                            : cores.fundoCard,
-                        borderColor: ativo ? cores.primaria : cores.bordaForte,
-                      },
-                    ];
-                  }}
-                  onPress={() => abrirEdicaoCombo(anuncioDetalhe)}
-                >
-                  <Text style={[styles.modalBtnSecTxt, { color: cores.texto }]}>Editar</Text>
-                </Pressable>
-
-                <Pressable
-                  style={(state) => {
-                    const { ativo } = estaInteragindo(state);
-                    return [
-                      styles.modalBtnSec,
-                      {
-                        backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
-                        borderColor: ativo ? cores.erro : cores.erroBorda,
-                      },
-                    ];
-                  }}
-                  onPress={() => confirmarExclusaoCombo(anuncioDetalhe)}
-                >
-                  <Text style={[styles.modalBtnSecTxt, { color: cores.erro }]}>Remover</Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          );
-        })()}
-      </AnimatedSheetModal>
+        onVenderCombo={abrirVendaCombo}
+        onEditar={abrirEdicaoCombo}
+        onRemover={confirmarExclusaoCombo}
+      />
     </SafeAreaView>
   );
 }

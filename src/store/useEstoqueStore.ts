@@ -560,6 +560,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
         compraIds: ids,
         observacao: (dados.observacao ?? '').trim(),
+        fotoUrl: (dados.fotoUrl ?? '').trim(),
         criadoEm: new Date(),
       };
 
@@ -590,6 +591,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
             precoAnunciado: anuncio.precoAnunciado,
             compraIds: anuncio.compraIds,
             observacao: anuncio.observacao,
+            fotoUrl: anuncio.fotoUrl,
           },
         },
       ]);
@@ -623,6 +625,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
               precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
               compraIds: ids,
               observacao: (dados.observacao ?? '').trim(),
+              fotoUrl: (dados.fotoUrl ?? '').trim(),
             }
           : a
       );
@@ -654,6 +657,7 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
             precoAnunciado: Math.round(dados.precoAnunciado * 100) / 100,
             compraIds: ids,
             observacao: (dados.observacao ?? '').trim(),
+            fotoUrl: (dados.fotoUrl ?? '').trim(),
           },
         },
       ]);

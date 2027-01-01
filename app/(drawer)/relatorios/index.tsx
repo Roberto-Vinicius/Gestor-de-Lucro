@@ -595,16 +595,16 @@ export default function RelatoriosScreen() {
                         styles.pillTempo,
                         {
                           backgroundColor: alerta
-                            ? cores.avisoSuave
+                            ? cores.erroSuave
                             : cores.primariaSuave,
-                          borderColor: alerta ? cores.avisoBorda : cores.primariaBorda,
+                          borderColor: alerta ? cores.erroBorda : cores.primariaBorda,
                         },
                       ]}
                     >
                       <Text
                         style={[
                           styles.pillTempoTexto,
-                          { color: alerta ? cores.aviso : cores.primariaTexto },
+                          { color: alerta ? cores.erro : cores.primariaTexto },
                         ]}
                       >
                         {formatarTempoEstoque(diasEmEstoque)}

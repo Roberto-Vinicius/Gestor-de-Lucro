@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../src/components/AnimatedSheetModal';
+import { AnuncioComboDetalheModal } from '../../src/components/AnuncioComboDetalheModal';
 import { CardCompra } from '../../src/components/CardCompra';
 import {
   BotaoFiltros,
@@ -53,6 +54,7 @@ import {
   anuncioComboAtivo,
   infoTipoItem,
   itemEmEstoque,
+  obterComprasAtivasDoAnuncioCombo,
   STATUS_ESTOQUE_ATIVOS,
   tipoCanonicoDoItem,
 } from '../../src/utils/lote';
@@ -103,6 +105,8 @@ export default function DashboardScreen() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [itemDetalhe, setItemDetalhe] = useState<Compra | null>(null);
   const [modalDetalheAberto, setModalDetalheAberto] = useState(false);
+  const [anuncioComboDetalheId, setAnuncioComboDetalheId] = useState<string | null>(null);
+  const [modalComboAberto, setModalComboAberto] = useState(false);
   const [alertaParadoFechado, setAlertaParadoFechado] = useState(false);
   const [modalParadosAberto, setModalParadosAberto] = useState(false);
   const [sugestaoMuse, setSugestaoMuse] = useState<SugestaoPrecoMuse | null>(null);
@@ -326,6 +330,43 @@ export default function DashboardScreen() {
     return pares;
   }, [comprasDisponiveis, isDesktop]);
 
+  const abrirDetalheCombo = useCallback((anuncio: AnuncioCombo) => {
+    setAnuncioComboDetalheId(anuncio.id);
+    setModalComboAberto(true);
+  }, []);
+
+  const abrirVendaCombo = useCallback(
+    (anuncio: AnuncioCombo, itens: Compra[]) => {
+      setModalComboAberto(false);
+      const idsAtivos = itens.map((c) => c.id);
+      if (idsAtivos.length === 0) return;
+      router.push({
+        pathname: '/(drawer)/venda/nova',
+        params: {
+          compraIds: idsAtivos.join(','),
+          precoSugerido: String(anuncio.precoAnunciado),
+        },
+      });
+    },
+    [router]
+  );
+
+  const anuncioComboDetalhe = useMemo(
+    () =>
+      anuncioComboDetalheId
+        ? anunciosCombo.find((a) => a.id === anuncioComboDetalheId) ?? null
+        : null,
+    [anunciosCombo, anuncioComboDetalheId]
+  );
+
+  const itensDoComboDetalhe = useMemo(
+    () =>
+      anuncioComboDetalhe
+        ? obterComprasAtivasDoAnuncioCombo(anuncioComboDetalhe, compras)
+        : [],
+    [anuncioComboDetalhe, compras]
+  );
+
   const renderLinhaCompra = useCallback(
     ({ item: par }: { item: Compra[] }) => {
       if (!isDesktop) {
@@ -338,6 +379,7 @@ export default function DashboardScreen() {
               anuncioCombo={comboPorItem.get(c.id)}
               onPress={abrirDetalhe}
               onVender={abrirVenda}
+              onAbrirCombo={abrirDetalheCombo}
             />
           </View>
         );
@@ -352,6 +394,7 @@ export default function DashboardScreen() {
               anuncioCombo={comboPorItem.get(par[0].id)}
               onPress={abrirDetalhe}
               onVender={abrirVenda}
+              onAbrirCombo={abrirDetalheCombo}
             />
           </View>
           {par[1] ? (
@@ -362,6 +405,7 @@ export default function DashboardScreen() {
                 anuncioCombo={comboPorItem.get(par[1].id)}
                 onPress={abrirDetalhe}
                 onVender={abrirVenda}
+                onAbrirCombo={abrirDetalheCombo}
               />
             </View>
           ) : (
@@ -370,7 +414,7 @@ export default function DashboardScreen() {
         </View>
       );
     },
-    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda]
+    [isDesktop, alertaDiasEstoque, comboPorItem, abrirDetalhe, abrirVenda, abrirDetalheCombo]
   );
 
   if (status === 'carregando' && compras.length === 0) {
@@ -624,51 +668,57 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {/* Alerta dispensável de itens parados */}
+            {/* Alerta dispensável de itens parados (vermelho) */}
             {itensParadosCount > 0 && !alertaParadoFechado && (
               <View
                 style={[
                   styles.alertaParado,
                   {
-                    backgroundColor: cores.avisoSuave,
-                    borderColor: cores.avisoBorda,
+                    backgroundColor: cores.erroSuave,
+                    borderColor: cores.erroBorda,
                   },
                 ]}
               >
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.alertaParadoConteudo,
-                    pressed && { opacity: 0.72 },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered } = estaInteragindo(state);
+                    return [
+                      styles.alertaParadoConteudo,
+                      (pressed || hovered) && { opacity: 0.78 },
+                    ];
+                  }}
                   onPress={() => setModalParadosAberto(true)}
                   accessibilityRole="button"
                   accessibilityLabel={`Ver ${itensParadosCount} itens há mais de ${alertaDiasEstoque} dias em estoque`}
                 >
-                  <AppIcon name="time-outline" size={17} color={cores.aviso} />
-                  <Text style={[styles.alertaParadoTexto, { color: cores.aviso }]}>
+                  <AppIcon name="time-outline" size={17} color={cores.erro} />
+                  <Text style={[styles.alertaParadoTexto, { color: cores.erro }]}>
                     {itensParadosCount}{' '}
                     {itensParadosCount === 1
                       ? `item há mais de ${alertaDiasEstoque} dias em estoque`
                       : `itens há mais de ${alertaDiasEstoque} dias em estoque`}
                   </Text>
-                  <Text style={[styles.alertaParadoAcao, { color: cores.aviso }]}>Ver</Text>
+                  <Text style={[styles.alertaParadoAcao, { color: cores.erro }]}>Ver</Text>
                 </Pressable>
 
                 <View
-                  style={[styles.alertaParadoDivisor, { backgroundColor: cores.avisoBorda }]}
+                  style={[styles.alertaParadoDivisor, { backgroundColor: cores.erroBorda }]}
                 />
 
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.alertaParadoFechar,
-                    pressed && { opacity: 0.65 },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered } = estaInteragindo(state);
+                    return [
+                      styles.alertaParadoFechar,
+                      (pressed || hovered) && { backgroundColor: cores.erroBorda },
+                    ];
+                  }}
                   onPress={() => setAlertaParadoFechado(true)}
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel="Fechar alerta de itens parados"
                 >
-                  <AppIcon name="close" size={16} color={cores.aviso} />
+                  <AppIcon name="close" size={16} color={cores.erro} />
                 </Pressable>
               </View>
             )}
@@ -1261,7 +1311,7 @@ export default function DashboardScreen() {
                     <Text style={[styles.paradosNome, { color: cores.texto }]} numberOfLines={1}>
                       {item.nomeProduto}
                     </Text>
-                    <Text style={[styles.paradosDias, { color: cores.aviso }]}>
+                    <Text style={[styles.paradosDias, { color: cores.erro }]}>
                       {formatarTempoEstoque(dias)} · {formatarDataBr(item.dataCompra)}
                     </Text>
                   </View>
@@ -1298,6 +1348,14 @@ export default function DashboardScreen() {
           </View>
         </View>
       </AnimatedSheetModal>
+      {/* Modal de preview do combo ao tocar no botão "Combo: ..." do card */}
+      <AnuncioComboDetalheModal
+        visible={modalComboAberto}
+        anuncio={anuncioComboDetalhe}
+        itens={itensDoComboDetalhe}
+        onClose={() => setModalComboAberto(false)}
+        onVenderCombo={abrirVendaCombo}
+      />
     </SafeAreaView>
   );
 }

@@ -165,15 +165,29 @@ export function ConfirmDialog() {
               style={[
                 styles.iconeBox,
                 {
-                  backgroundColor: ehDestrutivo ? cores.erroSuave : cores.primariaSuave,
-                  borderColor: ehDestrutivo ? cores.erroBorda : cores.primariaBorda,
+                  backgroundColor: ehDestrutivo
+                    ? cores.erroSuave
+                    : snapshot.tipo === 'aviso'
+                      ? cores.avisoSuave
+                      : cores.primariaSuave,
+                  borderColor: ehDestrutivo
+                    ? cores.erroBorda
+                    : snapshot.tipo === 'aviso'
+                      ? cores.avisoBorda
+                      : cores.primariaBorda,
                 },
               ]}
             >
               <AppIcon
                 name={iconeDoDialogo(snapshot)}
                 size={20}
-                color={ehDestrutivo ? cores.erro : cores.primaria}
+                color={
+                  ehDestrutivo
+                    ? cores.erro
+                    : snapshot.tipo === 'aviso'
+                      ? cores.aviso
+                      : cores.primaria
+                }
               />
             </View>
 

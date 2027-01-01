@@ -97,6 +97,7 @@ Todas as migrations estão em `supabase/migrations/` (idempotentes):
 - `0007_lootledger.sql` *(6 tipos de item, `categoria`, `preco_anunciado`, `foto_url`, status, `canal_venda`, `custos_venda`)*
 - `0008_storage_fotos.sql` *(bucket `fotos-itens` no Supabase Storage com limite 5 MB, JPEG/PNG/WebP e RLS por pasta `auth.uid()`)*
 - `0009_anuncios_combo.sql` *(tabelas `anuncios_combo` + `anuncio_combo_itens` com RLS e RPCs `salvar_anuncio_combo` / `excluir_anuncio_combo` para anúncios em lote com preço único do combo)*
+- `0010_anuncio_combo_foto.sql` *(coluna `foto_url` em `anuncios_combo` e atualização da RPC `salvar_anuncio_combo` para foto de capa no preview do combo)*
 
 ---
 

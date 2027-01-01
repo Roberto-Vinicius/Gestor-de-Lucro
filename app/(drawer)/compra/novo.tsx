@@ -70,6 +70,7 @@ interface ItemLoteForm {
   tipo: TipoItemCanonico;
   valorStr: string;
   detalhes: string;
+  fotoUrl: string;
 }
 
 const ATALHOS_ACESSORIOS = [
@@ -93,6 +94,7 @@ function criarItemLote(
     tipo,
     valorStr,
     detalhes: '',
+    fotoUrl: '',
   };
 }
 
@@ -151,6 +153,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
   );
   const [fotoUrl, setFotoUrl] = useState(() => emEdicao?.fotoUrl ?? '');
   const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [enviandoFotoLoteChave, setEnviandoFotoLoteChave] = useState<string | null>(null);
   const [detalhes, setDetalhes] = useState(() => emEdicao?.detalhes ?? '');
   const [observacao, setObservacao] = useState(() => emEdicao?.observacao ?? '');
   const [salvando, setSalvando] = useState(false);
@@ -180,6 +183,32 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
 
   const atualizarItemLote = (chave: string, patch: Partial<ItemLoteForm>) => {
     setItensLote((prev) => prev.map((it) => (it.chave === chave ? { ...it, ...patch } : it)));
+  };
+
+  const selecionarFotoItemLote = async (
+    chave: string,
+    origem: 'galeria' | 'camera'
+  ) => {
+    if (enviandoFotoLoteChave) return;
+    setEnviandoFotoLoteChave(chave);
+    try {
+      const img = await escolherFotoItem(origem);
+      if (!img) return;
+      atualizarItemLote(chave, { fotoUrl: img.url });
+      mostrarSnackbar(
+        img.armazenamento === 'storage'
+          ? 'Foto do item enviada.'
+          : 'Foto do item anexada.',
+        'sucesso'
+      );
+    } catch (e) {
+      mostrarSnackbar(
+        e instanceof Error ? e.message : 'Não foi possível selecionar a foto.',
+        'erro'
+      );
+    } finally {
+      setEnviandoFotoLoteChave(null);
+    }
   };
 
   const removerItemLote = (chave: string) => {
@@ -379,6 +408,7 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
         valorCompra: desmaskMoeda(it.valorStr),
         detalhes: it.detalhes.trim(),
         observacao: observacao.trim(),
+        fotoUrl: it.fotoUrl.trim(),
         dataCompra: dataObj,
         status: 'disponível',
         tipo: it.tipo,
@@ -1399,6 +1429,113 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                     value={item.detalhes}
                     onChangeText={(txt) => atualizarItemLote(item.chave, { detalhes: txt })}
                   />
+
+                  {/* Foto opcional do item do lote */}
+                  {item.fotoUrl ? (
+                    <View
+                      style={[
+                        styles.fotoPreviewRow,
+                        { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                      ]}
+                    >
+                      <Image
+                        source={{ uri: item.fotoUrl }}
+                        style={[styles.fotoThumb, { borderColor: cores.borda }]}
+                        resizeMode="cover"
+                      />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={[styles.fotoTitulo, { color: cores.texto }]}>
+                          {enviandoFotoLoteChave === item.chave
+                            ? 'Enviando foto...'
+                            : 'Foto anexada'}
+                        </Text>
+                        <View style={styles.fotoAcoesInline}>
+                          <Pressable
+                            disabled={enviandoFotoLoteChave !== null}
+                            onPress={() =>
+                              void selecionarFotoItemLote(item.chave, 'galeria')
+                            }
+                          >
+                            <Text style={[styles.fotoLink, { color: cores.primaria }]}>
+                              Trocar
+                            </Text>
+                          </Pressable>
+                          <Pressable
+                            disabled={enviandoFotoLoteChave !== null}
+                            onPress={() =>
+                              atualizarItemLote(item.chave, { fotoUrl: '' })
+                            }
+                          >
+                            <Text style={[styles.fotoLink, { color: cores.erro }]}>
+                              Remover
+                            </Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    </View>
+                  ) : (
+                    <View style={styles.fotoBotoesRow}>
+                      <Pressable
+                        disabled={enviandoFotoLoteChave !== null}
+                        style={(state) => {
+                          const { pressed, hovered, ativo } = estaInteragindo(state);
+                          return [
+                            styles.btnFoto,
+                            {
+                              backgroundColor: pressed
+                                ? cores.fundoPressionado
+                                : hovered
+                                  ? cores.primariaSuave
+                                  : cores.fundoInput,
+                              borderColor: ativo ? cores.primaria : cores.bordaForte,
+                              opacity: enviandoFotoLoteChave === item.chave ? 0.6 : 1,
+                            },
+                          ];
+                        }}
+                        onPress={() =>
+                          void selecionarFotoItemLote(item.chave, 'galeria')
+                        }
+                        accessibilityRole="button"
+                      >
+                        {enviandoFotoLoteChave === item.chave && (
+                          <ActivityIndicator size="small" color={cores.primaria} />
+                        )}
+                        <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
+                          {enviandoFotoLoteChave === item.chave
+                            ? 'Enviando...'
+                            : 'Escolher foto'}
+                        </Text>
+                      </Pressable>
+                      {Platform.OS !== 'web' && (
+                        <Pressable
+                          disabled={enviandoFotoLoteChave !== null}
+                          style={(state) => {
+                            const { pressed, hovered, ativo } = estaInteragindo(state);
+                            return [
+                              styles.btnFoto,
+                              {
+                                backgroundColor: pressed
+                                  ? cores.fundoPressionado
+                                  : hovered
+                                    ? cores.primariaSuave
+                                    : cores.fundoInput,
+                                borderColor: ativo ? cores.primaria : cores.bordaForte,
+                                opacity: enviandoFotoLoteChave === item.chave ? 0.6 : 1,
+                              },
+                            ];
+                          }}
+                          onPress={() =>
+                            void selecionarFotoItemLote(item.chave, 'camera')
+                          }
+                          accessibilityRole="button"
+                        >
+                          <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
+                            Câmera
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  )}
                 </Animated.View>
               ))}
 

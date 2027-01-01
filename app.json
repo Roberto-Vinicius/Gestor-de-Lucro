@@ -24,7 +24,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#60A5FA"
+        "backgroundColor": "#E09A34"
       },
       "package": "com.roberto.estoque"
     },

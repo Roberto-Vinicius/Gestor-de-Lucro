@@ -5,13 +5,13 @@
  * visualizar o resumo ao vivo (lucro, faturamento, compras e estoque) e imprimir/salvar em PDF.
  */
 
+import * as Print from 'expo-print';
 import { AppIcon } from './AppIcon';
 import React, { useMemo, useState } from 'react';
 import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -26,7 +26,6 @@ import {
   formatarMesAno,
   montarDadosRelatorioMensal,
   montarHtmlRelatorioMensal,
-  montarTextoRelatorioMensal,
   type FiltroStatusRelatorio,
   type FiltroTipoRelatorio,
 } from '../utils/relatorioImpressao';
@@ -183,13 +182,12 @@ function RelatorioImprimirConteudo({
     }
 
     try {
-      const texto = montarTextoRelatorioMensal(dados, compras);
-      await Share.share({
-        title: `Relatório ${dados.labelMesAno} — LootLedger`,
-        message: texto,
-      });
-    } catch {
-      mostrarSnackbar('Não foi possível compartilhar o relatório.', 'erro');
+      const html = montarHtmlRelatorioMensal(dados, compras);
+      await Print.printAsync({ html });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (/cancel/i.test(msg)) return;
+      mostrarSnackbar('Não foi possível abrir a impressão no dispositivo.', 'erro');
     }
   };
 
@@ -599,7 +597,7 @@ function RelatorioImprimirConteudo({
           accessibilityRole="button"
         >
           <Text style={[styles.btnPrimarioTxt, { color: cores.textoSobrePrimaria }]}>
-            {Platform.OS === 'web' ? 'Imprimir / Salvar PDF' : 'Compartilhar / Imprimir'}
+            Imprimir / Salvar PDF
           </Text>
         </Pressable>
       </View>

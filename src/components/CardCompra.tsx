@@ -7,7 +7,7 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO, SOMBRA_CARD } from '../constants';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
@@ -29,21 +29,22 @@ interface Props {
   anuncioCombo?: AnuncioCombo;
   onPress?: (compra: Compra) => void;
   onVender?: (compra: Compra) => void;
+  onAbrirCombo?: (anuncio: AnuncioCombo) => void;
 }
 
 export function CardCompra({
   compra,
-  alertaDias = 30,
   anuncioCombo,
   onPress,
   onVender,
+  onAbrirCombo,
 }: Props) {
   const { cores } = useTheme();
   const isDesktop = useIsDesktop();
   const isVendido = compra.status === 'vendido';
   const infoTipo = infoTipoItem(compra);
   const dias = calcularDiasEntre(compra.dataCompra);
-  const paradoMuitoTempo = !isVendido && dias >= alertaDias;
+  const emCombo = Boolean(anuncioCombo && !isVendido);
 
   const temAnuncio =
     typeof compra.precoAnunciado === 'number' &&
@@ -79,7 +80,7 @@ export function CardCompra({
         SOMBRA_CARD,
         {
           backgroundColor: cores.fundoCard,
-          borderColor: paradoMuitoTempo ? cores.avisoBorda : cores.borda,
+          borderColor: cores.borda,
         },
         isVendido && styles.cardVendido,
       ]}
@@ -225,48 +226,106 @@ export function CardCompra({
 
         {/* Rodapé padronizado */}
         <View style={[styles.linhaRodape, { borderTopColor: cores.divisor }]}>
-          <Pressable
-            style={({ pressed }) => [styles.statusArea, pressed && styles.pressionado]}
-            onPress={() => onPress?.(compra)}
-            accessibilityRole="button"
-            accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
-          >
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
-              ]}
+          {emCombo && anuncioCombo ? (
+            <View style={styles.statusArea}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.statusBadge,
+                  { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
+                  pressed && styles.pressionado,
+                ]}
+                onPress={() => onPress?.(compra)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
+              >
+                <Text
+                  style={[
+                    styles.statusBadgeTexto,
+                    isDesktop && styles.statusBadgeTextoDesktop,
+                    { color: statusEstilo.txt },
+                  ]}
+                >
+                  {labelStatusItem(compra.status)}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.btnComboPreview,
+                    {
+                      backgroundColor: pressed
+                        ? cores.primariaEscura
+                        : hovered
+                          ? cores.primaria
+                          : cores.primariaSuave,
+                      borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                    },
+                  ];
+                }}
+                onPress={() =>
+                  onAbrirCombo ? onAbrirCombo(anuncioCombo) : onPress?.(compra)
+                }
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir preview do combo ${anuncioCombo.titulo}`}
+              >
+                {(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return (
+                    <Text
+                      style={[
+                        styles.btnComboPreviewTexto,
+                        isDesktop && styles.textoPequenoDesktop,
+                        { color: ativo ? cores.textoSobrePrimaria : cores.primariaTexto },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      Combo: {anuncioCombo.titulo}
+                    </Text>
+                  );
+                }}
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              style={({ pressed }) => [styles.statusArea, pressed && styles.pressionado]}
+              onPress={() => onPress?.(compra)}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
             >
-              <Text
+              <View
                 style={[
-                  styles.statusBadgeTexto,
-                  isDesktop && styles.statusBadgeTextoDesktop,
-                  { color: statusEstilo.txt },
+                  styles.statusBadge,
+                  { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
                 ]}
               >
-                {labelStatusItem(compra.status)}
-              </Text>
-            </View>
+                <Text
+                  style={[
+                    styles.statusBadgeTexto,
+                    isDesktop && styles.statusBadgeTextoDesktop,
+                    { color: statusEstilo.txt },
+                  ]}
+                >
+                  {labelStatusItem(compra.status)}
+                </Text>
+              </View>
 
-            <Text
-              style={[
-                styles.tempoTexto,
-                isDesktop && styles.textoPequenoDesktop,
-                { color: paradoMuitoTempo ? cores.aviso : cores.textoSecundario },
-              ]}
-              numberOfLines={1}
-            >
-              {isVendido
-                ? formatarDataBr(compra.dataCompra)
-                : temAnuncio && projecao
-                  ? `${projecao.lucro >= 0 ? '+' : ''}${formatarMoeda(projecao.lucro)} pot. · ${formatarTempoEstoque(dias)}`
-                  : anuncioCombo
-                    ? `No combo: ${anuncioCombo.titulo}`
-                    : paradoMuitoTempo
-                      ? `Parado ${formatarTempoEstoque(dias)}`
-                      : formatarTempoEstoque(dias)}
-            </Text>
-          </Pressable>
+              <Text
+                style={[
+                  styles.tempoTexto,
+                  isDesktop && styles.textoPequenoDesktop,
+                  { color: cores.textoSecundario },
+                ]}
+                numberOfLines={1}
+              >
+                {isVendido
+                  ? formatarDataBr(compra.dataCompra)
+                  : formatarTempoEstoque(dias)}
+              </Text>
+            </Pressable>
+          )}
 
           {!isVendido && onVender ? (
             <Pressable
@@ -324,7 +383,7 @@ export function CardCompra({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RAIO.lg,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -346,14 +405,14 @@ const styles = StyleSheet.create({
   thumbImg: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.sm,
     borderWidth: 1,
     flexShrink: 0,
   },
   monogramaBox: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -436,18 +495,34 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RAIO.sm,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: RAIO.md,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBadgeTexto: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   statusBadgeTextoDesktop: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '600',
+  },
+  btnComboPreview: {
+    height: 36,
+    paddingHorizontal: 11,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 1,
+  },
+  btnComboPreviewTexto: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: FONTES.sans,
   },
   tempoTexto: {
     fontSize: 12,
@@ -455,9 +530,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   btnVender: {
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 38,
     paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,

@@ -95,6 +95,7 @@ export interface AnuncioComboJson {
   precoAnunciado: number;
   compraIds: string[];
   observacao: string;
+  fotoUrl?: string;
 }
 
 export type Op = { opId: string } & (
@@ -238,6 +239,7 @@ export async function lerCache(
             ...a,
             compraIds: Array.isArray(a.compraIds) ? a.compraIds : [],
             observacao: a.observacao ?? '',
+            fotoUrl: a.fotoUrl ?? '',
             criadoEm: new Date(a.criadoEm),
           }))
         : [],

@@ -3,6 +3,7 @@
  * @description Gaveta de pré-visualização e emissão de comprovante/nota de venda (Imprimir/PDF, WhatsApp e Copiar).
  */
 
+import * as Print from 'expo-print';
 import { AppIcon } from './AppIcon';
 import React, { useMemo } from 'react';
 import {
@@ -94,15 +95,14 @@ export function NotaVendaModal({
       return;
     }
 
-    // Android / iOS: compartilha comprovante formatado (WhatsApp, PDF/Impressora do sistema, Email)
+    // Android / iOS: impressão nativa do sistema (permite imprimir direto ou Salvar como PDF)
     try {
-      const texto = montarTextoNotaVenda({ venda, itens });
-      await Share.share({
-        title: `Comprovante ${codigo} — LootLedger`,
-        message: texto,
-      });
-    } catch {
-      mostrarSnackbar('Não foi possível compartilhar o comprovante.', 'erro');
+      const html = montarHtmlNotaVenda({ venda, itens });
+      await Print.printAsync({ html });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (/cancel/i.test(msg)) return;
+      mostrarSnackbar('Não foi possível abrir a impressão no dispositivo.', 'erro');
     }
   };
 
@@ -337,13 +337,8 @@ export function NotaVendaModal({
               onPress={() => void imprimirOuPdf()}
               accessibilityRole="button"
             >
-              <AppIcon
-                name={Platform.OS === 'web' ? 'print-outline' : 'share-social-outline'}
-                size={18}
-                color={cores.textoSobrePrimaria}
-              />
               <Text style={[styles.btnPrimarioTexto, { color: cores.textoSobrePrimaria }]}>
-                {Platform.OS === 'web' ? 'Imprimir / Salvar PDF' : 'Compartilhar nota'}
+                Imprimir / Salvar PDF
               </Text>
             </Pressable>
 
@@ -362,7 +357,6 @@ export function NotaVendaModal({
                 onPress={() => void enviarWhatsApp()}
                 accessibilityRole="button"
               >
-                <AppIcon name="logo-whatsapp" size={17} color={cores.sucesso} />
                 <Text style={[styles.btnSecTexto, { color: cores.sucesso }]}>WhatsApp</Text>
               </Pressable>
 
@@ -384,9 +378,8 @@ export function NotaVendaModal({
                 onPress={() => void copiarOuCompartilhar()}
                 accessibilityRole="button"
               >
-                <AppIcon name="copy-outline" size={17} color={cores.primaria} />
                 <Text style={[styles.btnSecTexto, { color: cores.texto }]}>
-                  {Platform.OS === 'web' ? 'Copiar texto' : 'Enviar texto'}
+                  {Platform.OS === 'web' ? 'Copiar texto' : 'Compartilhar texto'}
                 </Text>
               </Pressable>
             </View>

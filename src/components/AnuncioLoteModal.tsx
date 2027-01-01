@@ -9,6 +9,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,8 +19,10 @@ import {
 } from 'react-native';
 import { ESPACAMENTO, estaInteragindo, FONTES, RAIO } from '../constants';
 import { useTheme } from '../store/useThemeStore';
+import { useUIStore } from '../store/useUIStore';
 import type { AnuncioCombo, Compra, NovoAnuncioCombo } from '../types';
 import { calcularPrecoPorMargem, formatarMoeda, formatarPorcentagem } from '../utils/format';
+import { escolherFotoItem } from '../utils/imagem';
 import {
   anuncioComboAtivo,
   gerarTituloAnuncioCombo,
@@ -74,6 +77,7 @@ function AnuncioLoteForm({
   onSalvar,
 }: Omit<Props, 'visible'>) {
   const { cores } = useTheme();
+  const { mostrarSnackbar } = useUIStore();
   const itensDisponiveis = useMemo(() => compras.filter(itemEmEstoque), [compras]);
 
   const [busca, setBusca] = useState('');
@@ -91,6 +95,8 @@ function AnuncioLoteForm({
       : ''
   );
   const [observacao, setObservacao] = useState(() => anuncioEmEdicao?.observacao ?? '');
+  const [fotoUrl, setFotoUrl] = useState(() => anuncioEmEdicao?.fotoUrl ?? '');
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   // Mapa de itens já vinculados a OUTROS combos ativos (evita conflito de anúncio)
@@ -157,8 +163,39 @@ function AnuncioLoteForm({
     setPrecoStr(maskMoeda(String(Math.round(valor * 100))));
   };
 
+  const fotosDosItensSelecionados = useMemo(
+    () =>
+      itensSelecionados.filter(
+        (c) => Boolean(c.fotoUrl && c.fotoUrl.trim().length > 0)
+      ),
+    [itensSelecionados]
+  );
+
+  const selecionarFotoCombo = async (origem: 'galeria' | 'camera') => {
+    if (enviandoFoto) return;
+    setEnviandoFoto(true);
+    try {
+      const img = await escolherFotoItem(origem);
+      if (!img) return;
+      setFotoUrl(img.url);
+      mostrarSnackbar(
+        img.armazenamento === 'storage'
+          ? 'Foto do combo enviada.'
+          : 'Foto do combo anexada.',
+        'sucesso'
+      );
+    } catch (e) {
+      mostrarSnackbar(
+        e instanceof Error ? e.message : 'Não foi possível selecionar a foto.',
+        'erro'
+      );
+    } finally {
+      setEnviandoFoto(false);
+    }
+  };
+
   const podeSalvar =
-    !salvando && itensSelecionados.length >= 2 && precoNum > 0;
+    !salvando && !enviandoFoto && itensSelecionados.length >= 2 && precoNum > 0;
 
   const handleSalvar = async () => {
     if (!podeSalvar) return;
@@ -171,6 +208,7 @@ function AnuncioLoteForm({
           precoAnunciado: precoNum,
           compraIds: itensSelecionados.map((c) => c.id),
           observacao: observacao.trim(),
+          fotoUrl: fotoUrl.trim(),
         },
         anuncioEmEdicao?.id
       );
@@ -420,6 +458,139 @@ function AnuncioLoteForm({
                 accessibilityLabel="Título do combo"
               />
             </View>
+          </View>
+
+          <View style={styles.campo}>
+            <Text style={[styles.label, { color: cores.texto }]}>
+              Foto do lote (opcional)
+            </Text>
+
+            {fotoUrl ? (
+              <View
+                style={[
+                  styles.fotoPreviewRow,
+                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
+                ]}
+              >
+                <Image
+                  source={{ uri: fotoUrl }}
+                  style={[styles.fotoThumb, { borderColor: cores.borda }]}
+                  resizeMode="cover"
+                />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[styles.fotoTitulo, { color: cores.texto }]}>
+                    {enviandoFoto ? 'Enviando foto...' : 'Foto do lote anexada'}
+                  </Text>
+                  <View style={styles.fotoAcoesInline}>
+                    <Pressable
+                      disabled={enviandoFoto}
+                      onPress={() => void selecionarFotoCombo('galeria')}
+                    >
+                      <Text style={[styles.fotoLink, { color: cores.primaria }]}>Trocar</Text>
+                    </Pressable>
+                    <Pressable disabled={enviandoFoto} onPress={() => setFotoUrl('')}>
+                      <Text style={[styles.fotoLink, { color: cores.erro }]}>Remover</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.fotoBotoesRow}>
+                <Pressable
+                  disabled={enviandoFoto}
+                  style={(state) => {
+                    const { pressed, hovered, ativo } = estaInteragindo(state);
+                    return [
+                      styles.btnFoto,
+                      {
+                        backgroundColor: pressed
+                          ? cores.fundoPressionado
+                          : hovered
+                            ? cores.primariaSuave
+                            : cores.fundoInput,
+                        borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        opacity: enviandoFoto ? 0.6 : 1,
+                      },
+                    ];
+                  }}
+                  onPress={() => void selecionarFotoCombo('galeria')}
+                  accessibilityRole="button"
+                >
+                  {enviandoFoto && <ActivityIndicator size="small" color={cores.primaria} />}
+                  <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>
+                    {enviandoFoto ? 'Enviando...' : 'Escolher foto'}
+                  </Text>
+                </Pressable>
+                {Platform.OS !== 'web' && (
+                  <Pressable
+                    disabled={enviandoFoto}
+                    style={(state) => {
+                      const { pressed, hovered, ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnFoto,
+                        {
+                          backgroundColor: pressed
+                            ? cores.fundoPressionado
+                            : hovered
+                              ? cores.primariaSuave
+                              : cores.fundoInput,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                          opacity: enviandoFoto ? 0.6 : 1,
+                        },
+                      ];
+                    }}
+                    onPress={() => void selecionarFotoCombo('camera')}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.btnFotoTxt, { color: cores.texto }]}>Câmera</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+
+            {!fotoUrl && fotosDosItensSelecionados.length > 0 && (
+              <View style={styles.fotosSugestaoWrap}>
+                <Text style={[styles.fotosSugestaoLabel, { color: cores.textoSecundario }]}>
+                  Ou usar foto de um item:
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {fotosDosItensSelecionados.map((it) => (
+                    <Pressable
+                      key={it.id}
+                      style={(state) => {
+                        const { ativo } = estaInteragindo(state);
+                        return [
+                          styles.fotoSugestaoChip,
+                          {
+                            backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
+                            borderColor: ativo ? cores.primaria : cores.borda,
+                          },
+                        ];
+                      }}
+                      onPress={() => setFotoUrl(it.fotoUrl ?? '')}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Usar foto de ${it.nomeProduto}`}
+                    >
+                      <Image
+                        source={{ uri: it.fotoUrl }}
+                        style={[styles.fotoSugestaoMini, { borderColor: cores.borda }]}
+                        resizeMode="cover"
+                      />
+                      <Text
+                        style={[styles.fotoSugestaoTxt, { color: cores.texto }]}
+                        numberOfLines={1}
+                      >
+                        {it.nomeProduto}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
           </View>
 
           <View style={styles.campo}>
@@ -765,5 +936,81 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     fontFamily: FONTES.sans,
+  },
+  fotoPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: RAIO.md,
+    padding: 10,
+  },
+  fotoThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  fotoTitulo: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  fotoAcoesInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  fotoLink: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  fotoBotoesRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  btnFoto: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+  },
+  btnFotoTxt: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  fotosSugestaoWrap: {
+    gap: 6,
+    marginTop: 4,
+  },
+  fotosSugestaoLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  fotoSugestaoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: RAIO.md,
+    paddingRight: 10,
+    paddingLeft: 4,
+    paddingVertical: 4,
+    maxWidth: 180,
+  },
+  fotoSugestaoMini: {
+    width: 28,
+    height: 28,
+    borderRadius: RAIO.xs,
+    borderWidth: 1,
+  },
+  fotoSugestaoTxt: {
+    fontSize: 12,
+    fontWeight: '500',
+    flexShrink: 1,
   },
 });
