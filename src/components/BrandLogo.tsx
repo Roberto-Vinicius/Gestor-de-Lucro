@@ -1,6 +1,6 @@
 /**
  * @file components/BrandLogo.tsx
- * @description Assinatura tipográfica centralizada LootLedger em duas cores (sem ícone/logo).
+ * @description Wordmark tipográfico plano LootLedger em Geist (sem gradiente, brilho ou sombra).
  */
 
 import React from 'react';
@@ -13,28 +13,16 @@ interface Props {
   sobreAzul?: boolean;
 }
 
-export function BrandLogo({ tamanho = 'md', sobreAzul = false }: Props) {
-  const { cores, isDark } = useTheme();
-
-  const fontSize = tamanho === 'lg' ? 32 : tamanho === 'sm' ? 18 : 22;
-
-  const corLoot = sobreAzul
-    ? '#FFFFFF'
-    : isDark
-      ? cores.primariaClara
-      : cores.primaria;
-
-  const corLedger = sobreAzul
-    ? '#93C5FD'
-    : isDark
-      ? '#FFFFFF'
-      : cores.texto;
+export function BrandLogo({ tamanho = 'md' }: Props) {
+  const { cores } = useTheme();
+  const fontSize = tamanho === 'lg' ? 28 : tamanho === 'sm' ? 16 : 18;
+  const letterSpacing = tamanho === 'lg' ? -0.4 : 0;
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.texto, { fontSize }, sobreAzul && styles.textoSobreAzul]}>
-        <Text style={{ color: corLoot }}>Loot</Text>
-        <Text style={{ color: corLedger }}>Ledger</Text>
+      <Text style={[styles.texto, { fontSize, letterSpacing }]}>
+        <Text style={{ color: cores.texto }}>Loot</Text>
+        <Text style={{ color: cores.primaria }}>Ledger</Text>
       </Text>
     </View>
   );
@@ -46,14 +34,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   texto: {
-    fontWeight: '800',
+    fontWeight: '600',
     fontFamily: FONTES.sans,
-    letterSpacing: -0.6,
     textAlign: 'center',
-  },
-  textoSobreAzul: {
-    textShadowColor: 'rgba(9, 27, 66, 0.42)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
   },
 });

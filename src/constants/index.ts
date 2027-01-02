@@ -1,7 +1,7 @@
 /**
  * @file constants/index.ts
- * @description Identidade visual LootLedger: paleta azul exata (#2563EB), fonte Sora,
- * ritmo de 4px (8/12/16/24), raios moderados (8px campos/botões, 12px cards) e modo claro/escuro.
+ * @description Sistema visual LootLedger (direção unslop): rampa Graphite neutra,
+ * hairlines 8%, Geist + Geist Mono tabular, escala estrita de 4px e botão primário off-white/ink.
  */
 
 import { Platform, type PressableStateCallbackType, type ViewStyle } from 'react-native';
@@ -19,7 +19,7 @@ export function estaInteragindo(state: PressableStateCallbackType): {
 }
 
 export interface TemaCores {
-  // Superfícies sólidas (sem vidro fosco ou degradê)
+  // Superfícies neutras da rampa Graphite
   fundo: string;
   fundoSecundario: string;
   fundoCard: string;
@@ -28,7 +28,12 @@ export interface TemaCores {
   fundoInput: string;
   overlay: string;
 
-  // Marca (Azul #2563EB / #1E40AF / #60A5FA / #EFF6FF)
+  // Ação primária silenciosa (off-white no escuro, ink no claro)
+  acaoPrimaria: string;
+  acaoPrimariaHover: string;
+  textoSobreAcaoPrimaria: string;
+
+  // Acento único da marca (usado com parcimônia: seleção, preço anunciado, mês ativo)
   primaria: string;
   primariaClara: string;
   primariaEscura: string;
@@ -37,7 +42,7 @@ export interface TemaCores {
   primariaTexto: string;
   textoSobrePrimaria: string;
 
-  // Semânticas (verde e vermelho só para resultado financeiro / alerta)
+  // Semânticas temperadas na rampa
   sucesso: string;
   sucessoSuave: string;
   sucessoBorda: string;
@@ -51,7 +56,7 @@ export interface TemaCores {
   erroSuave: string;
   erroBorda: string;
 
-  // Texto e divisores
+  // 3 papéis de texto + hairlines a 8% / 14%
   texto: string;
   textoSecundario: string;
   textoTerciario: string;
@@ -60,117 +65,122 @@ export interface TemaCores {
   divisor: string;
 }
 
-/** Paleta Claro — Especificação oficial LootLedger */
+/** Rampa Graphite — Claro (papel neutro fosco, sombras suaves e hairlines 8%) */
 export const CORES_CLARO: TemaCores = {
-  fundo: '#F8FAFC',
+  fundo: '#FAFAFA',
   fundoSecundario: '#FFFFFF',
   fundoCard: '#FFFFFF',
-  fundoSutil: '#F1F5F9',
-  fundoPressionado: '#E2E8F0',
+  fundoSutil: '#F4F4F5',
+  fundoPressionado: '#E4E4E7',
   fundoInput: '#FFFFFF',
-  overlay: 'rgba(15, 23, 42, 0.54)',
+  overlay: 'rgba(15, 15, 16, 0.48)',
+
+  acaoPrimaria: '#171717',
+  acaoPrimariaHover: '#2E2E30',
+  textoSobreAcaoPrimaria: '#FFFFFF',
 
   primaria: '#2563EB',
-  primariaClara: '#60A5FA',
-  primariaEscura: '#1E40AF',
-  primariaSuave: '#EFF6FF',
-  primariaBorda: '#BFDBFE',
-  primariaTexto: '#1E40AF',
+  primariaClara: '#3B82F6',
+  primariaEscura: '#1D4ED8',
+  primariaSuave: 'rgba(37, 99, 235, 0.08)',
+  primariaBorda: 'rgba(37, 99, 235, 0.24)',
+  primariaTexto: '#1D4ED8',
   textoSobrePrimaria: '#FFFFFF',
 
   sucesso: '#16A34A',
-  sucessoSuave: '#F0FDF4',
-  sucessoBorda: '#BBF7D0',
-  aviso: '#D97706',
-  avisoSuave: '#FFFBEB',
-  avisoBorda: '#FDE68A',
-  estoque: '#334155',
-  estoqueSuave: '#E2E8F0',
-  estoqueBorda: '#94A3B8',
+  sucessoSuave: 'rgba(22, 163, 74, 0.08)',
+  sucessoBorda: 'rgba(22, 163, 74, 0.24)',
+  aviso: '#B45309',
+  avisoSuave: 'rgba(217, 119, 6, 0.09)',
+  avisoBorda: 'rgba(217, 119, 6, 0.26)',
+  estoque: '#525252',
+  estoqueSuave: '#F4F4F5',
+  estoqueBorda: 'rgba(23, 23, 23, 0.12)',
   erro: '#DC2626',
-  erroSuave: '#FEF2F2',
-  erroBorda: '#FECACA',
+  erroSuave: 'rgba(220, 38, 38, 0.08)',
+  erroBorda: 'rgba(220, 38, 38, 0.24)',
 
-  texto: '#0F172A',
-  textoSecundario: '#64748B',
-  textoTerciario: '#64748B',
-  borda: '#E2E8F0',
-  bordaForte: '#CBD5E1',
-  divisor: '#E2E8F0',
+  texto: '#171717',
+  textoSecundario: '#525252',
+  textoTerciario: '#737373',
+  borda: 'rgba(23, 23, 23, 0.08)',
+  bordaForte: 'rgba(23, 23, 23, 0.14)',
+  divisor: 'rgba(23, 23, 23, 0.07)',
 };
 
-/** Paleta Claro (Desktop >= 1024px) — maior contraste em texto secundário e alertas */
+/** Rampa Graphite — Claro Desktop */
 export const CORES_CLARO_DESKTOP: TemaCores = {
   ...CORES_CLARO,
-  textoSecundario: '#475569',
-  textoTerciario: '#475569',
-  aviso: '#B45309',
 };
 
-/** Paleta Escuro — Slate fosco com bordas legíveis e alto contraste WCAG AA+ */
+/** Rampa Graphite — Escuro (profundidade por degraus de superfície + hairlines 8%) */
 export const CORES_ESCURO: TemaCores = {
-  fundo: '#0F172A',
-  fundoSecundario: '#111C33',
-  fundoCard: '#17233B',
-  fundoSutil: '#1E2D4A',
-  fundoPressionado: '#273A5E',
-  fundoInput: '#111C33',
-  overlay: 'rgba(2, 6, 14, 0.72)',
+  fundo: '#141415',
+  fundoSecundario: '#0F0F10',
+  fundoCard: '#19191B',
+  fundoSutil: '#232325',
+  fundoPressionado: '#2C2C2F',
+  fundoInput: '#161618',
+  overlay: 'rgba(0, 0, 0, 0.68)',
 
-  primaria: '#2563EB',
+  acaoPrimaria: '#EDEDED',
+  acaoPrimariaHover: '#FFFFFF',
+  textoSobreAcaoPrimaria: '#141415',
+
+  primaria: '#3B82F6',
   primariaClara: '#60A5FA',
-  primariaEscura: '#1E40AF',
-  primariaSuave: '#1A2D52',
-  primariaBorda: '#35599C',
+  primariaEscura: '#2563EB',
+  primariaSuave: 'rgba(59, 130, 246, 0.12)',
+  primariaBorda: 'rgba(59, 130, 246, 0.28)',
   primariaTexto: '#93C5FD',
   textoSobrePrimaria: '#FFFFFF',
 
-  sucesso: '#4ADE80',
-  sucessoSuave: '#122E21',
-  sucessoBorda: '#23593E',
-  aviso: '#FBBF24',
-  avisoSuave: '#2F230E',
-  avisoBorda: '#61481B',
-  estoque: '#CBD5E1',
-  estoqueSuave: '#2B3544',
-  estoqueBorda: '#64748B',
-  erro: '#F87171',
-  erroSuave: '#33171C',
-  erroBorda: '#692C36',
+  sucesso: '#4CC38A',
+  sucessoSuave: 'rgba(76, 195, 138, 0.10)',
+  sucessoBorda: 'rgba(76, 195, 138, 0.24)',
+  aviso: '#E5A83B',
+  avisoSuave: 'rgba(229, 168, 59, 0.10)',
+  avisoBorda: 'rgba(229, 168, 59, 0.26)',
+  estoque: '#A1A1A6',
+  estoqueSuave: '#232325',
+  estoqueBorda: 'rgba(237, 237, 237, 0.10)',
+  erro: '#E5484D',
+  erroSuave: 'rgba(229, 72, 77, 0.10)',
+  erroBorda: 'rgba(229, 72, 77, 0.26)',
 
-  texto: '#F8FAFC',
-  textoSecundario: '#CBD5E1',
-  textoTerciario: '#94A3B8',
-  borda: '#2D3F61',
-  bordaForte: '#3E557F',
-  divisor: '#263654',
+  texto: '#EDEDED',
+  textoSecundario: '#A1A1A6',
+  textoTerciario: '#85858B',
+  borda: 'rgba(237, 237, 237, 0.08)',
+  bordaForte: 'rgba(237, 237, 237, 0.14)',
+  divisor: 'rgba(237, 237, 237, 0.06)',
 };
 
 /** Fallback estático */
 export const CORES = CORES_ESCURO;
 
-/** Tipografia: Plus Jakarta Sans (peso reforçado 500–800) na Web + tabular-nums nos valores */
+/** Tipografia: Geist (interface) + Geist Mono (números, datas e metadados tabulares) */
 export const FONTES = {
   sans: Platform.select({
-    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     default: undefined,
   }),
   mono: Platform.select({
-    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
     default: undefined,
   }),
 } as const;
 
-/** Sombra leve exclusiva para cards (0 1px 2px rgba(15,23,42,.06)) */
+/** Sombra neutra discreta (no escuro, profundidade vem de degrau de superfície + hairline) */
 export const SOMBRA_CARD: ViewStyle =
   Platform.select<ViewStyle>({
     web: {
-      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+      boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
     } as ViewStyle,
     ios: {
-      shadowColor: '#0F172A',
+      shadowColor: '#000000',
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.06,
+      shadowOpacity: 0.05,
       shadowRadius: 2,
     },
     android: {
@@ -179,7 +189,23 @@ export const SOMBRA_CARD: ViewStyle =
     default: {},
   }) ?? {};
 
-/** Escala de espaçamento em múltiplos de 4px (8, 12, 16, 24) */
+/** Realce de borda superior sutil em controles ativos no modo escuro (sem brilho) */
+export const REALCE_TOPO_ESCURO: ViewStyle =
+  Platform.select<ViewStyle>({
+    web: {
+      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.12)',
+    } as ViewStyle,
+    default: {},
+  }) ?? {};
+
+/** Atributos DOM leves (Web) para hover silencioso em cards e foco externo em inputs */
+export const WEB_CARD_PROPS: Record<string, unknown> =
+  Platform.OS === 'web' ? { dataSet: { card: 'true' } } : {};
+
+export const WEB_INPUT_SHELL_PROPS: Record<string, unknown> =
+  Platform.OS === 'web' ? { dataSet: { inputShell: 'true' } } : {};
+
+/** Escala estrita de 4px */
 export const ESPACAMENTO = {
   xs: 4,
   sm: 8,
@@ -189,7 +215,7 @@ export const ESPACAMENTO = {
   xxl: 48,
 } as const;
 
-/** Raios moderados: 8px em campos/botões, 12px em cards */
+/** Raios aninhados: 4–6 tags, 8 controles/linhas, 12 cards, 16 painéis */
 export const RAIO = {
   xs: 4,
   sm: 6,
@@ -199,22 +225,22 @@ export const RAIO = {
   full: 9999,
 } as const;
 
-/** Larguras máximas responsivas (mobile/padrão preservados; desktop >= 1024px usa LARGURA_MAXIMA_DESKTOP) */
+/** Proporções reais de app no desktop (até 1400px fluido) */
 export const LARGURA_MAXIMA = {
-  conteudo: 880,
-  formulario: 620,
-  login: 420,
+  conteudo: 920,
+  formulario: 640,
+  login: 400,
 } as const;
 
 export const LARGURA_MAXIMA_DESKTOP = {
-  conteudo: 1100,
-  formulario: 720,
+  conteudo: 1400,
+  formulario: 760,
 } as const;
 
 /** Marca oficial */
 export const MARCA = {
   nome: 'LootLedger',
-  slogan: 'Comprou, registrou, lucrou.',
+  slogan: 'Comprou, registrou, lucrou',
   monograma: 'LL',
   versao: '1.2.0',
 } as const;

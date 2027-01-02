@@ -178,9 +178,9 @@ export interface AppIconProps {
 
 export const AppIcon = React.memo(function AppIcon({
   name,
-  size = 20,
-  color = '#0F172A',
-  weight = 'bold',
+  size = 18,
+  color = '#171717',
+  weight = 'regular',
 }: AppIconProps) {
   const Icone = MAPA_ICONES[name];
   if (!Icone) return null;

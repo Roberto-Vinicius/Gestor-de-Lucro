@@ -7,7 +7,14 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, estaInteragindo, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+} from '../constants';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
@@ -37,7 +44,7 @@ export function CardCompra({
   onVender,
   onAbrirCombo,
 }: Props) {
-  const { cores } = useTheme();
+  const { cores, isDark } = useTheme();
   const isDesktop = useIsDesktop();
   const isVendido = compra.status === 'vendido';
   const infoTipo = infoTipoItem(compra);
@@ -51,12 +58,27 @@ export function CardCompra({
 
   const statusEstilo = (() => {
     if (compra.status === 'vendido') {
-      return { bg: cores.sucessoSuave, bd: cores.sucessoBorda, txt: cores.sucesso };
+      return {
+        dot: cores.sucesso,
+        bg: cores.sucessoSuave,
+        bd: cores.sucessoBorda,
+        txt: cores.sucesso,
+      };
     }
     if (compra.status === 'anunciado') {
-      return { bg: cores.avisoSuave, bd: cores.avisoBorda, txt: cores.aviso };
+      return {
+        dot: cores.aviso,
+        bg: cores.avisoSuave,
+        bd: cores.avisoBorda,
+        txt: cores.aviso,
+      };
     }
-    return { bg: cores.estoqueSuave, bd: cores.estoqueBorda, txt: cores.estoque };
+    return {
+      dot: cores.textoTerciario,
+      bg: cores.estoqueSuave,
+      bd: cores.estoqueBorda,
+      txt: cores.estoque,
+    };
   })();
 
   const subtituloMeta = [
@@ -69,9 +91,10 @@ export function CardCompra({
 
   return (
     <View
+      {...WEB_CARD_PROPS}
       style={[
         styles.card,
-        SOMBRA_CARD,
+        !isDark && SOMBRA_CARD,
         {
           backgroundColor: cores.fundoCard,
           borderColor: cores.borda,
@@ -220,15 +243,19 @@ export function CardCompra({
           {emCombo && anuncioCombo ? (
             <View style={styles.statusArea}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.statusBadge,
-                  { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
-                  pressed && styles.pressionado,
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.statusBadge,
+                    { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
+                    ativo && styles.pressionado,
+                  ];
+                }}
                 onPress={() => onPress?.(compra)}
                 accessibilityRole="button"
                 accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
               >
+                <View style={[styles.statusDot, { backgroundColor: statusEstilo.dot }]} />
                 <Text
                   style={[
                     styles.statusBadgeTexto,
@@ -242,15 +269,11 @@ export function CardCompra({
 
               <Pressable
                 style={(state) => {
-                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  const { ativo } = estaInteragindo(state);
                   return [
                     styles.btnComboPreview,
                     {
-                      backgroundColor: pressed
-                        ? cores.primariaEscura
-                        : hovered
-                          ? cores.primaria
-                          : cores.primariaSuave,
+                      backgroundColor: ativo ? cores.primaria : cores.primariaSuave,
                       borderColor: ativo ? cores.primaria : cores.primariaBorda,
                     },
                   ];
@@ -281,7 +304,10 @@ export function CardCompra({
             </View>
           ) : (
             <Pressable
-              style={({ pressed }) => [styles.statusArea, pressed && styles.pressionado]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [styles.statusArea, ativo && styles.pressionado];
+              }}
               onPress={() => onPress?.(compra)}
               accessibilityRole="button"
               accessibilityLabel={`Ver detalhes de ${compra.nomeProduto}`}
@@ -292,6 +318,7 @@ export function CardCompra({
                   { backgroundColor: statusEstilo.bg, borderColor: statusEstilo.bd },
                 ]}
               >
+                <View style={[styles.statusDot, { backgroundColor: statusEstilo.dot }]} />
                 <Text
                   style={[
                     styles.statusBadgeTexto,
@@ -307,7 +334,7 @@ export function CardCompra({
                 style={[
                   styles.tempoTexto,
                   isDesktop && styles.textoPequenoDesktop,
-                  { color: cores.textoSecundario },
+                  { color: cores.textoTerciario },
                 ]}
                 numberOfLines={1}
               >
@@ -321,17 +348,12 @@ export function CardCompra({
           {!isVendido && onVender ? (
             <Pressable
               style={(state) => {
-                const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
-                const ativo = pressed || hovered;
+                const { ativo } = estaInteragindo(state);
                 return [
                   styles.btnVender,
                   {
-                    backgroundColor: pressed
-                      ? cores.primariaEscura
-                      : hovered
-                        ? cores.primaria
-                        : cores.primariaSuave,
-                    borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                    backgroundColor: ativo ? cores.acaoPrimaria : cores.fundoSutil,
+                    borderColor: ativo ? cores.acaoPrimaria : cores.bordaForte,
                   },
                 ];
               }}
@@ -341,14 +363,13 @@ export function CardCompra({
               accessibilityLabel={`Registrar venda de ${compra.nomeProduto}`}
             >
               {(state) => {
-                const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
-                const ativo = pressed || hovered;
+                const { ativo } = estaInteragindo(state);
                 return (
                   <Text
                     style={[
                       styles.btnVenderTexto,
                       isDesktop && styles.btnVenderTextoDesktop,
-                      { color: ativo ? cores.textoSobrePrimaria : cores.primariaTexto },
+                      { color: ativo ? cores.textoSobreAcaoPrimaria : cores.texto },
                     ]}
                   >
                     Vender
@@ -374,7 +395,7 @@ export function CardCompra({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -382,10 +403,10 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   pressionado: {
-    opacity: 0.78,
+    opacity: 0.8,
   },
   conteudo: {
-    padding: 12,
+    padding: 16,
     gap: 12,
   },
   linhaTopo: {
@@ -396,24 +417,23 @@ const styles = StyleSheet.create({
   thumbImg: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     flexShrink: 0,
   },
   monogramaBox: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   monogramaTexto: {
-    fontSize: 14,
-    fontWeight: '700',
-    fontFamily: FONTES.sans,
-    letterSpacing: 0.4,
+    fontSize: 13,
+    fontWeight: '500',
+    fontFamily: FONTES.mono,
   },
   tituloArea: {
     flex: 1,
@@ -421,22 +441,23 @@ const styles = StyleSheet.create({
   },
   nome: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
   },
   nomeDesktop: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   submeta: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '400',
   },
   detalhes: {
     fontSize: 12,
+    fontWeight: '400',
   },
   textoPequenoDesktop: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '400',
   },
   valorArea: {
@@ -445,29 +466,30 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   valorRotulo: {
-    fontSize: 11,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '400',
     textAlign: 'right',
   },
   valorRotuloDesktop: {
     fontSize: 12,
   },
   valor: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
   },
   lucroInline: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
   },
   dataTexto: {
     fontSize: 12,
+    fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
   },
@@ -475,7 +497,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
+    paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: ESPACAMENTO.sm,
   },
@@ -486,24 +508,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusBadge: {
+    flexDirection: 'row',
     height: 36,
     paddingHorizontal: 10,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RAIO.full,
   },
   statusBadgeTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   statusBadgeTextoDesktop: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   btnComboPreview: {
     height: 36,
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -512,11 +541,12 @@ const styles = StyleSheet.create({
   },
   btnComboPreviewTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
   },
   tempoTexto: {
     fontSize: 12,
+    fontFamily: FONTES.mono,
     flexShrink: 1,
     fontVariant: ['tabular-nums'],
   },
@@ -530,12 +560,11 @@ const styles = StyleSheet.create({
   },
   btnVenderTexto: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
-    letterSpacing: 0.1,
   },
   btnVenderTextoDesktop: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
 });

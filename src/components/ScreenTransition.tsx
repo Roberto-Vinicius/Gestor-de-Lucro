@@ -1,6 +1,6 @@
 /**
  * @file components/ScreenTransition.tsx
- * @description Transição suave de entrada ao abrir ou alternar funcionalidades/telas do Drawer.
+ * @description Transição única e contida de entrada (curva unslop cubic-bezier(0.22, 1, 0.36, 1)).
  */
 
 import { useFocusEffect } from 'expo-router';
@@ -12,6 +12,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+
+const CURVA = Easing.bezier(0.22, 1, 0.36, 1);
 
 export function ScreenTransition({ children }: PropsWithChildren) {
   const reduzirMovimento = useReducedMotion();
@@ -29,22 +31,16 @@ export function ScreenTransition({ children }: PropsWithChildren) {
     if (focoSeq === 0) return;
 
     if (reduzirMovimento) {
-      opacidade.value = 1;
-      deslocamentoY.value = 0;
+      opacidade.set(1);
+      deslocamentoY.set(0);
       return;
     }
 
-    opacidade.value = 0;
-    deslocamentoY.value = 10;
+    opacidade.set(0);
+    deslocamentoY.set(6);
 
-    opacidade.value = withTiming(1, {
-      duration: 210,
-      easing: Easing.out(Easing.cubic),
-    });
-    deslocamentoY.value = withTiming(0, {
-      duration: 230,
-      easing: Easing.out(Easing.cubic),
-    });
+    opacidade.set(withTiming(1, { duration: 180, easing: CURVA }));
+    deslocamentoY.set(withTiming(0, { duration: 220, easing: CURVA }));
   }, [focoSeq, reduzirMovimento, opacidade, deslocamentoY]);
 
   const animatedStyle = useAnimatedStyle(() => ({

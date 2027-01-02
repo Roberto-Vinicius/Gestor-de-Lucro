@@ -20,8 +20,15 @@ import {
 import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../src/components/BrandLogo';
-import { XmbBackground } from '../src/components/XmbBackground';
-import { ESPACAMENTO, estaInteragindo, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  LARGURA_MAXIMA,
+  RAIO,
+  REALCE_TOPO_ESCURO,
+  SOMBRA_CARD,
+  WEB_INPUT_SHELL_PROPS,
+} from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
@@ -131,26 +138,16 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[
-        styles.container,
-        { backgroundColor: isDark ? '#091B42' : '#1E54AD' },
-      ]}
-    >
-      <XmbBackground />
-
+    <SafeAreaView style={[styles.container, { backgroundColor: cores.fundo }]}>
       <View style={styles.topBar}>
         <Pressable
           style={(state) => {
-            const hovered = (state as { pressed: boolean; hovered?: boolean }).hovered;
+            const { ativo } = estaInteragindo(state);
             return [
               styles.btnTema,
               {
-                backgroundColor:
-                  state.pressed || hovered
-                    ? 'rgba(255, 255, 255, 0.24)'
-                    : 'rgba(255, 255, 255, 0.14)',
-                borderColor: 'rgba(255, 255, 255, 0.28)',
+                backgroundColor: ativo ? cores.fundoPressionado : cores.fundoCard,
+                borderColor: ativo ? cores.bordaForte : cores.borda,
               },
             ];
           }}
@@ -160,14 +157,14 @@ export default function LoginScreen() {
         >
           <AppIcon
             name={isDark ? 'sunny-outline' : 'moon-outline'}
-            size={20}
-            color="#FFFFFF"
+            size={18}
+            color={cores.textoSecundario}
           />
         </Pressable>
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1, zIndex: 1 }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
@@ -178,20 +175,23 @@ export default function LoginScreen() {
             entering={
               reduzirMovimento
                 ? undefined
-                : FadeInDown.duration(260).easing(Easing.bezier(0.33, 1, 0.68, 1))
+                : FadeInDown.duration(220).easing(Easing.bezier(0.22, 1, 0.36, 1))
             }
             style={styles.cardWrapper}
           >
-            {/* Nome LootLedger centralizado sobre o fundo XMB azul */}
+            {/* Assinatura plana centralizada */}
             <View style={styles.brand}>
-              <BrandLogo tamanho="lg" sobreAzul />
+              <BrandLogo tamanho="lg" />
+              <Text style={[styles.brandSub, { color: cores.textoTerciario }]}>
+                Estoque, lotes e lucro real em um só lugar
+              </Text>
             </View>
 
-            {/* Formulário sólido */}
+            {/* Painel sólido com hairline */}
             <View
               style={[
                 styles.card,
-                SOMBRA_CARD,
+                !isDark && SOMBRA_CARD,
                 { backgroundColor: cores.fundoCard, borderColor: cores.borda },
               ]}
             >
@@ -210,6 +210,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Nova senha</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -245,6 +246,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Repetir nova senha</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         {
@@ -298,7 +300,7 @@ export default function LoginScreen() {
                       return [
                         styles.btn,
                         {
-                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          backgroundColor: ativo ? cores.acaoPrimariaHover : cores.acaoPrimaria,
                           opacity: carregando ? 0.7 : 1,
                         },
                       ];
@@ -308,9 +310,9 @@ export default function LoginScreen() {
                     accessibilityRole="button"
                   >
                     {carregando ? (
-                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                      <ActivityIndicator color={cores.textoSobreAcaoPrimaria} />
                     ) : (
-                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                      <Text style={[styles.btnTexto, { color: cores.textoSobreAcaoPrimaria }]}>
                         Salvar nova senha
                       </Text>
                     )}
@@ -368,6 +370,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Email da conta</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -395,7 +398,7 @@ export default function LoginScreen() {
                       return [
                         styles.btn,
                         {
-                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          backgroundColor: ativo ? cores.acaoPrimariaHover : cores.acaoPrimaria,
                           opacity: carregando ? 0.7 : 1,
                         },
                       ];
@@ -405,9 +408,9 @@ export default function LoginScreen() {
                     accessibilityRole="button"
                   >
                     {carregando ? (
-                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                      <ActivityIndicator color={cores.textoSobreAcaoPrimaria} />
                     ) : (
-                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                      <Text style={[styles.btnTexto, { color: cores.textoSobreAcaoPrimaria }]}>
                         {linkEnviado ? 'Reenviar link' : 'Enviar link de recuperação'}
                       </Text>
                     )}
@@ -439,7 +442,10 @@ export default function LoginScreen() {
                         return [
                           styles.segmentBtn,
                           modo === 'entrar'
-                            ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                            ? [
+                                { backgroundColor: cores.fundoCard, borderColor: cores.borda, borderWidth: 1 },
+                                isDark && REALCE_TOPO_ESCURO,
+                              ]
                             : hovered
                               ? { backgroundColor: cores.fundoPressionado }
                               : undefined,
@@ -454,9 +460,8 @@ export default function LoginScreen() {
                           styles.segmentText,
                           {
                             color:
-                              modo === 'entrar'
-                                ? cores.textoSobrePrimaria
-                                : cores.textoSecundario,
+                              modo === 'entrar' ? cores.texto : cores.textoSecundario,
+                            fontWeight: modo === 'entrar' ? '500' : '400',
                           },
                         ]}
                       >
@@ -469,7 +474,10 @@ export default function LoginScreen() {
                         return [
                           styles.segmentBtn,
                           modo === 'cadastrar'
-                            ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
+                            ? [
+                                { backgroundColor: cores.fundoCard, borderColor: cores.borda, borderWidth: 1 },
+                                isDark && REALCE_TOPO_ESCURO,
+                              ]
                             : hovered
                               ? { backgroundColor: cores.fundoPressionado }
                               : undefined,
@@ -484,9 +492,8 @@ export default function LoginScreen() {
                           styles.segmentText,
                           {
                             color:
-                              modo === 'cadastrar'
-                                ? cores.textoSobrePrimaria
-                                : cores.textoSecundario,
+                              modo === 'cadastrar' ? cores.texto : cores.textoSecundario,
+                            fontWeight: modo === 'cadastrar' ? '500' : '400',
                           },
                         ]}
                       >
@@ -498,6 +505,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Email</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -534,6 +542,7 @@ export default function LoginScreen() {
                       )}
                     </View>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -571,6 +580,7 @@ export default function LoginScreen() {
                     <View style={styles.campo}>
                       <Text style={[styles.label, { color: cores.texto }]}>Repetir senha</Text>
                       <View
+                        {...WEB_INPUT_SHELL_PROPS}
                         style={[
                           styles.inputBox,
                           {
@@ -627,7 +637,7 @@ export default function LoginScreen() {
                       return [
                         styles.btn,
                         {
-                          backgroundColor: ativo ? cores.primariaEscura : cores.primaria,
+                          backgroundColor: ativo ? cores.acaoPrimariaHover : cores.acaoPrimaria,
                           opacity: carregando ? 0.7 : 1,
                         },
                       ];
@@ -637,9 +647,9 @@ export default function LoginScreen() {
                     accessibilityRole="button"
                   >
                     {carregando ? (
-                      <ActivityIndicator color={cores.textoSobrePrimaria} />
+                      <ActivityIndicator color={cores.textoSobreAcaoPrimaria} />
                     ) : (
-                      <Text style={[styles.btnTexto, { color: cores.textoSobrePrimaria }]}>
+                      <Text style={[styles.btnTexto, { color: cores.textoSobreAcaoPrimaria }]}>
                         {modo === 'entrar' ? 'Entrar na conta' : 'Criar conta'}
                       </Text>
                     )}
@@ -664,8 +674,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   btnTema: {
-    width: 42,
-    height: 42,
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: RAIO.md,
@@ -675,7 +685,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: ESPACAMENTO.lg,
-    zIndex: 2,
   },
   cardWrapper: {
     width: '100%',
@@ -686,9 +695,15 @@ const styles = StyleSheet.create({
   brand: {
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+  },
+  brandSub: {
+    fontSize: 13,
+    fontWeight: '400',
+    textAlign: 'center',
   },
   card: {
-    borderRadius: RAIO.lg,
+    borderRadius: RAIO.xl,
     borderWidth: 1,
     padding: ESPACAMENTO.lg,
     gap: ESPACAMENTO.md,
@@ -698,23 +713,23 @@ const styles = StyleSheet.create({
   },
   tituloFluxo: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   descFluxo: {
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   avisoEnviado: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: 12,
     padding: 12,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
   avisoTitulo: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   avisoDesc: {
     fontSize: 12,
@@ -724,22 +739,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderRadius: RAIO.md,
     borderWidth: 1,
-    padding: 3,
-    gap: 3,
+    padding: 4,
+    gap: 4,
   },
   segmentBtn: {
     flex: 1,
-    minHeight: 40,
-    borderRadius: RAIO.sm,
+    minHeight: 36,
+    borderRadius: RAIO.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
   segmentText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   campo: {
-    gap: 6,
+    gap: 8,
   },
   labelRow: {
     flexDirection: 'row',
@@ -748,22 +763,22 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   linkInline: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   btnLinkCentro: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 38,
+    gap: 8,
+    minHeight: 36,
   },
   erroInline: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   inputBox: {
     flexDirection: 'row',
@@ -771,23 +786,23 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderRadius: RAIO.md,
-    paddingHorizontal: 14,
-    minHeight: 48,
+    paddingHorizontal: 12,
+    minHeight: 44,
   },
   input: {
     flex: 1,
-    fontSize: 16,
-    paddingVertical: 12,
+    fontSize: 15,
+    paddingVertical: 10,
   },
   btn: {
     borderRadius: RAIO.md,
-    minHeight: 48,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   btnTexto: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

@@ -29,7 +29,14 @@ import Animated, {
 } from 'react-native-reanimated';
 import { BrandLogo } from '../../src/components/BrandLogo';
 import { MobileBottomBar } from '../../src/components/MobileBottomBar';
-import { ESPACAMENTO, estaInteragindo, RAIO, RECURSOS } from '../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  RAIO,
+  REALCE_TOPO_ESCURO,
+  RECURSOS,
+} from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
@@ -38,6 +45,7 @@ import {
   useTheme,
   type ModoTema,
 } from '../../src/store/useThemeStore';
+import { itemEmEstoque } from '../../src/utils/lote';
 
 const OPCOES_TEMA: {
   valor: ModoTema;
@@ -67,18 +75,21 @@ function BotaoMenuHeader() {
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.headerBtnMenu,
-        {
-          backgroundColor: pressed ? cores.fundoPressionado : 'transparent',
-        },
-      ]}
+      style={(state) => {
+        const { ativo } = estaInteragindo(state);
+        return [
+          styles.headerBtnMenu,
+          {
+            backgroundColor: ativo ? cores.fundoSutil : 'transparent',
+          },
+        ];
+      }}
       onPress={abrirMenu}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel="Abrir menu de navegação"
     >
-      <AppIcon name="menu" size={22} color={cores.texto} />
+      <AppIcon name="menu" size={18} color={cores.texto} />
     </Pressable>
   );
 }
@@ -96,21 +107,24 @@ function BotaoTemaHeader() {
 
   return (
     <Pressable
-      style={({ pressed }) => [
-        styles.headerBtnTema,
-        {
-          backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-          borderColor: cores.borda,
-        },
-      ]}
+      style={(state) => {
+        const { ativo } = estaInteragindo(state);
+        return [
+          styles.headerBtnTema,
+          {
+            backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+            borderColor: ativo ? cores.bordaForte : cores.borda,
+          },
+        ];
+      }}
       onPress={(e) => void alternarTema(extrairOrigemEvento(e))}
       accessibilityRole="button"
       accessibilityLabel={isDark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}
     >
       <AppIcon
         name={isDark ? 'sunny-outline' : 'moon-outline'}
-        size={18}
-        color={cores.primaria}
+        size={16}
+        color={cores.textoSecundario}
       />
     </Pressable>
   );
@@ -124,17 +138,18 @@ function renderDrawerContent(props: DrawerContentComponentProps) {
   return <CustomDrawerContent {...props} />;
 }
 
-const MENU_ITEM_ALTURA = 46;
-const MENU_ITEM_GAP = 2;
+const MENU_ITEM_ALTURA = 36;
+const MENU_ITEM_GAP = 4;
 const MENU_ITEM_PASSO = MENU_ITEM_ALTURA + MENU_ITEM_GAP;
 const CURVA_DESLIZE = Easing.bezier(0.22, 1, 0.36, 1);
 
 function CustomDrawerContent(props: DrawerContentComponentProps) {
   const { session, sair } = useAuthStore();
-  const { online, pendentes } = useEstoqueStore();
-  const { cores, modo, definirModo } = useTheme();
-  const isDesktop = useIsDesktop();
+  const { compras, online, pendentes } = useEstoqueStore();
+  const { cores, isDark, modo, definirModo } = useTheme();
   const reduzirMovimento = useReducedMotion();
+
+  const qtdEmEstoque = useMemo(() => compras.filter(itemEmEstoque).length, [compras]);
 
   const rotasVisiveis = useMemo(
     () =>
@@ -157,10 +172,10 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
     const alvoY = indiceMenuAtivo * MENU_ITEM_PASSO;
     if (!menuMontadoRef.current || reduzirMovimento) {
       menuMontadoRef.current = true;
-      menuY.value = alvoY;
+      menuY.set(alvoY);
       return;
     }
-    menuY.value = withTiming(alvoY, { duration: 240, easing: CURVA_DESLIZE });
+    menuY.set(withTiming(alvoY, { duration: 200, easing: CURVA_DESLIZE }));
   }, [indiceMenuAtivo, reduzirMovimento, menuY]);
 
   const estiloIndicadorMenu = useAnimatedStyle(() => ({
@@ -173,19 +188,19 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
     0,
     OPCOES_TEMA.findIndex((op) => op.valor === modo)
   );
-  const larguraPilulaTema = larguraTemaInner > 0 ? (larguraTemaInner - 6) / OPCOES_TEMA.length : 0;
+  const larguraPilulaTema = larguraTemaInner > 0 ? (larguraTemaInner - 8) / OPCOES_TEMA.length : 0;
   const temaX = useSharedValue(0);
   const temaMontadoRef = useRef(false);
 
   useEffect(() => {
     if (larguraPilulaTema <= 0) return;
-    const alvoX = idxTema * (larguraPilulaTema + 3);
+    const alvoX = idxTema * (larguraPilulaTema + 4);
     if (!temaMontadoRef.current || reduzirMovimento) {
       temaMontadoRef.current = true;
-      temaX.value = alvoX;
+      temaX.set(alvoX);
       return;
     }
-    temaX.value = withTiming(alvoX, { duration: 260, easing: CURVA_DESLIZE });
+    temaX.set(withTiming(alvoX, { duration: 200, easing: CURVA_DESLIZE }));
   }, [idxTema, larguraPilulaTema, reduzirMovimento, temaX]);
 
   const estiloPilulaTema = useAnimatedStyle(() => ({
@@ -210,9 +225,11 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             style={[
               styles.menuIndicadorAtivo,
               {
-                backgroundColor: cores.primariaSuave,
+                backgroundColor: cores.fundoSutil,
+                borderColor: cores.borda,
                 pointerEvents: 'none',
               },
+              isDark && REALCE_TOPO_ESCURO,
               estiloIndicadorMenu,
             ]}
           >
@@ -232,7 +249,9 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               typeof options.drawerLabel === 'string'
                 ? options.drawerLabel
                 : options.title ?? route.name;
-            const corItem = focado ? cores.primariaTexto : cores.textoSecundario;
+            const corTexto = focado ? cores.texto : cores.textoSecundario;
+            const corIcone = focado ? cores.texto : cores.textoTerciario;
+            const mostrarContagem = route.name === 'estoque' && qtdEmEstoque > 0;
 
             return (
               <Pressable
@@ -254,21 +273,32 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                 accessibilityRole="button"
                 accessibilityState={{ selected: focado }}
               >
-                {options.drawerIcon?.({
-                  focused: focado,
-                  color: corItem,
-                  size: 20,
-                })}
+                <View style={styles.menuIconBox}>
+                  {options.drawerIcon?.({
+                    focused: focado,
+                    color: corIcone,
+                    size: 16,
+                  })}
+                </View>
                 <Text
                   style={[
                     styles.menuItemTexto,
-                    isDesktop && styles.menuItemTextoDesktop,
-                    { color: corItem, fontWeight: focado ? '600' : '500' },
+                    { color: corTexto, fontWeight: focado ? '500' : '400' },
                   ]}
                   numberOfLines={1}
                 >
                   {label}
                 </Text>
+                {mostrarContagem && (
+                  <Text
+                    style={[
+                      styles.menuContagemTxt,
+                      { color: focado ? cores.textoSecundario : cores.textoTerciario },
+                    ]}
+                  >
+                    {qtdEmEstoque}
+                  </Text>
+                )}
               </Pressable>
             );
           })}
@@ -303,7 +333,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                   styles.temaPilulaAtiva,
                   {
                     width: larguraPilulaTema,
-                    backgroundColor: cores.primaria,
+                    backgroundColor: cores.acaoPrimaria,
                     pointerEvents: 'none',
                   },
                   estiloPilulaTema,
@@ -320,7 +350,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                     const { hovered } = estaInteragindo(state);
                     return [
                       styles.temaOpcao,
-                      larguraPilulaTema === 0 && ativo && { backgroundColor: cores.primaria },
+                      larguraPilulaTema === 0 && ativo && { backgroundColor: cores.acaoPrimaria },
                       !ativo && hovered && { backgroundColor: cores.fundoPressionado },
                     ];
                   }}
@@ -332,7 +362,10 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                   <Text
                     style={[
                       styles.temaOpcaoTexto,
-                      { color: ativo ? cores.textoSobrePrimaria : cores.textoSecundario },
+                      {
+                        color: ativo ? cores.textoSobreAcaoPrimaria : cores.textoSecundario,
+                        fontWeight: ativo ? '500' : '400',
+                      },
                     ]}
                   >
                     {op.label}
@@ -349,7 +382,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               <View
                 style={[
                   styles.statusPonto,
-                  { backgroundColor: online ? cores.primaria : cores.aviso },
+                  { backgroundColor: online ? cores.sucesso : cores.aviso },
                 ]}
               />
               <Text style={[styles.statusTexto, { color: cores.textoSecundario }]}>
@@ -374,8 +407,8 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               return [
                 styles.btnSair,
                 {
-                  backgroundColor: ativo ? cores.erroBorda : cores.erroSuave,
-                  borderColor: ativo ? cores.erro : cores.erroBorda,
+                  backgroundColor: ativo ? cores.erroSuave : cores.fundoSutil,
+                  borderColor: ativo ? cores.erroBorda : cores.borda,
                 },
               ];
             }}
@@ -383,7 +416,19 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             accessibilityRole="button"
             accessibilityLabel="Sair da conta"
           >
-            <Text style={[styles.sairTexto, { color: cores.erro }]}>Sair</Text>
+            {(state) => {
+              const { ativo } = estaInteragindo(state);
+              return (
+                <Text
+                  style={[
+                    styles.sairTexto,
+                    { color: ativo ? cores.erro : cores.textoSecundario },
+                  ]}
+                >
+                  Sair
+                </Text>
+              );
+            }}
           </Pressable>
         </View>
       </View>
@@ -415,7 +460,7 @@ export default function DrawerLayout() {
           borderBottomColor: cores.borda,
         },
         headerTintColor: cores.texto,
-        headerTitleStyle: { fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
+        headerTitleStyle: { fontWeight: '500', fontSize: 16 },
         headerShadowVisible: false,
         headerLeft: isDesktop ? renderEmptyHeaderLeft : renderHeaderLeft,
         headerRight: renderHeaderRight,
@@ -423,7 +468,7 @@ export default function DrawerLayout() {
           backgroundColor: cores.fundoSecundario,
           borderRightWidth: 1,
           borderRightColor: cores.borda,
-          width: 280,
+          width: isDesktop ? 248 : 264,
         },
         drawerActiveTintColor: cores.primariaTexto,
         drawerInactiveTintColor: cores.textoSecundario,
@@ -585,88 +630,97 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   drawerScrollContent: {
-    paddingTop: ESPACAMENTO.xl,
+    paddingTop: ESPACAMENTO.lg,
     paddingBottom: ESPACAMENTO.md,
   },
   drawerHeader: {
     paddingHorizontal: ESPACAMENTO.md,
     paddingBottom: ESPACAMENTO.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
   },
   divisor: {
     height: 1,
     marginHorizontal: ESPACAMENTO.md,
-    marginBottom: ESPACAMENTO.sm,
+    marginBottom: ESPACAMENTO.md,
   },
   menuLista: {
     position: 'relative',
     gap: MENU_ITEM_GAP,
-    paddingHorizontal: ESPACAMENTO.sm,
+    paddingHorizontal: 12,
   },
   menuIndicadorAtivo: {
     position: 'absolute',
     top: 0,
-    left: ESPACAMENTO.sm,
-    right: ESPACAMENTO.sm,
+    left: 12,
+    right: 12,
     height: MENU_ITEM_ALTURA,
     borderRadius: RAIO.md,
+    borderWidth: 1,
     justifyContent: 'center',
   },
   menuIndicadorBarra: {
-    width: 3,
-    height: 22,
+    width: 2,
+    height: 16,
     borderRadius: RAIO.full,
     marginLeft: 2,
   },
   menuItemBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     height: MENU_ITEM_ALTURA,
     paddingHorizontal: 12,
     borderRadius: RAIO.md,
   },
+  menuIconBox: {
+    width: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   menuItemTexto: {
+    flex: 1,
     fontSize: 14,
   },
-  menuItemTextoDesktop: {
-    fontSize: 15,
+  menuContagemTxt: {
+    fontSize: 12,
+    fontWeight: '400',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
   drawerRodape: {
     borderTopWidth: 1,
     padding: ESPACAMENTO.md,
-    gap: 14,
+    gap: 12,
   },
   temaSwitch: {
     borderRadius: RAIO.md,
     borderWidth: 1,
-    padding: 3,
+    padding: 4,
   },
   temaSwitchInner: {
     position: 'relative',
     flexDirection: 'row',
-    gap: 3,
+    gap: 4,
   },
   temaPilulaAtiva: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: 0,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.xs,
   },
   temaOpcao: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 32,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.xs,
   },
   temaOpcaoTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   contaRow: {
     flexDirection: 'row',
@@ -684,13 +738,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   statusPonto: {
-    width: 7,
-    height: 7,
+    width: 6,
+    height: 6,
     borderRadius: RAIO.full,
   },
   statusTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   emailTexto: {
     fontSize: 12,
@@ -698,27 +752,26 @@ const styles = StyleSheet.create({
   btnSair: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    minHeight: 36,
-    paddingHorizontal: 11,
+    minHeight: 32,
+    paddingHorizontal: 12,
     borderRadius: RAIO.sm,
     borderWidth: 1,
   },
   sairTexto: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '500',
   },
   headerBtnMenu: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: RAIO.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: ESPACAMENTO.sm,
   },
   headerBtnTema: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',

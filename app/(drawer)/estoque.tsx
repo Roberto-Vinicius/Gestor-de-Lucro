@@ -34,7 +34,16 @@ import {
 } from '../../src/components/FiltrosEstoqueModal';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_INPUT_SHELL_PROPS,
+} from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
@@ -499,17 +508,12 @@ export default function EstoqueScreen() {
                 <View style={styles.toolbarAcoes}>
                   <Pressable
                     style={(state) => {
-                      const { pressed, hovered, ativo } = estaInteragindo(state);
+                      const { ativo } = estaInteragindo(state);
                       return [
                         styles.btnSecundario,
-                        SOMBRA_CARD,
                         {
-                          backgroundColor: pressed
-                            ? cores.fundoPressionado
-                            : hovered
-                              ? cores.primariaSuave
-                              : cores.fundoCard,
-                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                          backgroundColor: ativo ? cores.fundoSutil : cores.fundoCard,
+                          borderColor: ativo ? cores.bordaForte : cores.borda,
                         },
                       ];
                     }}
@@ -520,7 +524,6 @@ export default function EstoqueScreen() {
                     <Text
                       style={[
                         styles.btnSecundarioTexto,
-                        isDesktop && styles.btnTextoDesktop,
                         { color: cores.texto },
                       ]}
                     >
@@ -533,7 +536,11 @@ export default function EstoqueScreen() {
                       const { ativo } = estaInteragindo(state);
                       return [
                         styles.btnPrimario,
-                        { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                        {
+                          backgroundColor: ativo
+                            ? cores.acaoPrimariaHover
+                            : cores.acaoPrimaria,
+                        },
                       ];
                     }}
                     onPress={() => router.push('/(drawer)/compra/novo')}
@@ -542,8 +549,7 @@ export default function EstoqueScreen() {
                     <Text
                       style={[
                         styles.btnTexto,
-                        isDesktop && styles.btnTextoDesktop,
-                        { color: cores.textoSobrePrimaria },
+                        { color: cores.textoSobreAcaoPrimaria },
                       ]}
                     >
                       Adicionar item
@@ -555,13 +561,13 @@ export default function EstoqueScreen() {
               {/* Busca + botão Filtros que abre a lista de filtros */}
               <View style={styles.buscaFiltroRow}>
                 <View
+                  {...WEB_INPUT_SHELL_PROPS}
                   style={[
                     styles.buscaBox,
-                    SOMBRA_CARD,
                     { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
-                  <AppIcon name="search-outline" size={20} color={cores.textoSecundario} />
+                  <AppIcon name="search-outline" size={16} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
                     placeholder="Buscar por nome, categoria ou lote"
@@ -1013,6 +1019,7 @@ const styles = StyleSheet.create({
   },
   wrapperDesktop: {
     maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+    paddingHorizontal: ESPACAMENTO.xl,
   },
   gridRowDesktop: {
     flexDirection: 'row',
@@ -1027,41 +1034,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 16,
     flexWrap: 'wrap',
   },
   paginaTitulo: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '500',
     fontFamily: FONTES.sans,
-    letterSpacing: -0.3,
   },
   paginaTituloDesktop: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 28,
+    fontWeight: '500',
   },
   paginaSub: {
     fontSize: 13,
+    fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
   rotuloDesktop: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '400',
   },
   btnTextoDesktop: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   secaoTituloDesktop: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '500',
   },
   btnPrimario: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    gap: 8,
     minHeight: 40,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
   },
   toolbarAcoes: {
@@ -1073,20 +1081,21 @@ const styles = StyleSheet.create({
   btnSecundario: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
+    gap: 8,
     minHeight: 40,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
   btnSecundarioTexto: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
   },
   combosSecao: {
-    gap: 8,
-    marginTop: 4,
+    gap: 12,
+    marginTop: 8,
   },
   combosHeader: {
     flexDirection: 'row',
@@ -1094,10 +1103,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   combosTitulo: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    fontSize: 14,
+    fontWeight: '500',
   },
   combosLista: {
     gap: 8,

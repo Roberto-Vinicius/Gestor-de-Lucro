@@ -156,13 +156,16 @@ export function NotaVendaModal({
               </Text>
             </View>
             <Pressable
-              style={({ pressed }) => [
-                styles.closeBtn,
-                {
-                  backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                  borderColor: cores.borda,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.closeBtn,
+                  {
+                    backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                    borderColor: ativo ? cores.bordaForte : cores.borda,
+                  },
+                ];
+              }}
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Fechar comprovante"
@@ -475,27 +478,23 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   metaLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
+    fontSize: 12,
+    fontWeight: '400',
   },
   metaValor: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   divisorTracejado: {
     borderTopWidth: 1,
     borderStyle: 'dashed',
   },
   secao: {
-    gap: 6,
+    gap: 8,
   },
   secaoTitulo: {
-    fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
+    fontSize: 13,
+    fontWeight: '500',
   },
   itemLinha: {
     flexDirection: 'row',

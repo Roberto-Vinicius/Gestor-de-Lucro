@@ -114,10 +114,16 @@ export function FiltrosEstoqueModal({
         <View style={styles.header}>
           <Text style={[styles.titulo, { color: cores.texto }]}>Filtros</Text>
           <Pressable
-            style={[
-              styles.closeBtn,
-              { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.closeBtn,
+                {
+                  backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                  borderColor: ativo ? cores.bordaForte : cores.borda,
+                },
+              ];
+            }}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Fechar filtros"
@@ -147,12 +153,15 @@ export function FiltrosEstoqueModal({
               return (
                 <Pressable
                   key={op.valor}
-                  style={({ pressed }) => [
-                    styles.listaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                    pressed && !ativo && { backgroundColor: cores.fundoSutil },
-                  ]}
+                  style={(state) => {
+                    const { ativo: inter } = estaInteragindo(state);
+                    return [
+                      styles.listaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: cores.fundoSutil },
+                      inter && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => onChangeTipo(op.valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: ativo }}
@@ -161,8 +170,8 @@ export function FiltrosEstoqueModal({
                     style={[
                       styles.listaRowTexto,
                       {
-                        color: ativo ? cores.primariaTexto : cores.texto,
-                        fontWeight: ativo ? '600' : '400',
+                        color: ativo ? cores.texto : cores.textoSecundario,
+                        fontWeight: ativo ? '500' : '400',
                       },
                     ]}
                   >
@@ -170,7 +179,7 @@ export function FiltrosEstoqueModal({
                   </Text>
                   <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={20}
+                    size={18}
                     color={ativo ? cores.primaria : cores.bordaForte}
                   />
                 </Pressable>
@@ -280,12 +289,15 @@ export function FiltrosEstoqueModal({
               return (
                 <Pressable
                   key={op.id}
-                  style={({ pressed }) => [
-                    styles.listaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                    pressed && !ativo && { backgroundColor: cores.fundoSutil },
-                  ]}
+                  style={(state) => {
+                    const { ativo: inter } = estaInteragindo(state);
+                    return [
+                      styles.listaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: cores.fundoSutil },
+                      inter && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => onChangeOrdenacao(op.id)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: ativo }}
@@ -294,8 +306,8 @@ export function FiltrosEstoqueModal({
                     style={[
                       styles.listaRowTexto,
                       {
-                        color: ativo ? cores.primariaTexto : cores.texto,
-                        fontWeight: ativo ? '600' : '400',
+                        color: ativo ? cores.texto : cores.textoSecundario,
+                        fontWeight: ativo ? '500' : '400',
                       },
                     ]}
                   >
@@ -303,7 +315,7 @@ export function FiltrosEstoqueModal({
                   </Text>
                   <AppIcon
                     name={ativo ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={20}
+                    size={18}
                     color={ativo ? cores.primaria : cores.bordaForte}
                   />
                 </Pressable>
@@ -340,13 +352,15 @@ export function FiltrosEstoqueModal({
               const { ativo } = estaInteragindo(state);
               return [
                 styles.btnPrimario,
-                { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                {
+                  backgroundColor: ativo ? cores.acaoPrimariaHover : cores.acaoPrimaria,
+                },
               ];
             }}
             onPress={onClose}
             accessibilityRole="button"
           >
-            <Text style={[styles.btnPrimarioTexto, { color: cores.textoSobrePrimaria }]}>
+            <Text style={[styles.btnPrimarioTexto, { color: cores.textoSobreAcaoPrimaria }]}>
               Aplicar
             </Text>
           </Pressable>
@@ -397,12 +411,12 @@ const styles = StyleSheet.create({
   },
   titulo: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
   },
   closeBtn: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -412,10 +426,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   secaoLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    fontSize: 13,
+    fontWeight: '500',
   },
   listaBox: {
     borderRadius: RAIO.lg,

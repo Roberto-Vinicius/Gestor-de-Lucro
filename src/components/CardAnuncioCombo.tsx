@@ -7,7 +7,14 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+} from '../constants';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
 import { formatarDataBr, formatarMoeda, formatarPorcentagem } from '../utils/format';
@@ -22,7 +29,7 @@ interface Props {
 }
 
 export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Props) {
-  const { cores } = useTheme();
+  const { cores, isDark } = useTheme();
   const custoTotal = somarCustoCompras(itens);
   const projecao = calcularLucro(custoTotal, anuncio.precoAnunciado);
   const qtdTotalOriginal = anuncio.compraIds.length;
@@ -30,9 +37,10 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
 
   return (
     <View
+      {...WEB_CARD_PROPS}
       style={[
         styles.card,
-        SOMBRA_CARD,
+        !isDark && SOMBRA_CARD,
         {
           backgroundColor: cores.fundoCard,
           borderColor: cores.borda,
@@ -140,29 +148,25 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
                 { backgroundColor: cores.avisoSuave, borderColor: cores.avisoBorda },
               ]}
             >
+              <View style={[styles.statusDot, { backgroundColor: cores.aviso }]} />
               <Text style={[styles.statusBadgeTexto, { color: cores.aviso }]}>
                 Combo anunciado
               </Text>
             </View>
 
-            <Text style={[styles.metaTexto, { color: cores.textoSecundario }]} numberOfLines={1}>
+            <Text style={[styles.metaTexto, { color: cores.textoTerciario }]} numberOfLines={1}>
               Custo {formatarMoeda(custoTotal)} · {formatarDataBr(anuncio.criadoEm)}
             </Text>
           </Pressable>
 
           <Pressable
             style={(state) => {
-              const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
-              const ativo = pressed || hovered;
+              const { ativo } = estaInteragindo(state);
               return [
                 styles.btnVender,
                 {
-                  backgroundColor: pressed
-                    ? cores.primariaEscura
-                    : hovered
-                      ? cores.primaria
-                      : cores.primariaSuave,
-                  borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                  backgroundColor: ativo ? cores.acaoPrimaria : cores.fundoSutil,
+                  borderColor: ativo ? cores.acaoPrimaria : cores.bordaForte,
                 },
               ];
             }}
@@ -172,13 +176,12 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
             accessibilityLabel={`Vender combo ${anuncio.titulo}`}
           >
             {(state) => {
-              const { pressed, hovered } = state as { pressed: boolean; hovered?: boolean };
-              const ativo = pressed || hovered;
+              const { ativo } = estaInteragindo(state);
               return (
                 <Text
                   style={[
                     styles.btnVenderTexto,
-                    { color: ativo ? cores.textoSobrePrimaria : cores.primariaTexto },
+                    { color: ativo ? cores.textoSobreAcaoPrimaria : cores.texto },
                   ]}
                 >
                   Vender combo
@@ -194,16 +197,16 @@ export function CardAnuncioCombo({ anuncio, itens, onPress, onVenderCombo }: Pro
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RAIO.md,
+    borderRadius: RAIO.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
   pressionado: {
-    opacity: 0.78,
+    opacity: 0.8,
   },
   conteudo: {
-    padding: 12,
-    gap: 10,
+    padding: 16,
+    gap: 12,
   },
   linhaTopo: {
     flexDirection: 'row',
@@ -213,14 +216,14 @@ const styles = StyleSheet.create({
   thumbImg: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     flexShrink: 0,
   },
   iconeBox: {
     width: 56,
     height: 56,
-    borderRadius: RAIO.sm,
+    borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -232,12 +235,12 @@ const styles = StyleSheet.create({
   },
   titulo: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
   },
   submeta: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   obs: {
     fontSize: 12,
@@ -248,15 +251,15 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   valorCombo: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '500',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
   },
   lucroInline: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
     textAlign: 'right',
@@ -264,7 +267,7 @@ const styles = StyleSheet.create({
   itensBox: {
     borderRadius: RAIO.md,
     borderWidth: 1,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 4,
   },
   itemLinha: {
@@ -272,12 +275,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   itemNome: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '400',
     fontFamily: FONTES.sans,
   },
   itemCusto: {
@@ -289,7 +292,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
+    paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: ESPACAMENTO.sm,
   },
@@ -300,19 +303,27 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statusBadge: {
+    flexDirection: 'row',
     height: 36,
     paddingHorizontal: 10,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RAIO.full,
   },
   statusBadgeTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   metaTexto: {
     fontSize: 12,
+    fontFamily: FONTES.mono,
     flexShrink: 1,
     fontVariant: ['tabular-nums'],
   },
@@ -320,14 +331,13 @@ const styles = StyleSheet.create({
     height: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
   btnVenderTexto: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: FONTES.sans,
-    letterSpacing: 0.1,
   },
 });

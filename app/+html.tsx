@@ -27,7 +27,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap"
         />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: webGlobalCss }} />
@@ -39,25 +39,44 @@ export default function RootHtml({ children }: PropsWithChildren) {
 
 const webGlobalCss = `
 html, body, #root, input, textarea, button {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 500;
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 html, body, #root {
   height: 100%;
 }
 [dir="auto"]:not([style*="font-family"]) {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 500;
+  font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
-[role="button"], button, a {
+[role="button"], [role="radio"], [role="checkbox"], [role="menuitem"], button, a {
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[role="button"]:active:not([aria-disabled="true"]),
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+[data-card="true"] {
+  transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) {
-  [role="button"]:hover, button:hover {
-    opacity: 0.96;
+  [data-card="true"]:hover {
+    border-color: rgba(148, 163, 184, 0.24) !important;
   }
+}
+[data-input-shell="true"] {
+  transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-input-shell="true"]:focus-within {
+  border-color: #3B82F6 !important;
 }
 input:focus,
 input:focus-visible,
@@ -70,8 +89,22 @@ select:focus-visible {
   box-shadow: none !important;
 }
 *:not(input):not(textarea):not(select):focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #3B82F6;
   outline-offset: 2px;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(133, 133, 139, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(133, 133, 139, 0.45);
 }
 ::view-transition-group(root) {
   animation-duration: 0s;

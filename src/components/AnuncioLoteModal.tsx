@@ -312,13 +312,16 @@ function AnuncioLoteForm({
                 return (
                   <Pressable
                     key={item.id}
-                    style={({ pressed }) => [
-                      styles.itemRow,
-                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                      marcado && { backgroundColor: cores.primariaSuave },
-                      pressed && !marcado && !bloqueado && { backgroundColor: cores.fundoSutil },
-                      bloqueado && { opacity: 0.55 },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.itemRow,
+                        idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                        marcado && { backgroundColor: cores.primariaSuave },
+                        ativo && !marcado && !bloqueado && { backgroundColor: cores.fundoSutil },
+                        bloqueado && { opacity: 0.55 },
+                      ];
+                    }}
                     onPress={() => alternarItem(item)}
                     disabled={bloqueado}
                     accessibilityRole="checkbox"
@@ -417,13 +420,16 @@ function AnuncioLoteForm({
                 {ATALHOS_MARGEM.map((m) => (
                   <Pressable
                     key={m}
-                    style={({ pressed }) => [
-                      styles.margemChip,
-                      {
-                        backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
-                        borderColor: cores.bordaForte,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.margemChip,
+                        {
+                          backgroundColor: ativo ? cores.fundoSutil : cores.fundoCard,
+                          borderColor: ativo ? cores.bordaForte : cores.borda,
+                        },
+                      ];
+                    }}
                     onPress={() => aplicarMargem(m)}
                   >
                     <Text style={[styles.margemChipTxt, { color: cores.primariaTexto }]}>
@@ -754,14 +760,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   secaoLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+    fontSize: 13,
+    fontWeight: '500',
   },
   secaoMeta: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
   buscaBox: {

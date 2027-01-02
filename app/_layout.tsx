@@ -61,7 +61,7 @@ export default function RootLayout() {
       font.id = 'lootledger-fonts';
       font.rel = 'stylesheet';
       font.href =
-        'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';
+        'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap';
       document.head.appendChild(font);
     }
 
@@ -70,8 +70,11 @@ export default function RootLayout() {
       baseStyle.id = 'lootledger-base-css';
       baseStyle.textContent = `
         html, body, #root, input, textarea, button {
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-weight: 500;
+          font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-weight: 400;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+          text-rendering: optimizeLegibility;
         }
         input:focus,
         input:focus-visible,
@@ -84,29 +87,53 @@ export default function RootLayout() {
           box-shadow: none !important;
         }
         [dir="auto"]:not([style*="font-family"]) {
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-weight: 500;
+          font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
-        [role="button"], button, a {
+        [role="button"], [role="radio"], [role="checkbox"], [role="menuitem"], button, a {
           cursor: pointer;
-          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+          transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [role="button"]:active:not([aria-disabled="true"]),
+        button:active:not(:disabled) {
+          transform: scale(0.98);
+        }
+        [data-card="true"] {
+          transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         @media (hover: hover) {
-          [role="button"]:hover, button:hover {
-            opacity: 0.96;
+          [data-card="true"]:hover {
+            border-color: rgba(148, 163, 184, 0.24) !important;
           }
         }
-        @media (min-width: 1024px) {
-          :root {
-            --fs-hero: 2rem;
-            --fs-title: 1.5rem;
-            --fs-section: 1.125rem;
-            --fs-body: 0.9375rem;
-            --fs-small: 0.875rem;
-            --fs-badge: 0.8125rem;
-          }
-          .valor {
-            font-variant-numeric: tabular-nums;
+        [data-input-shell="true"] {
+          transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-input-shell="true"]:focus-within {
+          border-color: #3B82F6 !important;
+        }
+        ::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: rgba(133, 133, 139, 0.28);
+          border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: rgba(133, 133, 139, 0.45);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [role="button"]:active:not([aria-disabled="true"]),
+          button:active:not(:disabled) {
+            transform: none !important;
           }
         }
       `;

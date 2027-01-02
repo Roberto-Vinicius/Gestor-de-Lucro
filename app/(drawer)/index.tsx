@@ -32,7 +32,18 @@ import {
 import { LoadingOverlay } from '../../src/components/LoadingOverlay';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, RECURSOS, SOMBRA_CARD } from '../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  RECURSOS,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+  WEB_INPUT_SHELL_PROPS,
+} from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { sugerirPrecoComMuse } from '../../src/services/museService';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -67,7 +78,7 @@ const MARGENS_SIMULACAO = [20, 35, 50];
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { cores } = useTheme();
+  const { cores, isDark } = useTheme();
   const isDesktop = useIsDesktop();
   const { mostrarSnackbar } = useUIStore();
   const { metaMensalLucro, alertaDiasEstoque } = usePreferenciasStore();
@@ -470,16 +481,12 @@ export default function DashboardScreen() {
               <View style={styles.toolbarAcoes}>
                 <Pressable
                   style={(state) => {
-                    const { pressed, hovered, ativo } = estaInteragindo(state);
+                    const { ativo } = estaInteragindo(state);
                     return [
                       styles.btnSecundario,
                       {
-                        backgroundColor: pressed
-                          ? cores.fundoPressionado
-                          : hovered
-                            ? cores.primariaSuave
-                            : cores.fundoCard,
-                        borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        backgroundColor: ativo ? cores.fundoSutil : cores.fundoCard,
+                        borderColor: ativo ? cores.bordaForte : cores.borda,
                       },
                     ];
                   }}
@@ -489,7 +496,6 @@ export default function DashboardScreen() {
                   <Text
                     style={[
                       styles.btnTexto,
-                      isDesktop && styles.btnTextoDesktop,
                       { color: cores.texto },
                     ]}
                   >
@@ -502,7 +508,11 @@ export default function DashboardScreen() {
                     const { ativo } = estaInteragindo(state);
                     return [
                       styles.btnPrimario,
-                      { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                      {
+                        backgroundColor: ativo
+                          ? cores.acaoPrimariaHover
+                          : cores.acaoPrimaria,
+                      },
                     ];
                   }}
                   onPress={() => router.push('/(drawer)/compra/novo')}
@@ -511,8 +521,7 @@ export default function DashboardScreen() {
                   <Text
                     style={[
                       styles.btnTexto,
-                      isDesktop && styles.btnTextoDesktop,
-                      { color: cores.textoSobrePrimaria },
+                      { color: cores.textoSobreAcaoPrimaria },
                     ]}
                   >
                     Nova compra
@@ -521,34 +530,33 @@ export default function DashboardScreen() {
               </View>
             </View>
 
-            {/* 2. Grade Swiss de KPIs (superfície sólida única com divisores 1px) */}
-            <View
-              style={[
-                styles.kpiLedger,
-                SOMBRA_CARD,
-                { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-              ]}
-            >
-              {/* Linha principal: Lucro do mês + Meta */}
-              <View style={styles.kpiDestaqueRow}>
-                <View style={[styles.kpiFaixaAzul, { backgroundColor: cores.primaria }]} />
-                <View style={styles.kpiDestaqueConteudo}>
+            {/* 2. Faixa de métricas (4 cards numéricos limpos no Desktop / ledger compacto no Mobile) */}
+            {isDesktop ? (
+              <View style={styles.kpiRowDesktop}>
+                <View
+                  {...WEB_CARD_PROPS}
+                  style={[
+                    styles.kpiCardHero,
+                    !isDark && SOMBRA_CARD,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
                   <View style={styles.kpiDestaqueTopo}>
-                    <View style={{ gap: 2 }}>
-                      <Text
-                        style={[
-                          styles.kpiLabel,
-                          isDesktop && styles.rotuloDesktop,
-                          { color: cores.textoSecundario },
-                        ]}
-                      >
+                    <View style={{ gap: 4 }}>
+                      <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
                         Lucro do mês
                       </Text>
                       <Text
                         style={[
                           styles.kpiValorPrincipal,
-                          isDesktop && styles.kpiValorPrincipalDesktop,
-                          { color: resumo.lucroMes < 0 ? cores.erro : cores.texto },
+                          {
+                            color:
+                              resumo.lucroMes < 0
+                                ? cores.erro
+                                : resumo.lucroMes > 0
+                                  ? cores.sucesso
+                                  : cores.texto,
+                          },
                         ]}
                         numberOfLines={1}
                         adjustsFontSizeToFit
@@ -558,18 +566,179 @@ export default function DashboardScreen() {
                     </View>
 
                     <Pressable
-                      style={({ pressed }) => [
-                        styles.metaLinkBtn,
-                        {
-                          backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                          borderColor: cores.borda,
-                        },
-                      ]}
+                      style={(state) => {
+                        const { ativo } = estaInteragindo(state);
+                        return [
+                          styles.metaLinkBtn,
+                          {
+                            backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                            borderColor: ativo ? cores.bordaForte : cores.borda,
+                          },
+                        ];
+                      }}
                       onPress={() => router.push('/(drawer)/configuracoes')}
                       accessibilityRole="button"
                       accessibilityLabel="Configurar meta mensal"
                     >
-                      <AppIcon name="flag-outline" size={14} color={cores.primaria} />
+                      <Text style={[styles.metaLinkTexto, { color: cores.textoSecundario }]}>
+                        {metaMensalLucro > 0
+                          ? `${formatarPorcentagem(progressoMeta, 0)} da meta`
+                          : 'Definir meta'}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {metaMensalLucro > 0 ? (
+                    <View style={styles.metaBarraBloco}>
+                      <View style={[styles.metaTrilha, { backgroundColor: cores.fundoSutil }]}>
+                        <View
+                          style={[
+                            styles.metaPreenchimento,
+                            {
+                              width: `${progressoMeta}%`,
+                              backgroundColor:
+                                progressoMeta >= 100 ? cores.sucesso : cores.primaria,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={[styles.metaLegenda, { color: cores.textoTerciario }]}>
+                        Meta {formatarMoeda(metaMensalLucro)}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.kpiCaption, { color: cores.textoTerciario }]}>
+                      Resultado líquido realizado no mês atual
+                    </Text>
+                  )}
+                </View>
+
+                <View
+                  {...WEB_CARD_PROPS}
+                  style={[
+                    styles.kpiCard,
+                    !isDark && SOMBRA_CARD,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
+                  <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
+                    Em estoque
+                  </Text>
+                  <Text
+                    style={[styles.kpiValorSec, { color: cores.texto }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatarMoeda(resumo.valorInvestido)}
+                  </Text>
+                  <Text style={[styles.kpiCaption, { color: cores.textoTerciario }]}>
+                    {totalDisponiveis} {totalDisponiveis === 1 ? 'item ativo' : 'itens ativos'}
+                  </Text>
+                </View>
+
+                <View
+                  {...WEB_CARD_PROPS}
+                  style={[
+                    styles.kpiCard,
+                    !isDark && SOMBRA_CARD,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
+                  <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
+                    Lucro no ano
+                  </Text>
+                  <Text
+                    style={[
+                      styles.kpiValorSec,
+                      {
+                        color:
+                          resumo.lucroAno < 0
+                            ? cores.erro
+                            : resumo.lucroAno > 0
+                              ? cores.sucesso
+                              : cores.texto,
+                      },
+                    ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatarMoeda(resumo.lucroAno)}
+                  </Text>
+                  <Text style={[styles.kpiCaption, { color: cores.textoTerciario }]}>
+                    {vendas.length} {vendas.length === 1 ? 'venda registrada' : 'vendas registradas'}
+                  </Text>
+                </View>
+
+                <View
+                  {...WEB_CARD_PROPS}
+                  style={[
+                    styles.kpiCard,
+                    !isDark && SOMBRA_CARD,
+                    { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                  ]}
+                >
+                  <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
+                    Margem média
+                  </Text>
+                  <Text
+                    style={[styles.kpiValorSec, { color: cores.primaria }]}
+                    numberOfLines={1}
+                  >
+                    {formatarPorcentagem(resumo.mediaMargemLucro, 1)}
+                  </Text>
+                  <Text style={[styles.kpiCaption, { color: cores.textoTerciario }]}>
+                    sobre faturamento
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <View
+                style={[
+                  styles.kpiLedger,
+                  !isDark && SOMBRA_CARD,
+                  { backgroundColor: cores.fundoCard, borderColor: cores.borda },
+                ]}
+              >
+                <View style={styles.kpiDestaqueConteudo}>
+                  <View style={styles.kpiDestaqueTopo}>
+                    <View style={{ gap: 2 }}>
+                      <Text style={[styles.kpiLabel, { color: cores.textoSecundario }]}>
+                        Lucro do mês
+                      </Text>
+                      <Text
+                        style={[
+                          styles.kpiValorPrincipal,
+                          {
+                            color:
+                              resumo.lucroMes < 0
+                                ? cores.erro
+                                : resumo.lucroMes > 0
+                                  ? cores.sucesso
+                                  : cores.texto,
+                          },
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {formatarMoeda(resumo.lucroMes)}
+                      </Text>
+                    </View>
+
+                    <Pressable
+                      style={(state) => {
+                        const { ativo } = estaInteragindo(state);
+                        return [
+                          styles.metaLinkBtn,
+                          {
+                            backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                            borderColor: ativo ? cores.bordaForte : cores.borda,
+                          },
+                        ];
+                      }}
+                      onPress={() => router.push('/(drawer)/configuracoes')}
+                      accessibilityRole="button"
+                      accessibilityLabel="Configurar meta mensal"
+                    >
                       <Text style={[styles.metaLinkTexto, { color: cores.textoSecundario }]}>
                         {metaMensalLucro > 0
                           ? `${formatarPorcentagem(progressoMeta, 0)} da meta`
@@ -593,80 +762,63 @@ export default function DashboardScreen() {
                         />
                       </View>
                       <Text style={[styles.metaLegenda, { color: cores.textoTerciario }]}>
-                        Meta: {formatarMoeda(metaMensalLucro)}
+                        Meta {formatarMoeda(metaMensalLucro)}
                       </Text>
                     </View>
                   )}
                 </View>
-              </View>
 
-              {/* Linha secundária: 3 métricas alinhadas com divisores verticais */}
-              <View style={[styles.kpiSubRow, { borderTopColor: cores.divisor }]}>
-                <View style={styles.kpiCelula}>
-                  <Text
-                    style={[
-                      styles.kpiSubLabel,
-                      isDesktop && styles.rotuloDesktop,
-                      { color: cores.textoSecundario },
-                    ]}
-                  >
-                    Em estoque
-                  </Text>
-                  <Text
-                    style={[styles.kpiSubValor, { color: cores.texto }]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {formatarMoeda(resumo.valorInvestido)}
-                  </Text>
-                </View>
+                <View style={[styles.kpiSubRow, { borderTopColor: cores.divisor }]}>
+                  <View style={styles.kpiCelula}>
+                    <Text style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}>
+                      Em estoque
+                    </Text>
+                    <Text
+                      style={[styles.kpiSubValor, { color: cores.texto }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {formatarMoeda(resumo.valorInvestido)}
+                    </Text>
+                  </View>
 
-                <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
+                  <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
 
-                <View style={styles.kpiCelula}>
-                  <Text
-                    style={[
-                      styles.kpiSubLabel,
-                      isDesktop && styles.rotuloDesktop,
-                      { color: cores.textoSecundario },
-                    ]}
-                  >
-                    Lucro no ano
-                  </Text>
-                  <Text
-                    style={[
-                      styles.kpiSubValor,
-                      { color: resumo.lucroAno < 0 ? cores.erro : cores.texto },
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {formatarMoeda(resumo.lucroAno)}
-                  </Text>
-                </View>
+                  <View style={styles.kpiCelula}>
+                    <Text style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}>
+                      Lucro no ano
+                    </Text>
+                    <Text
+                      style={[
+                        styles.kpiSubValor,
+                        { color: resumo.lucroAno < 0 ? cores.erro : cores.texto },
+                      ]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {formatarMoeda(resumo.lucroAno)}
+                    </Text>
+                  </View>
 
-                <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
+                  <View style={[styles.kpiDivisorV, { backgroundColor: cores.divisor }]} />
 
-                <View style={styles.kpiCelula}>
-                  <Text
-                    style={[
-                      styles.kpiSubLabel,
-                      isDesktop && styles.rotuloDesktop,
-                      { color: cores.textoSecundario },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {isDesktop ? 'Margem s/ faturamento' : 'Margem s/ fat.'}
-                  </Text>
-                  <Text
-                    style={[styles.kpiSubValor, { color: cores.primaria }]}
-                    numberOfLines={1}
-                  >
-                    {formatarPorcentagem(resumo.mediaMargemLucro, 1)}
-                  </Text>
+                  <View style={styles.kpiCelula}>
+                    <Text
+                      style={[styles.kpiSubLabel, { color: cores.textoSecundario }]}
+                      numberOfLines={1}
+                    >
+                      Margem
+                    </Text>
+                    <Text
+                      style={[styles.kpiSubValor, { color: cores.primaria }]}
+                      numberOfLines={1}
+                    >
+                      {formatarPorcentagem(resumo.mediaMargemLucro, 1)}
+                    </Text>
+                  </View>
                 </View>
               </View>
-            </View>
+            )}
 
             {/* Alerta dispensável de itens parados (vermelho) */}
             {itensParadosCount > 0 && !alertaParadoFechado && (
@@ -750,12 +902,13 @@ export default function DashboardScreen() {
             {totalDisponiveis > 0 && (
               <View style={styles.buscaFiltroRow}>
                 <View
+                  {...WEB_INPUT_SHELL_PROPS}
                   style={[
                     styles.buscaBox,
-                    { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+                    { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
-                  <AppIcon name="search-outline" size={18} color={cores.textoTerciario} />
+                  <AppIcon name="search-outline" size={16} color={cores.textoTerciario} />
                   <TextInput
                     style={[styles.buscaInput, { color: cores.texto }]}
                     placeholder="Buscar produto, categoria ou lote"
@@ -1383,6 +1536,7 @@ const styles = StyleSheet.create({
   },
   wrapperDesktop: {
     maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+    paddingHorizontal: ESPACAMENTO.xl,
   },
   gridRowDesktop: {
     flexDirection: 'row',
@@ -1398,27 +1552,28 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 16,
   },
   toolbarTituloArea: {
-    gap: 2,
+    gap: 4,
     flexShrink: 1,
   },
   paginaTitulo: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    fontSize: 24,
+    fontWeight: '500',
   },
   paginaTituloDesktop: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 28,
+    fontWeight: '500',
   },
   paginaSubtitulo: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '400',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
   },
   rotuloDesktop: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '400',
   },
   toolbarAcoes: {
@@ -1429,32 +1584,65 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
   },
   btnSecundario: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
+    gap: 8,
+    minHeight: 40,
+    paddingHorizontal: 16,
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
   btnTexto: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   btnTextoDesktop: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   secaoTituloDesktop: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  kpiRowDesktop: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+  },
+  kpiCardHero: {
+    flex: 1.45,
+    borderRadius: RAIO.lg,
+    borderWidth: 1,
+    padding: 20,
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  kpiCard: {
+    flex: 1,
+    borderRadius: RAIO.lg,
+    borderWidth: 1,
+    padding: 20,
+    justifyContent: 'space-between',
+    gap: 8,
+    minWidth: 0,
+  },
+  kpiValorSec: {
+    fontSize: 24,
+    fontWeight: '500',
+    fontFamily: FONTES.mono,
+    fontVariant: ['tabular-nums'],
+  },
+  kpiCaption: {
+    fontSize: 12,
+    fontWeight: '400',
+    fontFamily: FONTES.mono,
   },
   kpiLedger: {
     borderRadius: RAIO.lg,
@@ -1481,68 +1669,69 @@ const styles = StyleSheet.create({
   },
   kpiLabel: {
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   kpiValorPrincipal: {
-    fontSize: 30,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '500',
     fontFamily: FONTES.mono,
-    letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
   kpiValorPrincipalDesktop: {
     fontSize: 32,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   metaLinkBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 10,
+    minHeight: 32,
+    paddingHorizontal: 12,
     borderRadius: RAIO.sm,
     borderWidth: 1,
   },
   metaLinkTexto: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
   metaBarraBloco: {
-    gap: 5,
+    gap: 6,
   },
   metaTrilha: {
-    height: 6,
-    borderRadius: RAIO.xs,
+    height: 4,
+    borderRadius: RAIO.full,
     overflow: 'hidden',
   },
   metaPreenchimento: {
     height: '100%',
-    borderRadius: RAIO.xs,
+    borderRadius: RAIO.full,
   },
   metaLegenda: {
     fontSize: 12,
+    fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
   kpiSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderTopWidth: 1,
-    paddingVertical: 13,
+    paddingVertical: 12,
     paddingHorizontal: ESPACAMENTO.md,
     gap: ESPACAMENTO.sm,
   },
   kpiCelula: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   kpiSubLabel: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   kpiSubValor: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '500',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },

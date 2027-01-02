@@ -30,7 +30,18 @@ import { BotaoFiltros } from '../../../src/components/FiltrosEstoqueModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO } from '../../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  REALCE_TOPO_ESCURO,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+  WEB_INPUT_SHELL_PROPS,
+} from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -59,7 +70,7 @@ export default function HistoricoScreen() {
   const { compras, vendas, carregarDados, excluirCompra, estornarVenda } = useEstoqueStore();
   const router = useRouter();
   const { mostrarSnackbar } = useUIStore();
-  const { cores } = useTheme();
+  const { cores, isDark } = useTheme();
   const isDesktop = useIsDesktop();
   const reduzirMovimento = useReducedMotion();
 
@@ -289,7 +300,13 @@ export default function HistoricoScreen() {
               pointerEvents="none"
               style={[
                 styles.tabIndicator,
-                { width: larguraPill, backgroundColor: cores.primaria },
+                {
+                  width: larguraPill,
+                  backgroundColor: cores.fundoCard,
+                  borderColor: cores.borda,
+                  borderWidth: 1,
+                },
+                isDark && REALCE_TOPO_ESCURO,
                 indicatorStyle,
               ]}
             />
@@ -314,9 +331,8 @@ export default function HistoricoScreen() {
                 styles.tabText,
                 {
                   color:
-                    abaAtiva === 'compras'
-                      ? cores.textoSobrePrimaria
-                      : cores.textoSecundario,
+                    abaAtiva === 'compras' ? cores.texto : cores.textoSecundario,
+                  fontWeight: abaAtiva === 'compras' ? '500' : '400',
                 },
               ]}
             >
@@ -343,9 +359,8 @@ export default function HistoricoScreen() {
                 styles.tabText,
                 {
                   color:
-                    abaAtiva === 'vendas'
-                      ? cores.textoSobrePrimaria
-                      : cores.textoSecundario,
+                    abaAtiva === 'vendas' ? cores.texto : cores.textoSecundario,
+                  fontWeight: abaAtiva === 'vendas' ? '500' : '400',
                 },
               ]}
             >
@@ -356,9 +371,10 @@ export default function HistoricoScreen() {
 
         <View style={styles.buscaFiltroRow}>
           <View
+            {...WEB_INPUT_SHELL_PROPS}
             style={[
               styles.buscaBox,
-              { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+              { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
             <AppIcon name="search-outline" size={17} color={cores.textoTerciario} />
@@ -464,8 +480,10 @@ export default function HistoricoScreen() {
               const info = infoTipoItem(item);
               return (
                 <View
+                  {...WEB_CARD_PROPS}
                   style={[
                     styles.card,
+                    !isDark && SOMBRA_CARD,
                     { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
@@ -514,6 +532,19 @@ export default function HistoricoScreen() {
                         },
                       ]}
                     >
+                      <View
+                        style={[
+                          styles.statusDot,
+                          {
+                            backgroundColor:
+                              item.status === 'vendido'
+                                ? cores.sucesso
+                                : item.status === 'anunciado'
+                                  ? cores.aviso
+                                  : cores.textoTerciario,
+                          },
+                        ]}
+                      />
                       <Text
                         style={[
                           styles.statusBadgeFooterText,
@@ -642,8 +673,10 @@ export default function HistoricoScreen() {
 
               return (
                 <View
+                  {...WEB_CARD_PROPS}
                   style={[
                     styles.card,
+                    !isDark && SOMBRA_CARD,
                     { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
@@ -1233,6 +1266,7 @@ const styles = StyleSheet.create({
   },
   wrapperDesktop: {
     maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+    paddingHorizontal: ESPACAMENTO.xl,
   },
   tabsContainer: {
     flexDirection: 'row',
@@ -1413,16 +1447,23 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statusBadgeFooter: {
+    flexDirection: 'row',
     height: 40,
     paddingHorizontal: 12,
     borderRadius: RAIO.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RAIO.full,
   },
   statusBadgeFooterText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   badgePagamento: {
     flexDirection: 'row',
