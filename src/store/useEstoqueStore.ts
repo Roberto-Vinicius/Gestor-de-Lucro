@@ -3,6 +3,7 @@
  * @description Store Zustand de Compras, Lotes e Vendas (simples e combos) com suporte offline-first.
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { create } from 'zustand';
 import { supabase } from '../config/supabase';
@@ -38,6 +39,61 @@ import {
   somarCustoCompras,
 } from '../utils/lote';
 import { calcularLucro, calcularResumo } from '../utils/resumo';
+
+const CHAVE_ORDEM_COMBO_VENDA = '@gestorlucro/ordem_combo_venda_v1:';
+
+type MapaOrdemComboVenda = Record<string, string[]>;
+
+async function lerOrdemComboVenda(uid: string): Promise<MapaOrdemComboVenda> {
+  try {
+    const raw = await AsyncStorage.getItem(`${CHAVE_ORDEM_COMBO_VENDA}${uid}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const limpo: MapaOrdemComboVenda = {};
+    for (const [vendaId, ids] of Object.entries(parsed as Record<string, unknown>)) {
+      if (Array.isArray(ids)) {
+        const validos = ids.filter((x): x is string => typeof x === 'string' && x.length > 0);
+        if (validos.length > 1) limpo[vendaId] = validos;
+      }
+    }
+    return limpo;
+  } catch {
+    return {};
+  }
+}
+
+async function salvarOrdemComboVenda(uid: string, mapa: MapaOrdemComboVenda): Promise<void> {
+  try {
+    await AsyncStorage.setItem(`${CHAVE_ORDEM_COMBO_VENDA}${uid}`, JSON.stringify(mapa));
+  } catch {
+    // Persistência best-effort
+  }
+}
+
+function aplicarOrdemComboNasVendas(
+  vendas: Venda[],
+  mapa: MapaOrdemComboVenda
+): Venda[] {
+  if (Object.keys(mapa).length === 0) return vendas;
+  return vendas.map((v) => {
+    const ordem = mapa[v.id];
+    const atualIds = obterCompraIdsDaVenda(v);
+    if (!ordem || atualIds.length <= 1) return v;
+
+    const conjuntoAtual = new Set(atualIds);
+    const ordenados = ordem.filter((id) => conjuntoAtual.has(id));
+    for (const id of atualIds) {
+      if (!ordenados.includes(id)) ordenados.push(id);
+    }
+    if (ordenados.length === 0) return v;
+    return {
+      ...v,
+      compraId: ordenados[0],
+      compraIds: ordenados,
+    };
+  });
+}
 
 interface EstoqueState {
   compras: Compra[];
@@ -221,11 +277,13 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         }
 
         if (!falhouRede) {
-          const [compras, vendas, anunciosCombo] = await Promise.all([
+          const [compras, vendasRaw, anunciosCombo, ordemCombos] = await Promise.all([
             svc.buscarCompras(),
             svc.buscarVendas(),
             svc.buscarAnunciosCombo(),
+            lerOrdemComboVenda(uid),
           ]);
+          const vendas = aplicarOrdemComboNasVendas(vendasRaw, ordemCombos);
           aplicar(compras, vendas, uid, 'sucesso', anunciosCombo);
           set({ ultimaSincronizacao: new Date(), online: true });
           return true;
@@ -252,11 +310,21 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
         set({ status: 'carregando', erro: null });
       }
 
-      const [cache, fila] = await Promise.all([lerCache(uid), lerFila(uid)]);
+      const [cache, fila, ordemCombos] = await Promise.all([
+        lerCache(uid),
+        lerFila(uid),
+        lerOrdemComboVenda(uid),
+      ]);
       set({ pendentes: fila.length });
 
       if (cache && get().compras.length === 0 && get().vendas.length === 0) {
-        aplicar(cache.compras, cache.vendas, null, 'sucesso', cache.anunciosCombo);
+        aplicar(
+          cache.compras,
+          aplicarOrdemComboNasVendas(cache.vendas, ordemCombos),
+          null,
+          'sucesso',
+          cache.anunciosCombo
+        );
       }
 
       if (fila.length > 0) {
@@ -265,11 +333,12 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       }
 
       try {
-        const [compras, vendas, anunciosCombo] = await Promise.all([
+        const [compras, vendasRaw, anunciosCombo] = await Promise.all([
           svc.buscarCompras(),
           svc.buscarVendas(),
           svc.buscarAnunciosCombo(),
         ]);
+        const vendas = aplicarOrdemComboNasVendas(vendasRaw, ordemCombos);
         aplicar(compras, vendas, uid, 'sucesso', anunciosCombo);
         set({ ultimaSincronizacao: new Date(), online: true, erro: null });
       } catch (e) {
@@ -454,6 +523,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
 
       if (!uid) return { offline: true, venda: novaVenda };
 
+      if (ids.length > 1) {
+        const mapaAtual = await lerOrdemComboVenda(uid);
+        await salvarOrdemComboVenda(uid, { ...mapaAtual, [id]: ids });
+      }
+
       const ops: NovaOp[] = [
         {
           tipo: 'addVenda',
@@ -489,6 +563,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       const custosExtras = dados.custosVenda ?? vendaAtual?.custosVenda ?? 0;
       const { lucro, margem } = calcularLucro(custo, dados.valorVenda, custosExtras);
 
+      const compraIdsOrdenados =
+        dados.compraIds && dados.compraIds.length > 0
+          ? Array.from(new Set(dados.compraIds.filter(Boolean)))
+          : undefined;
+
       aplicar(
         get().compras,
         get().vendas.map((v) =>
@@ -496,6 +575,9 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
             ? {
                 ...v,
                 ...dados,
+                ...(compraIdsOrdenados
+                  ? { compraId: compraIdsOrdenados[0], compraIds: compraIdsOrdenados }
+                  : {}),
                 lucroReais: Math.round(lucro * 100) / 100,
                 margemLucroPorcentagem: Math.round(margem * 100) / 100,
               }
@@ -505,6 +587,11 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       );
 
       if (!uid) return { offline: true };
+
+      if (compraIdsOrdenados && compraIdsOrdenados.length > 1) {
+        const mapaAtual = await lerOrdemComboVenda(uid);
+        await salvarOrdemComboVenda(uid, { ...mapaAtual, [id]: compraIdsOrdenados });
+      }
 
       return enfileirarESincronizar(uid, [
         {
@@ -529,6 +616,12 @@ export const useEstoqueStore = create<EstoqueState>((set, get) => {
       );
 
       if (!uid) return { offline: true };
+
+      const mapaAtual = await lerOrdemComboVenda(uid);
+      if (mapaAtual[id]) {
+        const { [id]: _removido, ...resto } = mapaAtual;
+        await salvarOrdemComboVenda(uid, resto);
+      }
 
       return enfileirarESincronizar(uid, [
         {

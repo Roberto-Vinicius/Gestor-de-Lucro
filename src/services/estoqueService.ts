@@ -286,7 +286,7 @@ export async function editarVenda(
     | 'detalhesFinaisProduto'
     | 'canalVenda'
     | 'custosVenda'
-  >
+  > & { compraIds?: string[] }
 ): Promise<Venda> {
   const { data, error } = await supabase.rpc('editar_venda', {
     p_venda_id: vendaId,
@@ -299,7 +299,18 @@ export async function editarVenda(
     p_custos_venda: d.custosVenda ?? 0,
   });
   lancar(error);
-  return mapVenda(data);
+
+  const idsOrdenados = d.compraIds?.filter(Boolean);
+  if (idsOrdenados && idsOrdenados.length > 0 && data?.compra_id !== idsOrdenados[0]) {
+    // Atualiza o item principal (compra_id) da venda no banco para refletir o 1º item do combo
+    await supabase
+      .from('vendas')
+      .update({ compra_id: idsOrdenados[0] })
+      .eq('id', vendaId);
+    return mapVenda({ ...data, compra_id: idsOrdenados[0] }, idsOrdenados);
+  }
+
+  return mapVenda(data, idsOrdenados);
 }
 
 // ─── Anúncios em Lote (Combos) ───────────────────────────────────────────────

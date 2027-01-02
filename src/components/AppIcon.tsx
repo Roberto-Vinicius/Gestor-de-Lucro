@@ -32,6 +32,7 @@ import { CopyIcon } from 'phosphor-react-native/src/icons/Copy';
 import { CpuIcon } from 'phosphor-react-native/src/icons/Cpu';
 import { CreditCardIcon } from 'phosphor-react-native/src/icons/CreditCard';
 import { DeviceMobileIcon } from 'phosphor-react-native/src/icons/DeviceMobile';
+import { DotsSixVerticalIcon } from 'phosphor-react-native/src/icons/DotsSixVertical';
 import { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
 import { DotsThreeCircleIcon } from 'phosphor-react-native/src/icons/DotsThreeCircle';
 import { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
@@ -116,6 +117,7 @@ const MAPA_ICONES = {
   'cube-outline': PackageIcon,
   'document-text-outline': FileTextIcon,
   'download-outline': DownloadSimpleIcon,
+  'drag-handle': DotsSixVerticalIcon,
   'ellipse-outline': CircleIcon,
   'ellipsis-horizontal': DotsThreeIcon,
   'ellipsis-horizontal-circle-outline': DotsThreeCircleIcon,

@@ -5,7 +5,7 @@
 
 import { AppIcon } from '../../../src/components/AppIcon';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -23,13 +23,13 @@ import Animated, {
   Easing,
   FadeIn,
   FadeInDown,
-  LinearTransition,
   useReducedMotion,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
+import { ReorderableList } from '../../../src/components/ReorderableList';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
 import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
@@ -60,6 +60,7 @@ import {
   maskTelefone,
   parseDataBr,
 } from '../../../src/utils/masks';
+import { moverItem } from '../../../src/utils/ordem';
 import { calcularLucro } from '../../../src/utils/resumo';
 
 const ATALHOS_MARGEM = [20, 30, 50, 100];
@@ -174,6 +175,7 @@ function FormularioVenda({
   const [formaPagamento, setFormaPagamento] = useState(formaInicial.forma);
   const [outraFormaPagamento, setOutraFormaPagamento] = useState(formaInicial.outro);
   const [salvando, setSalvando] = useState(false);
+  const [arrastandoItens, setArrastandoItens] = useState(false);
 
   const custoTotal = useMemo(
     () => somarCustoCompras(itensSelecionados),
@@ -205,12 +207,26 @@ function FormularioVenda({
     });
   }, [comprasDisponiveis, buscaModal, filtroTipoModal]);
 
-  const sincronizarDetalhesAuto = (novaLista: Compra[]) => {
-    if (detalhesEditadosManualmente) return;
-    if (novaLista.length === 0) setDetalhesFinais('');
-    else if (novaLista.length === 1) setDetalhesFinais(novaLista[0].detalhes);
-    else setDetalhesFinais(combinarDetalhes(novaLista));
-  };
+  const sincronizarDetalhesAuto = useCallback(
+    (novaLista: Compra[]) => {
+      if (detalhesEditadosManualmente) return;
+      if (novaLista.length === 0) setDetalhesFinais('');
+      else if (novaLista.length === 1) setDetalhesFinais(novaLista[0].detalhes);
+      else setDetalhesFinais(combinarDetalhes(novaLista));
+    },
+    [detalhesEditadosManualmente]
+  );
+
+  const reordenarItensSelecionados = useCallback(
+    (de: number, para: number) => {
+      setItensSelecionados((prev) => {
+        const proxima = moverItem(prev, de, para);
+        sincronizarDetalhesAuto(proxima);
+        return proxima;
+      });
+    },
+    [sincronizarDetalhesAuto]
+  );
 
   const alternarItemModal = (compra: Compra) => {
     setItensSelecionados((prev) => {
@@ -285,7 +301,9 @@ function FormularioVenda({
     setSalvando(true);
     try {
       if (vendaEmEdicao) {
+        const compraIdsOrdenados = itensSelecionados.map((c) => c.id);
         const { offline } = await editarVenda(vendaEmEdicao.id, {
+          compraIds: compraIdsOrdenados,
           valorVenda: valorVendaNum,
           custosVenda: custosVendaNum,
           canalVenda,
@@ -341,6 +359,7 @@ function FormularioVenda({
     <View style={{ flex: 1 }}>
       <ScrollView
         style={{ flex: 1 }}
+        scrollEnabled={!arrastandoItens}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
@@ -380,66 +399,67 @@ function FormularioVenda({
 
               {itensSelecionados.length > 0 && (
                 <View style={styles.itensSelecionadosLista}>
-                  {itensSelecionados.map((item) => {
-                    const info = infoTipoItem(item);
-                    return (
-                      <Animated.View
-                        key={item.id}
-                        entering={
-                          reduzirMovimento
-                            ? undefined
-                            : FadeInDown.duration(180).easing(Easing.bezier(0.33, 1, 0.68, 1))
-                        }
-                        layout={reduzirMovimento ? undefined : LinearTransition.duration(180)}
-                        style={[
-                          styles.itemChipRow,
-                          {
-                            backgroundColor: cores.fundoSutil,
-                            borderColor: cores.borda,
-                          },
-                        ]}
-                      >
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <View style={styles.itemChipTituloRow}>
-                            <Text
-                              style={[styles.itemChipNome, { color: cores.texto }]}
-                              numberOfLines={1}
-                            >
-                              {item.nomeProduto}
-                            </Text>
-                            <View
-                              style={[
-                                styles.miniTag,
-                                {
-                                  backgroundColor: cores.primariaSuave,
-                                  borderColor: cores.primariaBorda,
-                                },
-                              ]}
-                            >
-                              <Text style={[styles.miniTagTexto, { color: cores.primariaTexto }]}>
-                                {info.label}
+                  <ReorderableList
+                    data={itensSelecionados}
+                    keyExtractor={(item) => item.id}
+                    gap={8}
+                    onDragStateChange={setArrastandoItens}
+                    onReorder={reordenarItensSelecionados}
+                    renderItem={({ item, dragHandle }) => {
+                      const info = infoTipoItem(item);
+                      return (
+                        <View
+                          style={[
+                            styles.itemChipRow,
+                            {
+                              backgroundColor: cores.fundoSutil,
+                              borderColor: cores.borda,
+                            },
+                          ]}
+                        >
+                          {dragHandle}
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <View style={styles.itemChipTituloRow}>
+                              <Text
+                                style={[styles.itemChipNome, { color: cores.texto }]}
+                                numberOfLines={1}
+                              >
+                                {item.nomeProduto}
                               </Text>
+                              <View
+                                style={[
+                                  styles.miniTag,
+                                  {
+                                    backgroundColor: cores.primariaSuave,
+                                    borderColor: cores.primariaBorda,
+                                  },
+                                ]}
+                              >
+                                <Text style={[styles.miniTagTexto, { color: cores.primariaTexto }]}>
+                                  {info.label}
+                                </Text>
+                              </View>
                             </View>
+                            <Text style={[styles.itemChipMeta, { color: cores.textoSecundario }]}>
+                              Custo: {formatarMoeda(item.valorCompra)}
+                              {item.loteNome ? ` · ${item.loteNome}` : ''}
+                            </Text>
                           </View>
-                          <Text style={[styles.itemChipMeta, { color: cores.textoSecundario }]}>
-                            Custo: {formatarMoeda(item.valorCompra)}
-                            {item.loteNome ? ` · ${item.loteNome}` : ''}
-                          </Text>
-                        </View>
 
-                        {!vendaEmEdicao && (
-                          <Pressable
-                            onPress={() => removerItemSelecionado(item.id)}
-                            hitSlop={8}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Remover ${item.nomeProduto} da venda`}
-                          >
-                            <AppIcon name="close-circle" size={20} color={cores.textoTerciario} />
-                          </Pressable>
-                        )}
-                      </Animated.View>
-                    );
-                  })}
+                          {!vendaEmEdicao && (
+                            <Pressable
+                              onPress={() => removerItemSelecionado(item.id)}
+                              hitSlop={8}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Remover ${item.nomeProduto} da venda`}
+                            >
+                              <AppIcon name="close-circle" size={20} color={cores.textoTerciario} />
+                            </Pressable>
+                          )}
+                        </View>
+                      );
+                    }}
+                  />
                 </View>
               )}
 

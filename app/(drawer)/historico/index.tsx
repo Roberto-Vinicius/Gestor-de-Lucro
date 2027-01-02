@@ -18,8 +18,11 @@ import {
   View,
 } from 'react-native';
 import Animated, {
-  FadeIn,
+  Easing,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AnimatedSheetModal } from '../../../src/components/AnimatedSheetModal';
@@ -61,6 +64,10 @@ export default function HistoricoScreen() {
   const reduzirMovimento = useReducedMotion();
 
   const [abaAtiva, setAbaAtiva] = useState<'compras' | 'vendas'>('compras');
+  const [larguraTabs, setLarguraTabs] = useState(0);
+  const tabSlideX = useSharedValue(0);
+  const listaOffsetX = useSharedValue(0);
+  const listaOpacity = useSharedValue(1);
   const [busca, setBusca] = useState('');
   const [periodo, setPeriodo] = useState<FiltroPeriodo>('tudo');
   const [dataInicioStr, setDataInicioStr] = useState('');
@@ -208,6 +215,41 @@ export default function HistoricoScreen() {
     setDataFimStr('');
   };
 
+  const larguraPill = larguraTabs > 8 ? (larguraTabs - 8) / 2 : 0;
+
+  const selecionarAba = useCallback(
+    (novaAba: 'compras' | 'vendas') => {
+      if (novaAba === abaAtiva) return;
+      const indoParaVendas = novaAba === 'vendas';
+      setAbaAtiva(novaAba);
+
+      const alvoPill = indoParaVendas ? larguraPill : 0;
+      if (reduzirMovimento) {
+        tabSlideX.set(alvoPill);
+        listaOffsetX.set(0);
+        listaOpacity.set(1);
+        return;
+      }
+
+      const curva = Easing.bezier(0.22, 1, 0.36, 1);
+      tabSlideX.set(withTiming(alvoPill, { duration: 220, easing: curva }));
+      listaOffsetX.set(indoParaVendas ? 28 : -28);
+      listaOpacity.set(0);
+      listaOffsetX.set(withTiming(0, { duration: 220, easing: curva }));
+      listaOpacity.set(withTiming(1, { duration: 200, easing: curva }));
+    },
+    [abaAtiva, larguraPill, reduzirMovimento, tabSlideX, listaOffsetX, listaOpacity]
+  );
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tabSlideX.value }],
+  }));
+
+  const listaAnimStyle = useAnimatedStyle(() => ({
+    opacity: listaOpacity.value,
+    transform: [{ translateX: listaOffsetX.value }],
+  }));
+
   const abrirWhatsApp = async (telefone: string, nomeProduto: string) => {
     const numero = telefoneParaWhatsApp(telefone);
     if (!numero) {
@@ -233,20 +275,37 @@ export default function HistoricoScreen() {
             styles.tabsContainer,
             { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
           ]}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0 && Math.abs(w - larguraTabs) > 0.5) {
+              setLarguraTabs(w);
+              const pillW = (w - 8) / 2;
+              tabSlideX.set(abaAtiva === 'vendas' ? pillW : 0);
+            }
+          }}
         >
+          {larguraPill > 0 && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.tabIndicator,
+                { width: larguraPill, backgroundColor: cores.primaria },
+                indicatorStyle,
+              ]}
+            />
+          )}
+
           <Pressable
             style={(state) => {
               const { hovered } = estaInteragindo(state);
               return [
                 styles.tab,
-                abaAtiva === 'compras'
-                  ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
-                  : hovered
-                    ? { backgroundColor: cores.fundoPressionado }
-                    : undefined,
+                abaAtiva !== 'compras' && hovered
+                  ? { backgroundColor: cores.fundoPressionado }
+                  : undefined,
               ];
             }}
-            onPress={() => setAbaAtiva('compras')}
+            onPress={() => selecionarAba('compras')}
             accessibilityRole="button"
             accessibilityState={{ selected: abaAtiva === 'compras' }}
           >
@@ -270,14 +329,12 @@ export default function HistoricoScreen() {
               const { hovered } = estaInteragindo(state);
               return [
                 styles.tab,
-                abaAtiva === 'vendas'
-                  ? { backgroundColor: hovered ? cores.primariaEscura : cores.primaria }
-                  : hovered
-                    ? { backgroundColor: cores.fundoPressionado }
-                    : undefined,
+                abaAtiva !== 'vendas' && hovered
+                  ? { backgroundColor: cores.fundoPressionado }
+                  : undefined,
               ];
             }}
-            onPress={() => setAbaAtiva('vendas')}
+            onPress={() => selecionarAba('vendas')}
             accessibilityRole="button"
             accessibilityState={{ selected: abaAtiva === 'vendas' }}
           >
@@ -379,11 +436,7 @@ export default function HistoricoScreen() {
         </View>
       </View>
 
-      <Animated.View
-        key={abaAtiva}
-        entering={reduzirMovimento ? undefined : FadeIn.duration(180)}
-        style={styles.listContainer}
-      >
+      <Animated.View style={[styles.listContainer, listaAnimStyle]}>
         {abaAtiva === 'compras' ? (
           <FlatList
             data={comprasFiltradas}
@@ -444,7 +497,7 @@ export default function HistoricoScreen() {
                   <View style={[styles.cardFooter, { borderTopColor: cores.divisor }]}>
                     <View
                       style={[
-                        styles.badge,
+                        styles.statusBadgeFooter,
                         {
                           backgroundColor:
                             item.status === 'vendido'
@@ -463,7 +516,7 @@ export default function HistoricoScreen() {
                     >
                       <Text
                         style={[
-                          styles.badgeText,
+                          styles.statusBadgeFooterText,
                           {
                             color:
                               item.status === 'vendido'
@@ -785,20 +838,31 @@ export default function HistoricoScreen() {
 
                       {temWhats && (
                         <Pressable
-                          style={({ pressed }) => [
-                            styles.acaoPillNeutra,
-                            {
-                              backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                              borderColor: cores.borda,
-                            },
-                          ]}
+                          style={(state) => {
+                            const { pressed, hovered } = estaInteragindo(state);
+                            return [
+                              styles.acaoPillWhatsApp,
+                              {
+                                backgroundColor: pressed
+                                  ? '#17A44E'
+                                  : hovered
+                                    ? '#1EBE5D'
+                                    : '#25D366',
+                                borderColor: pressed
+                                  ? '#159446'
+                                  : hovered
+                                    ? '#1AA852'
+                                    : '#1EB958',
+                              },
+                            ];
+                          }}
                           onPress={() =>
                             void abrirWhatsApp(item.compradorTelefone, nomeProduto)
                           }
                           accessibilityRole="button"
                         >
-                          <AppIcon name="logo-whatsapp" size={15} color={cores.texto} />
-                          <Text style={[styles.acaoTexto, { color: cores.texto }]}>
+                          <AppIcon name="logo-whatsapp" size={15} color="#FFFFFF" />
+                          <Text style={[styles.acaoTexto, { color: '#FFFFFF' }]}>
                             WhatsApp
                           </Text>
                         </Pressable>
@@ -1172,10 +1236,18 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
+    position: 'relative',
     borderRadius: RAIO.md,
     borderWidth: 1,
     padding: 3,
-    gap: 3,
+    overflow: 'hidden',
+  },
+  tabIndicator: {
+    position: 'absolute',
+    top: 3,
+    bottom: 3,
+    left: 3,
+    borderRadius: RAIO.sm,
   },
   tab: {
     flex: 1,
@@ -1183,6 +1255,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: RAIO.sm,
+    zIndex: 1,
   },
   tabText: {
     fontSize: 13,
@@ -1339,6 +1412,18 @@ const styles = StyleSheet.create({
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
   },
+  statusBadgeFooter: {
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: RAIO.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusBadgeFooterText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
   badgePagamento: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1379,7 +1464,7 @@ const styles = StyleSheet.create({
     borderRadius: RAIO.md,
     borderWidth: 1,
   },
-  acaoPillNeutra: {
+  acaoPillWhatsApp: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

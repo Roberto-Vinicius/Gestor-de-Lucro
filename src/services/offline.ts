@@ -88,7 +88,7 @@ export type VendaEdicaoJson = Pick<
   | 'compradorTelefone'
   | 'observacaoVenda'
   | 'detalhesFinaisProduto'
->;
+> & { compraIds?: string[] };
 
 export interface AnuncioComboJson {
   titulo: string;

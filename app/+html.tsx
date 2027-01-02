@@ -59,7 +59,17 @@ html, body, #root {
     opacity: 0.96;
   }
 }
-*:focus-visible {
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none !important;
+  outline-width: 0 !important;
+  box-shadow: none !important;
+}
+*:not(input):not(textarea):not(select):focus-visible {
   outline: 2px solid #2563EB;
   outline-offset: 2px;
 }

@@ -73,6 +73,16 @@ export default function RootLayout() {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           font-weight: 500;
         }
+        input:focus,
+        input:focus-visible,
+        textarea:focus,
+        textarea:focus-visible,
+        select:focus,
+        select:focus-visible {
+          outline: none !important;
+          outline-width: 0 !important;
+          box-shadow: none !important;
+        }
         [dir="auto"]:not([style*="font-family"]) {
           font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           font-weight: 500;
