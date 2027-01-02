@@ -60,124 +60,139 @@ export interface TemaCores {
   divisor: string;
 }
 
-/** Paleta Claro — Especificação oficial LootLedger */
+/** Paleta Claro — Editorial Alabaster Paper com alto contraste WCAG AA+ */
 export const CORES_CLARO: TemaCores = {
-  fundo: '#F8FAFC',
+  fundo: '#F6F7F9',
   fundoSecundario: '#FFFFFF',
   fundoCard: '#FFFFFF',
-  fundoSutil: '#F1F5F9',
-  fundoPressionado: '#E2E8F0',
+  fundoSutil: '#F0F2F5',
+  fundoPressionado: '#E5E8EE',
   fundoInput: '#FFFFFF',
-  overlay: 'rgba(15, 23, 42, 0.54)',
+  overlay: 'rgba(9, 11, 16, 0.56)',
 
   primaria: '#2563EB',
   primariaClara: '#60A5FA',
-  primariaEscura: '#1E40AF',
+  primariaEscura: '#1D4ED8',
   primariaSuave: '#EFF6FF',
   primariaBorda: '#BFDBFE',
-  primariaTexto: '#1E40AF',
+  primariaTexto: '#1D4ED8',
   textoSobrePrimaria: '#FFFFFF',
 
-  sucesso: '#16A34A',
+  sucesso: '#15803D',
   sucessoSuave: '#F0FDF4',
   sucessoBorda: '#BBF7D0',
-  aviso: '#D97706',
+  aviso: '#B45309',
   avisoSuave: '#FFFBEB',
   avisoBorda: '#FDE68A',
   estoque: '#334155',
-  estoqueSuave: '#E2E8F0',
-  estoqueBorda: '#94A3B8',
+  estoqueSuave: '#ECEFF4',
+  estoqueBorda: '#CBD5E1',
   erro: '#DC2626',
   erroSuave: '#FEF2F2',
   erroBorda: '#FECACA',
 
-  texto: '#0F172A',
-  textoSecundario: '#64748B',
-  textoTerciario: '#64748B',
-  borda: '#E2E8F0',
-  bordaForte: '#CBD5E1',
-  divisor: '#E2E8F0',
+  texto: '#0B0F19',
+  textoSecundario: '#526071',
+  textoTerciario: '#6B7280',
+  borda: '#E5E7EB',
+  bordaForte: '#D1D5DB',
+  divisor: '#EDF0F3',
 };
 
-/** Paleta Claro (Desktop >= 1024px) — maior contraste em texto secundário e alertas */
+/** Paleta Claro (Desktop >= 1024px) — leitura editorial nítida em telas largas */
 export const CORES_CLARO_DESKTOP: TemaCores = {
   ...CORES_CLARO,
   textoSecundario: '#475569',
-  textoTerciario: '#475569',
-  aviso: '#B45309',
+  textoTerciario: '#64748B',
 };
 
-/** Paleta Escuro — Slate fosco com bordas legíveis e alto contraste WCAG AA+ */
+/** Paleta Escuro — Obsidian Carbon (OLED-grade) com bordas hairline precisas */
 export const CORES_ESCURO: TemaCores = {
-  fundo: '#0F172A',
-  fundoSecundario: '#111C33',
-  fundoCard: '#17233B',
-  fundoSutil: '#1E2D4A',
-  fundoPressionado: '#273A5E',
-  fundoInput: '#111C33',
-  overlay: 'rgba(2, 6, 14, 0.72)',
+  fundo: '#090B10',
+  fundoSecundario: '#0D1017',
+  fundoCard: '#121620',
+  fundoSutil: '#181D2A',
+  fundoPressionado: '#22293A',
+  fundoInput: '#0E121B',
+  overlay: 'rgba(2, 4, 9, 0.78)',
 
-  primaria: '#2563EB',
+  primaria: '#3B82F6',
   primariaClara: '#60A5FA',
-  primariaEscura: '#1E40AF',
-  primariaSuave: '#1A2D52',
-  primariaBorda: '#35599C',
+  primariaEscura: '#2563EB',
+  primariaSuave: '#13203B',
+  primariaBorda: '#294885',
   primariaTexto: '#93C5FD',
   textoSobrePrimaria: '#FFFFFF',
 
-  sucesso: '#4ADE80',
-  sucessoSuave: '#122E21',
-  sucessoBorda: '#23593E',
+  sucesso: '#34D399',
+  sucessoSuave: '#0D261E',
+  sucessoBorda: '#1E5442',
   aviso: '#FBBF24',
-  avisoSuave: '#2F230E',
-  avisoBorda: '#61481B',
+  avisoSuave: '#291F0B',
+  avisoBorda: '#594216',
   estoque: '#CBD5E1',
-  estoqueSuave: '#2B3544',
-  estoqueBorda: '#64748B',
+  estoqueSuave: '#1E2430',
+  estoqueBorda: '#3B4559',
   erro: '#F87171',
-  erroSuave: '#33171C',
-  erroBorda: '#692C36',
+  erroSuave: '#2C1317',
+  erroBorda: '#5F252E',
 
-  texto: '#F8FAFC',
-  textoSecundario: '#CBD5E1',
-  textoTerciario: '#94A3B8',
-  borda: '#2D3F61',
-  bordaForte: '#3E557F',
-  divisor: '#263654',
+  texto: '#F3F4F6',
+  textoSecundario: '#9CA3AF',
+  textoTerciario: '#717A8C',
+  borda: '#1F2636',
+  bordaForte: '#2F3950',
+  divisor: '#191F2D',
 };
 
 /** Fallback estático */
 export const CORES = CORES_ESCURO;
 
-/** Tipografia: Plus Jakarta Sans (peso reforçado 500–800) na Web + tabular-nums nos valores */
+/** Tipografia: Inter (UI e títulos editoriais) + JetBrains Mono (valores financeiros tabulares) */
 export const FONTES = {
   sans: Platform.select({
-    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     default: undefined,
   }),
   mono: Platform.select({
-    web: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    web: "'JetBrains Mono', 'Inter', ui-monospace, SFMono-Regular, Menlo, monospace",
     default: undefined,
   }),
 } as const;
 
-/** Sombra leve exclusiva para cards (0 1px 2px rgba(15,23,42,.06)) */
+/** Sombra suave em camadas para superfícies de card */
 export const SOMBRA_CARD: ViewStyle =
   Platform.select<ViewStyle>({
     web: {
-      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+      boxShadow: '0 1px 2px rgba(9, 11, 16, 0.05), 0 4px 12px rgba(9, 11, 16, 0.03)',
     } as ViewStyle,
     ios: {
-      shadowColor: '#0F172A',
+      shadowColor: '#090B10',
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.06,
-      shadowRadius: 2,
+      shadowRadius: 3,
     },
     android: {
       elevation: 1,
     },
     default: {},
   }) ?? {};
+
+/** Sombra sutil de elevação no hover (Web) */
+export const SOMBRA_CARD_HOVER: ViewStyle =
+  Platform.select<ViewStyle>({
+    web: {
+      boxShadow: '0 4px 16px rgba(9, 11, 16, 0.10), 0 1px 3px rgba(9, 11, 16, 0.06)',
+    } as ViewStyle,
+    default: {},
+  }) ?? {};
+
+/** Atributos DOM leves (Web) para hover elevado em cards e foco externo em inputs sem re-render */
+export const WEB_CARD_PROPS: Record<string, unknown> =
+  Platform.OS === 'web' ? { dataSet: { card: 'true' } } : {};
+
+export const WEB_INPUT_SHELL_PROPS: Record<string, unknown> =
+  Platform.OS === 'web' ? { dataSet: { inputShell: 'true' } } : {};
 
 /** Escala de espaçamento em múltiplos de 4px (8, 12, 16, 24) */
 export const ESPACAMENTO = {
@@ -207,8 +222,8 @@ export const LARGURA_MAXIMA = {
 } as const;
 
 export const LARGURA_MAXIMA_DESKTOP = {
-  conteudo: 1100,
-  formulario: 720,
+  conteudo: 1180,
+  formulario: 740,
 } as const;
 
 /** Marca oficial */

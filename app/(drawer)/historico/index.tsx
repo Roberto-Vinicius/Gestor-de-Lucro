@@ -30,7 +30,17 @@ import { BotaoFiltros } from '../../../src/components/FiltrosEstoqueModal';
 import { NotaVendaModal } from '../../../src/components/NotaVendaModal';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO } from '../../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+  WEB_INPUT_SHELL_PROPS,
+} from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { useTheme } from '../../../src/store/useThemeStore';
@@ -356,9 +366,11 @@ export default function HistoricoScreen() {
 
         <View style={styles.buscaFiltroRow}>
           <View
+            {...WEB_INPUT_SHELL_PROPS}
             style={[
               styles.buscaBox,
-              { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
+              SOMBRA_CARD,
+              { flex: 1, backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
             <AppIcon name="search-outline" size={17} color={cores.textoTerciario} />
@@ -464,8 +476,10 @@ export default function HistoricoScreen() {
               const info = infoTipoItem(item);
               return (
                 <View
+                  {...WEB_CARD_PROPS}
                   style={[
                     styles.card,
+                    SOMBRA_CARD,
                     { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
@@ -584,13 +598,16 @@ export default function HistoricoScreen() {
                         </Pressable>
 
                         <Pressable
-                          style={({ pressed }) => [
-                            styles.btnMais,
-                            {
-                              backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                              borderColor: cores.borda,
-                            },
-                          ]}
+                          style={(state) => {
+                            const { ativo } = estaInteragindo(state);
+                            return [
+                              styles.btnMais,
+                              {
+                                backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                                borderColor: ativo ? cores.bordaForte : cores.borda,
+                              },
+                            ];
+                          }}
                           onPress={() => {
                             setAcaoMenu({ tipo: 'compra', compra: item });
                             setAcaoMenuAberto(true);
@@ -642,8 +659,10 @@ export default function HistoricoScreen() {
 
               return (
                 <View
+                  {...WEB_CARD_PROPS}
                   style={[
                     styles.card,
+                    SOMBRA_CARD,
                     { backgroundColor: cores.fundoCard, borderColor: cores.borda },
                   ]}
                 >
@@ -869,13 +888,16 @@ export default function HistoricoScreen() {
                       )}
 
                       <Pressable
-                        style={({ pressed }) => [
-                          styles.btnMais,
-                          {
-                            backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                            borderColor: cores.borda,
-                          },
-                        ]}
+                        style={(state) => {
+                          const { ativo } = estaInteragindo(state);
+                          return [
+                            styles.btnMais,
+                            {
+                              backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                              borderColor: ativo ? cores.bordaForte : cores.borda,
+                            },
+                          ];
+                        }}
                         onPress={() => {
                           setAcaoMenu({
                             tipo: 'venda',
@@ -922,10 +944,16 @@ export default function HistoricoScreen() {
                 {acaoMenu.tipo === 'compra' ? acaoMenu.compra.nomeProduto : acaoMenu.titulo}
               </Text>
               <Pressable
-                style={[
-                  styles.filtroSheetClose,
-                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.filtroSheetClose,
+                    {
+                      backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                      borderColor: ativo ? cores.bordaForte : cores.borda,
+                    },
+                  ];
+                }}
                 onPress={() => setAcaoMenuAberto(false)}
               >
                 <AppIcon name="close" size={20} color={cores.texto} />
@@ -939,7 +967,13 @@ export default function HistoricoScreen() {
               ]}
             >
               <Pressable
-                style={styles.menuAcaoRow}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.menuAcaoRow,
+                    ativo && { backgroundColor: cores.fundoSutil },
+                  ];
+                }}
                 onPress={() => {
                   setAcaoMenuAberto(false);
                   if (acaoMenu.tipo === 'compra') {
@@ -962,10 +996,14 @@ export default function HistoricoScreen() {
               </Pressable>
 
               <Pressable
-                style={[
-                  styles.menuAcaoRow,
-                  { borderTopWidth: 1, borderTopColor: cores.divisor },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.menuAcaoRow,
+                    { borderTopWidth: 1, borderTopColor: cores.divisor },
+                    ativo && { backgroundColor: cores.erroSuave },
+                  ];
+                }}
                 onPress={() => {
                   setAcaoMenuAberto(false);
                   if (acaoMenu.tipo === 'compra') {
@@ -1019,10 +1057,16 @@ export default function HistoricoScreen() {
               Filtrar histórico
             </Text>
             <Pressable
-              style={[
-                styles.filtroSheetClose,
-                { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.filtroSheetClose,
+                  {
+                    backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                    borderColor: ativo ? cores.bordaForte : cores.borda,
+                  },
+                ];
+              }}
               onPress={() => setFiltrosAbertos(false)}
             >
               <AppIcon name="close" size={20} color={cores.texto} />
@@ -1048,11 +1092,15 @@ export default function HistoricoScreen() {
               return (
                 <Pressable
                   key={op.id}
-                  style={[
-                    styles.filtroListaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                  ]}
+                  style={(state) => {
+                    const { ativo: hover } = estaInteragindo(state);
+                    return [
+                      styles.filtroListaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: cores.primariaSuave },
+                      hover && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => setPeriodo(op.id)}
                 >
                   <Text
@@ -1124,10 +1172,20 @@ export default function HistoricoScreen() {
           <View style={styles.filtroRodape}>
             {temFiltrosAtivos && (
               <Pressable
-                style={[
-                  styles.filtroBtnSec,
-                  { backgroundColor: cores.fundoCard, borderColor: cores.bordaForte },
-                ]}
+                style={(state) => {
+                  const { pressed, hovered, ativo } = estaInteragindo(state);
+                  return [
+                    styles.filtroBtnSec,
+                    {
+                      backgroundColor: pressed
+                        ? cores.fundoPressionado
+                        : hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                      borderColor: ativo ? cores.primaria : cores.bordaForte,
+                    },
+                  ];
+                }}
                 onPress={() => {
                   limparFiltros();
                   setFiltrosAbertos(false);
@@ -1137,7 +1195,13 @@ export default function HistoricoScreen() {
               </Pressable>
             )}
             <Pressable
-              style={[styles.filtroBtnPrim, { backgroundColor: cores.primaria }]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.filtroBtnPrim,
+                  { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                ];
+              }}
               onPress={() => setFiltrosAbertos(false)}
             >
               <Text style={[styles.filtroBtnPrimTxt, { color: cores.textoSobrePrimaria }]}>
@@ -1233,6 +1297,7 @@ const styles = StyleSheet.create({
   },
   wrapperDesktop: {
     maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+    paddingHorizontal: ESPACAMENTO.lg,
   },
   tabsContainer: {
     flexDirection: 'row',

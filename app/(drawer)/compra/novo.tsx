@@ -639,15 +639,18 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                 />
                 <View style={styles.museBotoesRow}>
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btnMuse,
-                      {
-                        flex: 1,
-                        backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
-                        borderColor: cores.primariaBorda,
-                        opacity: extraindoMuse ? 0.7 : 1,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnMuse,
+                        {
+                          flex: 1,
+                          backgroundColor: ativo ? cores.primariaBorda : cores.primariaSuave,
+                          borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                          opacity: extraindoMuse ? 0.7 : 1,
+                        },
+                      ];
+                    }}
                     onPress={() => void handleExtrairMuse()}
                     disabled={extraindoMuse}
                     accessibilityRole="button"
@@ -665,15 +668,18 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   </Pressable>
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.btnMuse,
-                      {
-                        flex: 1,
-                        backgroundColor: pressed ? cores.fundoSutil : cores.fundoCard,
-                        borderColor: cores.bordaForte,
-                        opacity: extraindoMuse ? 0.7 : 1,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnMuse,
+                        {
+                          flex: 1,
+                          backgroundColor: ativo ? cores.fundoSutil : cores.fundoCard,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                          opacity: extraindoMuse ? 0.7 : 1,
+                        },
+                      ];
+                    }}
                     onPress={() => void handleExtrairFotoMuse()}
                     disabled={extraindoMuse}
                     accessibilityRole="button"
@@ -1548,13 +1554,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   {ATALHOS_ACESSORIOS.map((at) => (
                     <Pressable
                       key={at.label}
-                      style={({ pressed }) => [
-                        styles.atalhoChip,
-                        {
-                          backgroundColor: pressed ? cores.primariaBorda : cores.primariaSuave,
-                          borderColor: cores.primariaBorda,
-                        },
-                      ]}
+                      style={(state) => {
+                        const { ativo } = estaInteragindo(state);
+                        return [
+                          styles.atalhoChip,
+                          {
+                            backgroundColor: ativo ? cores.primariaBorda : cores.primariaSuave,
+                            borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                          },
+                        ];
+                      }}
                       onPress={() =>
                         adicionarItemNoLote(
                           'tipo' in at && at.tipo ? at.tipo : 'acessorio',
@@ -1570,13 +1579,16 @@ function FormularioCompra({ emEdicao, onConcluirEdicao }: FormProps) {
                   ))}
 
                   <Pressable
-                    style={({ pressed }) => [
-                      styles.atalhoChip,
-                      {
-                        backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                        borderColor: cores.bordaForte,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.atalhoChip,
+                        {
+                          backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        },
+                      ];
+                    }}
                     onPress={() => adicionarItemNoLote('outro')}
                     accessibilityRole="button"
                   >

@@ -312,13 +312,18 @@ function AnuncioLoteForm({
                 return (
                   <Pressable
                     key={item.id}
-                    style={({ pressed }) => [
-                      styles.itemRow,
-                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                      marcado && { backgroundColor: cores.primariaSuave },
-                      pressed && !marcado && !bloqueado && { backgroundColor: cores.fundoSutil },
-                      bloqueado && { opacity: 0.55 },
-                    ]}
+                    style={(state) => {
+                      const { pressed, hovered } = estaInteragindo(state);
+                      return [
+                        styles.itemRow,
+                        idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                        marcado && { backgroundColor: cores.primariaSuave },
+                        (pressed || hovered) &&
+                          !marcado &&
+                          !bloqueado && { backgroundColor: cores.fundoSutil },
+                        bloqueado && { opacity: 0.55 },
+                      ];
+                    }}
                     onPress={() => alternarItem(item)}
                     disabled={bloqueado}
                     accessibilityRole="checkbox"
@@ -417,13 +422,16 @@ function AnuncioLoteForm({
                 {ATALHOS_MARGEM.map((m) => (
                   <Pressable
                     key={m}
-                    style={({ pressed }) => [
-                      styles.margemChip,
-                      {
-                        backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
-                        borderColor: cores.bordaForte,
-                      },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.margemChip,
+                        {
+                          backgroundColor: ativo ? cores.primariaSuave : cores.fundoCard,
+                          borderColor: ativo ? cores.primaria : cores.bordaForte,
+                        },
+                      ];
+                    }}
                     onPress={() => aplicarMargem(m)}
                   >
                     <Text style={[styles.margemChipTxt, { color: cores.primariaTexto }]}>

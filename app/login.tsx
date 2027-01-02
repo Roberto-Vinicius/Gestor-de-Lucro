@@ -21,7 +21,14 @@ import Animated, { Easing, FadeInDown, useReducedMotion } from 'react-native-rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo } from '../src/components/BrandLogo';
 import { XmbBackground } from '../src/components/XmbBackground';
-import { ESPACAMENTO, estaInteragindo, LARGURA_MAXIMA, RAIO, SOMBRA_CARD } from '../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  LARGURA_MAXIMA,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_INPUT_SHELL_PROPS,
+} from '../src/constants';
 import { useAuthStore } from '../src/store/useAuthStore';
 import { extrairOrigemEvento, useTheme } from '../src/store/useThemeStore';
 import { useUIStore } from '../src/store/useUIStore';
@@ -210,6 +217,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Nova senha</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -368,6 +376,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Email da conta</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -498,6 +507,7 @@ export default function LoginScreen() {
                   <View style={styles.campo}>
                     <Text style={[styles.label, { color: cores.texto }]}>Email</Text>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -534,6 +544,7 @@ export default function LoginScreen() {
                       )}
                     </View>
                     <View
+                      {...WEB_INPUT_SHELL_PROPS}
                       style={[
                         styles.inputBox,
                         { backgroundColor: cores.fundoInput, borderColor: cores.bordaForte },
@@ -571,6 +582,7 @@ export default function LoginScreen() {
                     <View style={styles.campo}>
                       <Text style={[styles.label, { color: cores.texto }]}>Repetir senha</Text>
                       <View
+                        {...WEB_INPUT_SHELL_PROPS}
                         style={[
                           styles.inputBox,
                           {

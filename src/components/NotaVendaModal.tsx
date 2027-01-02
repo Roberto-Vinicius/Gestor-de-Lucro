@@ -156,13 +156,16 @@ export function NotaVendaModal({
               </Text>
             </View>
             <Pressable
-              style={({ pressed }) => [
-                styles.closeBtn,
-                {
-                  backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                  borderColor: cores.borda,
-                },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.closeBtn,
+                  {
+                    backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                    borderColor: ativo ? cores.bordaForte : cores.borda,
+                  },
+                ];
+              }}
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Fechar comprovante"

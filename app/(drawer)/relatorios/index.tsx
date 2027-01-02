@@ -27,7 +27,16 @@ import { CardResumo } from '../../../src/components/CardResumo';
 import { OfflineBanner } from '../../../src/components/OfflineBanner';
 import { RelatorioImprimirModal } from '../../../src/components/RelatorioImprimirModal';
 import { ScreenTransition } from '../../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_CARD_PROPS,
+} from '../../../src/constants';
 import { useIsDesktop } from '../../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../../src/store/usePreferenciasStore';
@@ -65,13 +74,15 @@ function BarraAnimada({
 
   useEffect(() => {
     if (reduzirMovimento) {
-      h.value = altura;
+      h.set(altura);
       return;
     }
-    h.value = withTiming(altura, {
-      duration: 320,
-      easing: Easing.out(Easing.cubic),
-    });
+    h.set(
+      withTiming(altura, {
+        duration: 280,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+      })
+    );
   }, [altura, reduzirMovimento, h]);
 
   const estilo = useAnimatedStyle(() => ({
@@ -212,48 +223,89 @@ export default function RelatoriosScreen() {
             </View>
           </View>
 
-          <View style={styles.kpiGrid}>
-            <CardResumo
-              titulo="Lucro líquido"
-              valor={formatarMoeda(kpis.lucroLiquido)}
-              subtitulo={`${kpis.totalVendas} ${kpis.totalVendas === 1 ? 'venda' : 'vendas'}`}
-              icone="trending-up-outline"
-              corDestaque={kpis.lucroLiquido >= 0 ? cores.sucesso : cores.erro}
-            />
-            <CardResumo
-              titulo="Faturamento"
-              valor={formatarMoeda(kpis.faturamento)}
-              subtitulo={`Ticket ${formatarMoeda(kpis.ticketMedio)}`}
-              icone="wallet-outline"
-              corDestaque={cores.primaria}
-            />
-          </View>
+          {isDesktop ? (
+            <View style={styles.kpiGrid}>
+              <CardResumo
+                titulo="Lucro líquido"
+                valor={formatarMoeda(kpis.lucroLiquido)}
+                subtitulo={`${kpis.totalVendas} ${kpis.totalVendas === 1 ? 'venda' : 'vendas'}`}
+                icone="trending-up-outline"
+                corDestaque={kpis.lucroLiquido >= 0 ? cores.sucesso : cores.erro}
+              />
+              <CardResumo
+                titulo="Faturamento"
+                valor={formatarMoeda(kpis.faturamento)}
+                subtitulo={`Ticket ${formatarMoeda(kpis.ticketMedio)}`}
+                icone="wallet-outline"
+                corDestaque={cores.primaria}
+              />
+              <CardResumo
+                titulo="Margem média"
+                valor={formatarPorcentagem(kpis.margemMedia, 1)}
+                subtitulo={`Sobre faturamento · ${periodo}M`}
+                icone="pie-chart-outline"
+                corDestaque={cores.primaria}
+              />
+              <CardResumo
+                titulo="Giro médio"
+                valor={
+                  kpis.tempoMedioGiroDias !== null
+                    ? `${kpis.tempoMedioGiroDias} dias`
+                    : '—'
+                }
+                subtitulo="Da compra até a venda"
+                icone="timer-outline"
+                corDestaque={cores.aviso}
+              />
+            </View>
+          ) : (
+            <>
+              <View style={styles.kpiGrid}>
+                <CardResumo
+                  titulo="Lucro líquido"
+                  valor={formatarMoeda(kpis.lucroLiquido)}
+                  subtitulo={`${kpis.totalVendas} ${kpis.totalVendas === 1 ? 'venda' : 'vendas'}`}
+                  icone="trending-up-outline"
+                  corDestaque={kpis.lucroLiquido >= 0 ? cores.sucesso : cores.erro}
+                />
+                <CardResumo
+                  titulo="Faturamento"
+                  valor={formatarMoeda(kpis.faturamento)}
+                  subtitulo={`Ticket ${formatarMoeda(kpis.ticketMedio)}`}
+                  icone="wallet-outline"
+                  corDestaque={cores.primaria}
+                />
+              </View>
 
-          <View style={styles.kpiGrid}>
-            <CardResumo
-              titulo="Margem média"
-              valor={formatarPorcentagem(kpis.margemMedia, 1)}
-              subtitulo={`Sobre o faturamento · ${periodo}M`}
-              icone="pie-chart-outline"
-              corDestaque={cores.primaria}
-            />
-            <CardResumo
-              titulo="Giro médio"
-              valor={
-                kpis.tempoMedioGiroDias !== null
-                  ? `${kpis.tempoMedioGiroDias} dias`
-                  : '—'
-              }
-              subtitulo="Da compra até a venda"
-              icone="timer-outline"
-              corDestaque={cores.aviso}
-            />
-          </View>
+              <View style={styles.kpiGrid}>
+                <CardResumo
+                  titulo="Margem média"
+                  valor={formatarPorcentagem(kpis.margemMedia, 1)}
+                  subtitulo={`Sobre o faturamento · ${periodo}M`}
+                  icone="pie-chart-outline"
+                  corDestaque={cores.primaria}
+                />
+                <CardResumo
+                  titulo="Giro médio"
+                  valor={
+                    kpis.tempoMedioGiroDias !== null
+                      ? `${kpis.tempoMedioGiroDias} dias`
+                      : '—'
+                  }
+                  subtitulo="Da compra até a venda"
+                  icone="timer-outline"
+                  corDestaque={cores.aviso}
+                />
+              </View>
+            </>
+          )}
 
           {/* Gráfico de Lucro Mensal */}
           <View
+            {...WEB_CARD_PROPS}
             style={[
               styles.secaoCard,
+              SOMBRA_CARD,
               { backgroundColor: cores.fundoCard, borderColor: cores.borda },
             ]}
           >
@@ -563,14 +615,17 @@ export default function RelatoriosScreen() {
                 return (
                   <Pressable
                     key={compra.id}
-                    style={({ pressed }) => [
-                      styles.linhaLista,
-                      i > 0 && {
-                        borderTopWidth: 1,
-                        borderTopColor: cores.divisor,
-                      },
-                      pressed && { backgroundColor: cores.fundoSutil },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.linhaLista,
+                        i > 0 && {
+                          borderTopWidth: 1,
+                          borderTopColor: cores.divisor,
+                        },
+                        ativo && { backgroundColor: cores.fundoSutil },
+                      ];
+                    }}
                     onPress={() =>
                       router.push({
                         pathname: '/(drawer)/venda/nova',

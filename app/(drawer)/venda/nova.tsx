@@ -465,14 +465,23 @@ function FormularioVenda({
 
               {!vendaEmEdicao && (
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.selectButton,
-                    {
-                      backgroundColor: pressed ? cores.fundoSutil : cores.fundoInput,
-                      borderColor:
-                        itensSelecionados.length > 0 ? cores.primariaBorda : cores.bordaForte,
-                    },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered, ativo } = estaInteragindo(state);
+                    return [
+                      styles.selectButton,
+                      {
+                        backgroundColor: pressed
+                          ? cores.fundoPressionado
+                          : hovered
+                            ? cores.primariaSuave
+                            : cores.fundoInput,
+                        borderColor:
+                          ativo || itensSelecionados.length > 0
+                            ? cores.primaria
+                            : cores.bordaForte,
+                      },
+                    ];
+                  }}
                   onPress={() => setModalVisible(true)}
                   accessibilityRole="button"
                 >
@@ -562,32 +571,38 @@ function FormularioVenda({
                       {ATALHOS_MARGEM.map((m) => (
                         <Pressable
                           key={m}
-                          style={({ pressed }) => [
-                            styles.atalhoChip,
-                            {
-                              backgroundColor: pressed
-                                ? cores.primaria
-                                : cores.primariaSuave,
-                              borderColor: cores.primariaBorda,
-                            },
-                          ]}
+                          style={(state) => {
+                            const { ativo } = estaInteragindo(state);
+                            return [
+                              styles.atalhoChip,
+                              {
+                                backgroundColor: ativo
+                                  ? cores.primaria
+                                  : cores.primariaSuave,
+                                borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                              },
+                            ];
+                          }}
                           onPress={() => aplicarMargemRapida(m)}
                           accessibilityRole="button"
                         >
-                          {({ pressed }) => (
-                            <Text
-                              style={[
-                                styles.atalhoTexto,
-                                {
-                                  color: pressed
-                                    ? cores.textoSobrePrimaria
-                                    : cores.primariaTexto,
-                                },
-                              ]}
-                            >
-                              +{m}%
-                            </Text>
-                          )}
+                          {(state) => {
+                            const { ativo } = estaInteragindo(state);
+                            return (
+                              <Text
+                                style={[
+                                  styles.atalhoTexto,
+                                  {
+                                    color: ativo
+                                      ? cores.textoSobrePrimaria
+                                      : cores.primariaTexto,
+                                  },
+                                ]}
+                              >
+                                +{m}%
+                              </Text>
+                            );
+                          }}
                         </Pressable>
                       ))}
                     </View>
@@ -667,17 +682,25 @@ function FormularioVenda({
                       return (
                         <Pressable
                           key={c.valor}
-                          style={({ pressed }) => [
-                            styles.pagamentoChip,
-                            {
-                              backgroundColor: ativo
-                                ? cores.primaria
-                                : pressed
-                                  ? cores.fundoSutil
-                                  : cores.fundoInput,
-                              borderColor: ativo ? cores.primaria : cores.bordaForte,
-                            },
-                          ]}
+                          style={(state) => {
+                            const { pressed, hovered } = estaInteragindo(state);
+                            return [
+                              styles.pagamentoChip,
+                              {
+                                backgroundColor: ativo
+                                  ? hovered
+                                    ? cores.primariaEscura
+                                    : cores.primaria
+                                  : pressed
+                                    ? cores.fundoPressionado
+                                    : hovered
+                                      ? cores.primariaSuave
+                                      : cores.fundoInput,
+                                borderColor:
+                                  ativo || hovered ? cores.primaria : cores.bordaForte,
+                              },
+                            ];
+                          }}
                           onPress={() =>
                             setCanalVenda((atual) => (atual === c.valor ? '' : c.valor))
                           }
@@ -943,13 +966,16 @@ function FormularioVenda({
               </View>
               <Pressable
                 onPress={() => setModalVisible(false)}
-                style={({ pressed }) => [
-                  styles.modalCloseBtn,
-                  {
-                    backgroundColor: pressed ? cores.fundoPressionado : cores.fundoSutil,
-                    borderColor: cores.borda,
-                  },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.modalCloseBtn,
+                    {
+                      backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                      borderColor: ativo ? cores.bordaForte : cores.borda,
+                    },
+                  ];
+                }}
                 accessibilityRole="button"
                 accessibilityLabel="Fechar lista de produtos"
               >
@@ -1056,11 +1082,14 @@ function FormularioVenda({
                   const info = infoTipoItem(item);
                   return (
                     <Pressable
-                      style={({ pressed }) => [
-                        styles.modalItem,
-                        marcado && { backgroundColor: cores.primariaSuave },
-                        pressed && !marcado && { backgroundColor: cores.fundoSutil },
-                      ]}
+                      style={(state) => {
+                        const { ativo } = estaInteragindo(state);
+                        return [
+                          styles.modalItem,
+                          marcado && { backgroundColor: cores.primariaSuave },
+                          ativo && !marcado && { backgroundColor: cores.fundoSutil },
+                        ];
+                      }}
                       onPress={() => alternarItemModal(item)}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: marcado }}
@@ -1111,10 +1140,13 @@ function FormularioVenda({
             )}
 
             <Pressable
-              style={({ pressed }) => [
-                styles.modalBtnConcluir,
-                { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-              ]}
+              style={(state) => {
+                const { ativo } = estaInteragindo(state);
+                return [
+                  styles.modalBtnConcluir,
+                  { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                ];
+              }}
               onPress={() => setModalVisible(false)}
               accessibilityRole="button"
             >

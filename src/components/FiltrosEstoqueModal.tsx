@@ -114,10 +114,16 @@ export function FiltrosEstoqueModal({
         <View style={styles.header}>
           <Text style={[styles.titulo, { color: cores.texto }]}>Filtros</Text>
           <Pressable
-            style={[
-              styles.closeBtn,
-              { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.closeBtn,
+                {
+                  backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                  borderColor: ativo ? cores.bordaForte : cores.borda,
+                },
+              ];
+            }}
             onPress={onClose}
             accessibilityRole="button"
             accessibilityLabel="Fechar filtros"
@@ -147,12 +153,15 @@ export function FiltrosEstoqueModal({
               return (
                 <Pressable
                   key={op.valor}
-                  style={({ pressed }) => [
-                    styles.listaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                    pressed && !ativo && { backgroundColor: cores.fundoSutil },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered } = estaInteragindo(state);
+                    return [
+                      styles.listaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: cores.primariaSuave },
+                      (pressed || hovered) && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => onChangeTipo(op.valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: ativo }}
@@ -280,12 +289,15 @@ export function FiltrosEstoqueModal({
               return (
                 <Pressable
                   key={op.id}
-                  style={({ pressed }) => [
-                    styles.listaRow,
-                    idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
-                    ativo && { backgroundColor: cores.primariaSuave },
-                    pressed && !ativo && { backgroundColor: cores.fundoSutil },
-                  ]}
+                  style={(state) => {
+                    const { pressed, hovered } = estaInteragindo(state);
+                    return [
+                      styles.listaRow,
+                      idx > 0 && { borderTopWidth: 1, borderTopColor: cores.divisor },
+                      ativo && { backgroundColor: cores.primariaSuave },
+                      (pressed || hovered) && !ativo && { backgroundColor: cores.fundoSutil },
+                    ];
+                  }}
                   onPress={() => onChangeOrdenacao(op.id)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: ativo }}

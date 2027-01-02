@@ -203,13 +203,16 @@ function RelatorioImprimirConteudo({
         </View>
         <Pressable
           onPress={onClose}
-          style={({ pressed }) => [
-            styles.btnFechar,
-            {
-              backgroundColor: pressed ? cores.fundoSutil : 'transparent',
-              borderColor: cores.borda,
-            },
-          ]}
+          style={(state) => {
+            const { ativo } = estaInteragindo(state);
+            return [
+              styles.btnFechar,
+              {
+                backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                borderColor: ativo ? cores.bordaForte : cores.borda,
+              },
+            ];
+          }}
           accessibilityRole="button"
           accessibilityLabel="Fechar impressão de relatório"
         >
@@ -234,13 +237,20 @@ function RelatorioImprimirConteudo({
             ]}
           >
             <Pressable
-              style={({ pressed }) => [
-                styles.mesSeta,
-                {
-                  backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
-                  borderColor: cores.borda,
-                },
-              ]}
+              style={(state) => {
+                const { pressed, hovered } = estaInteragindo(state);
+                return [
+                  styles.mesSeta,
+                  {
+                    backgroundColor: pressed
+                      ? cores.fundoPressionado
+                      : hovered
+                        ? cores.primariaSuave
+                        : cores.fundoCard,
+                    borderColor: hovered ? cores.primaria : cores.borda,
+                  },
+                ];
+              }}
               onPress={() => alterarMes(-1)}
               accessibilityRole="button"
               accessibilityLabel="Mês anterior"
@@ -254,14 +264,22 @@ function RelatorioImprimirConteudo({
 
             <Pressable
               disabled={ehMesAtual}
-              style={({ pressed }) => [
-                styles.mesSeta,
-                {
-                  backgroundColor: pressed ? cores.primariaSuave : cores.fundoCard,
-                  borderColor: cores.borda,
-                  opacity: ehMesAtual ? 0.4 : 1,
-                },
-              ]}
+              style={(state) => {
+                const { pressed, hovered } = estaInteragindo(state);
+                return [
+                  styles.mesSeta,
+                  {
+                    backgroundColor:
+                      !ehMesAtual && pressed
+                        ? cores.fundoPressionado
+                        : !ehMesAtual && hovered
+                          ? cores.primariaSuave
+                          : cores.fundoCard,
+                    borderColor: !ehMesAtual && hovered ? cores.primaria : cores.borda,
+                    opacity: ehMesAtual ? 0.4 : 1,
+                  },
+                ];
+              }}
               onPress={() => alterarMes(1)}
               accessibilityRole="button"
               accessibilityLabel="Próximo mês"

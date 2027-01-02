@@ -7,7 +7,7 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, estaInteragindo, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import { ESPACAMENTO, estaInteragindo, FONTES, RAIO, SOMBRA_CARD, WEB_CARD_PROPS } from '../constants';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useTheme } from '../store/useThemeStore';
 import type { AnuncioCombo, Compra } from '../types';
@@ -69,6 +69,7 @@ export function CardCompra({
 
   return (
     <View
+      {...WEB_CARD_PROPS}
       style={[
         styles.card,
         SOMBRA_CARD,
@@ -385,7 +386,7 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   conteudo: {
-    padding: 12,
+    padding: 14,
     gap: 12,
   },
   linhaTopo: {
@@ -423,10 +424,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     fontFamily: FONTES.sans,
+    letterSpacing: -0.2,
   },
   nomeDesktop: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
+    letterSpacing: -0.2,
   },
   submeta: {
     fontSize: 12,

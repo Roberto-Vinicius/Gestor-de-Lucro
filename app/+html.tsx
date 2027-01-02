@@ -27,7 +27,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
         />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: webGlobalCss }} />
@@ -39,25 +39,56 @@ export default function RootHtml({ children }: PropsWithChildren) {
 
 const webGlobalCss = `
 html, body, #root, input, textarea, button {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-weight: 500;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 html, body, #root {
   height: 100%;
 }
 [dir="auto"]:not([style*="font-family"]) {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-weight: 500;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
-[role="button"], button, a {
+[role="button"], [role="radio"], [role="checkbox"], [role="menuitem"], button, a {
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) {
-  [role="button"]:hover, button:hover {
-    opacity: 0.96;
+  [role="button"]:hover:not([aria-disabled="true"]),
+  button:hover:not(:disabled) {
+    filter: brightness(1.04);
   }
+}
+[role="button"]:active:not([aria-disabled="true"]),
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+[data-card="true"] {
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  [data-card="true"]:hover {
+    transform: translateY(-1px);
+    border-color: rgba(59, 130, 246, 0.42) !important;
+    box-shadow: 0 8px 22px rgba(9, 11, 16, 0.10), 0 2px 6px rgba(9, 11, 16, 0.05) !important;
+  }
+}
+[data-input-shell="true"] {
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-input-shell="true"]:focus-within {
+  border-color: #3B82F6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14) !important;
 }
 input:focus,
 input:focus-visible,
@@ -70,8 +101,22 @@ select:focus-visible {
   box-shadow: none !important;
 }
 *:not(input):not(textarea):not(select):focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #3B82F6;
   outline-offset: 2px;
+}
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.48);
 }
 ::view-transition-group(root) {
   animation-duration: 0s;

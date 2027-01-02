@@ -1,28 +1,28 @@
 /**
  * @file components/CardResumo.tsx
- * @description Bloco de KPI sólido estilo suíço, sem sombras ou efeitos translúcidos.
+ * @description Bloco de KPI sólido estilo suíço, tipografia tabular limpa sem ícones decorativos.
  */
 
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, FONTES, RAIO, SOMBRA_CARD } from '../constants';
+import { FONTES, RAIO, SOMBRA_CARD, WEB_CARD_PROPS } from '../constants';
 import { useTheme } from '../store/useThemeStore';
-import { AppIcon, type NomeIcone } from './AppIcon';
+import type { NomeIcone } from './AppIcon';
 
 interface Props {
   titulo: string;
   valor: string;
   subtitulo?: string;
-  icone: NomeIcone;
+  icone?: NomeIcone;
   corDestaque?: string;
 }
 
-export function CardResumo({ titulo, valor, subtitulo, icone, corDestaque }: Props) {
+export function CardResumo({ titulo, valor, subtitulo }: Props) {
   const { cores } = useTheme();
-  const cor = corDestaque ?? cores.primaria;
 
   return (
     <View
+      {...WEB_CARD_PROPS}
       style={[
         styles.card,
         SOMBRA_CARD,
@@ -32,12 +32,9 @@ export function CardResumo({ titulo, valor, subtitulo, icone, corDestaque }: Pro
         },
       ]}
     >
-      <View style={styles.topo}>
-        <Text style={[styles.titulo, { color: cores.textoSecundario }]} numberOfLines={1}>
-          {titulo}
-        </Text>
-        <AppIcon name={icone} size={20} color={cor} />
-      </View>
+      <Text style={[styles.titulo, { color: cores.textoSecundario }]} numberOfLines={1}>
+        {titulo}
+      </Text>
 
       <Text
         style={[styles.valor, { color: cores.texto }]}
@@ -61,30 +58,25 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     borderRadius: RAIO.lg,
-    padding: ESPACAMENTO.md,
+    padding: 18,
     borderWidth: 1,
-    gap: 6,
-    minWidth: 140,
-  },
-  topo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 8,
+    minWidth: 150,
   },
   titulo: {
-    flex: 1,
     fontSize: 13,
     fontWeight: '500',
+    letterSpacing: -0.1,
   },
   valor: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     fontFamily: FONTES.mono,
     fontVariant: ['tabular-nums'],
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   subtitulo: {
     fontSize: 12,
+    fontWeight: '500',
   },
 });

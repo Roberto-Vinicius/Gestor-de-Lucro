@@ -77,13 +77,15 @@ export default function ConfiguracoesScreen() {
     const alvoX = idxTema * (larguraCardTema + ESPACAMENTO.sm);
     if (!temaGridMontadoRef.current || reduzirMovimento) {
       temaGridMontadoRef.current = true;
-      temaCardX.value = alvoX;
+      temaCardX.set(alvoX);
       return;
     }
-    temaCardX.value = withTiming(alvoX, {
-      duration: 260,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-    });
+    temaCardX.set(
+      withTiming(alvoX, {
+        duration: 240,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
+      })
+    );
   }, [idxTema, larguraCardTema, reduzirMovimento, temaCardX]);
 
   const estiloDestaqueTema = useAnimatedStyle(() => ({
@@ -280,10 +282,13 @@ export default function ConfiguracoesScreen() {
                   onChangeText={(txt) => setMetaStr(maskMoeda(txt))}
                 />
                 <Pressable
-                  style={({ pressed }) => [
-                    styles.btnInline,
-                    { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-                  ]}
+                  style={(state) => {
+                    const { ativo } = estaInteragindo(state);
+                    return [
+                      styles.btnInline,
+                      { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+                    ];
+                  }}
                   onPress={() => void salvarMeta()}
                   accessibilityRole="button"
                 >

@@ -6,7 +6,7 @@
 import { AppIcon } from './AppIcon';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ESPACAMENTO, LARGURA_MAXIMA, RAIO } from '../constants';
+import { ESPACAMENTO, estaInteragindo, LARGURA_MAXIMA, RAIO } from '../constants';
 import { useEstoqueStore } from '../store/useEstoqueStore';
 import { useTheme } from '../store/useThemeStore';
 
@@ -59,10 +59,13 @@ export function OfflineBanner() {
 
         {online && pendentes > 0 && !sincronizando && (
           <Pressable
-            style={({ pressed }) => [
-              styles.btn,
-              { backgroundColor: pressed ? cores.primariaEscura : cores.primaria },
-            ]}
+            style={(state) => {
+              const { ativo } = estaInteragindo(state);
+              return [
+                styles.btn,
+                { backgroundColor: ativo ? cores.primariaEscura : cores.primaria },
+              ];
+            }}
             onPress={() => void sincronizar()}
             accessibilityRole="button"
             accessibilityLabel="Sincronizar alterações pendentes"

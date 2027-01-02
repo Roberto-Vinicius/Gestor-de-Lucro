@@ -34,7 +34,16 @@ import {
 } from '../../src/components/FiltrosEstoqueModal';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { ScreenTransition } from '../../src/components/ScreenTransition';
-import { ESPACAMENTO, estaInteragindo, FONTES, LARGURA_MAXIMA, LARGURA_MAXIMA_DESKTOP, RAIO, SOMBRA_CARD } from '../../src/constants';
+import {
+  ESPACAMENTO,
+  estaInteragindo,
+  FONTES,
+  LARGURA_MAXIMA,
+  LARGURA_MAXIMA_DESKTOP,
+  RAIO,
+  SOMBRA_CARD,
+  WEB_INPUT_SHELL_PROPS,
+} from '../../src/constants';
 import { useIsDesktop } from '../../src/hooks/useIsDesktop';
 import { useEstoqueStore } from '../../src/store/useEstoqueStore';
 import { usePreferenciasStore } from '../../src/store/usePreferenciasStore';
@@ -555,6 +564,7 @@ export default function EstoqueScreen() {
               {/* Busca + botão Filtros que abre a lista de filtros */}
               <View style={styles.buscaFiltroRow}>
                 <View
+                  {...WEB_INPUT_SHELL_PROPS}
                   style={[
                     styles.buscaBox,
                     SOMBRA_CARD,
@@ -635,10 +645,16 @@ export default function EstoqueScreen() {
                 </Text>
                 {temFiltroOuBusca && (
                   <Pressable
-                    style={[
-                      styles.btnLimparVazio,
-                      { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
-                    ]}
+                    style={(state) => {
+                      const { ativo } = estaInteragindo(state);
+                      return [
+                        styles.btnLimparVazio,
+                        {
+                          backgroundColor: ativo ? cores.primariaBorda : cores.primariaSuave,
+                          borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                        },
+                      ];
+                    }}
                     onPress={limparFiltros}
                   >
                     <Text style={[styles.btnLimparVazioTxt, { color: cores.primariaTexto }]}>
@@ -683,10 +699,16 @@ export default function EstoqueScreen() {
               </View>
 
               <Pressable
-                style={[
-                  styles.modalClose,
-                  { backgroundColor: cores.fundoSutil, borderColor: cores.borda },
-                ]}
+                style={(state) => {
+                  const { ativo } = estaInteragindo(state);
+                  return [
+                    styles.modalClose,
+                    {
+                      backgroundColor: ativo ? cores.fundoPressionado : cores.fundoSutil,
+                      borderColor: ativo ? cores.bordaForte : cores.borda,
+                    },
+                  ];
+                }}
                 onPress={() => setModalAberto(false)}
               >
                 <AppIcon name="close" size={20} color={cores.texto} />
@@ -837,10 +859,16 @@ export default function EstoqueScreen() {
 
               {anuncioDoItemDetalhe && (
                 <Pressable
-                  style={[
-                    styles.comboVinculoBox,
-                    { backgroundColor: cores.primariaSuave, borderColor: cores.primariaBorda },
-                  ]}
+                  style={(state) => {
+                    const { ativo } = estaInteragindo(state);
+                    return [
+                      styles.comboVinculoBox,
+                      {
+                        backgroundColor: ativo ? cores.primariaBorda : cores.primariaSuave,
+                        borderColor: ativo ? cores.primaria : cores.primariaBorda,
+                      },
+                    ];
+                  }}
                   onPress={() => {
                     setModalAberto(false);
                     abrirDetalheCombo(anuncioDoItemDetalhe);
@@ -893,10 +921,20 @@ export default function EstoqueScreen() {
                   return (
                     <Pressable
                       key={m}
-                      style={[
-                        styles.simuladorCard,
-                        { backgroundColor: cores.fundoCard, borderColor: cores.borda },
-                      ]}
+                      style={(state) => {
+                        const { pressed, hovered } = estaInteragindo(state);
+                        return [
+                          styles.simuladorCard,
+                          {
+                            backgroundColor: pressed
+                              ? cores.fundoPressionado
+                              : hovered
+                                ? cores.primariaSuave
+                                : cores.fundoCard,
+                            borderColor: hovered ? cores.primaria : cores.borda,
+                          },
+                        ];
+                      }}
                       onPress={() => abrirVenda(itemDetalhe, preco)}
                     >
                       <Text style={[styles.simMargem, { color: cores.primaria }]}>+{m}%</Text>
@@ -1013,6 +1051,7 @@ const styles = StyleSheet.create({
   },
   wrapperDesktop: {
     maxWidth: LARGURA_MAXIMA_DESKTOP.conteudo,
+    paddingHorizontal: ESPACAMENTO.lg,
   },
   gridRowDesktop: {
     flexDirection: 'row',

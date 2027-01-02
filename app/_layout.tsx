@@ -61,7 +61,7 @@ export default function RootLayout() {
       font.id = 'lootledger-fonts';
       font.rel = 'stylesheet';
       font.href =
-        'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap';
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap';
       document.head.appendChild(font);
     }
 
@@ -70,8 +70,11 @@ export default function RootLayout() {
       baseStyle.id = 'lootledger-base-css';
       baseStyle.textContent = `
         html, body, #root, input, textarea, button {
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           font-weight: 500;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+          text-rendering: optimizeLegibility;
         }
         input:focus,
         input:focus-visible,
@@ -84,16 +87,70 @@ export default function RootLayout() {
           box-shadow: none !important;
         }
         [dir="auto"]:not([style*="font-family"]) {
-          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          font-weight: 500;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
-        [role="button"], button, a {
+        [role="button"], [role="radio"], [role="checkbox"], [role="menuitem"], button, a {
           cursor: pointer;
-          transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+          transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         @media (hover: hover) {
-          [role="button"]:hover, button:hover {
-            opacity: 0.96;
+          [role="button"]:hover:not([aria-disabled="true"]),
+          button:hover:not(:disabled) {
+            filter: brightness(1.04);
+          }
+        }
+        [role="button"]:active:not([aria-disabled="true"]),
+        button:active:not(:disabled) {
+          transform: scale(0.985);
+        }
+        [data-card="true"] {
+          transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @media (hover: hover) {
+          [data-card="true"]:hover {
+            transform: translateY(-1px);
+            border-color: rgba(59, 130, 246, 0.42) !important;
+            box-shadow: 0 8px 22px rgba(9, 11, 16, 0.10), 0 2px 6px rgba(9, 11, 16, 0.05) !important;
+          }
+        }
+        [data-input-shell="true"] {
+          transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        [data-input-shell="true"]:focus-within {
+          border-color: #3B82F6 !important;
+          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14) !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-card="true"]:hover {
+            transform: none !important;
+          }
+        }
+        ::-webkit-scrollbar {
+          width: 7px;
+          height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: rgba(148, 163, 184, 0.28);
+          border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: rgba(148, 163, 184, 0.48);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [role="button"]:active:not([aria-disabled="true"]),
+          button:active:not(:disabled) {
+            transform: none !important;
           }
         }
         @media (min-width: 1024px) {
