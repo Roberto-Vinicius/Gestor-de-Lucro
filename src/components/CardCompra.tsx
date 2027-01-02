@@ -15,11 +15,9 @@ import {
   calcularDiasEntre,
   formatarDataBr,
   formatarMoeda,
-  formatarPorcentagem,
   formatarTempoEstoque,
 } from '../utils/format';
 import { infoTipoItem, labelStatusItem } from '../utils/lote';
-import { calcularLucro } from '../utils/resumo';
 
 export { formatarMoeda };
 
@@ -50,10 +48,6 @@ export function CardCompra({
     typeof compra.precoAnunciado === 'number' &&
     Number.isFinite(compra.precoAnunciado) &&
     compra.precoAnunciado > 0;
-
-  const projecao = temAnuncio
-    ? calcularLucro(compra.valorCompra, compra.precoAnunciado as number)
-    : null;
 
   const statusEstilo = (() => {
     if (compra.status === 'vendido') {
@@ -150,7 +144,7 @@ export function CardCompra({
 
           {/* Valores alinhados à direita: destaca Preço Anunciado ou identifica Custo */}
           <View style={styles.valorArea}>
-            {temAnuncio && !isVendido && projecao ? (
+            {temAnuncio && !isVendido ? (
               <>
                 <Text
                   style={[
@@ -168,14 +162,11 @@ export function CardCompra({
                   style={[
                     styles.lucroInline,
                     isDesktop && styles.textoPequenoDesktop,
-                    { color: projecao.lucro < 0 ? cores.erro : cores.textoSecundario },
+                    { color: cores.textoSecundario },
                   ]}
                   numberOfLines={1}
                 >
                   Custo {formatarMoeda(compra.valorCompra)}
-                  {compra.valorCompra > 0
-                    ? ` · ${projecao.lucro >= 0 ? '+' : ''}${formatarPorcentagem(projecao.margem, 0)}`
-                    : ''}
                 </Text>
               </>
             ) : (
